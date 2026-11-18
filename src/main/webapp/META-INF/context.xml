@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Context>
+	<Resource 
+		name="MVC/mysqlDB"
+		auth="Container"
+		driverClassName="com.mysql.jdbc.Driver"
+		type="javax.sql.DataSource"
+		url="jdbc:mysql://Localhost:3306/MVC?serverTimezone=UTC"
+		username="root"
+		password="root"
+		maxActive="20"
+		maxIdle="10"
+		maxWait="-1"
+		/>
+</Context>
