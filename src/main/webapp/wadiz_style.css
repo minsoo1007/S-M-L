@@ -1,0 +1,3949 @@
+@charset "UTF-8";
+
+/* ==========================================================================
+   1. 공통 변수 및 Reset (전 페이지 공통)
+   ========================================================================== */
+:root {
+    --primary: #00c4c4;
+    --primary-hover: #00a8a8;
+    --text-main: #212529;
+    --text-sub: #495057;
+    --text-muted: #868e96;
+    --bg-body: #f8f9fa;
+    --bg-card: #ffffff;
+    --border-color: #e9ecef;
+    --danger: #e03131;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+body {
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    line-height: 1.5;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* ==========================================================================
+   2. GNB 헤더 & 공통 서브 헤더
+   ========================================================================== */
+header {
+    background: #fff;
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+header.header-admin {
+    background: #181a1b;
+    color: #fff;
+    border-bottom: none;
+}
+
+header.header-maker {
+    background: #212529;
+    color: #fff;
+    border-bottom: none;
+}
+
+.gnb-top {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.gnb-left {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--primary);
+    letter-spacing: -0.5px;
+    text-decoration: none;
+}
+
+.gnb-nav {
+    display: flex;
+    gap: 20px;
+}
+
+.gnb-nav a {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-sub);
+    padding: 6px 2px;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+}
+
+.gnb-nav a.active,
+.gnb-nav a:hover {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.search-container {
+    flex: 1;
+    max-width: 380px;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-container input[type="text"] {
+    width: 100%;
+    padding: 10px 40px 10px 16px;
+    border: 1.5px solid var(--primary);
+    border-radius: 24px;
+    font-size: 14px;
+    background: #f8f9fa;
+    outline: none;
+}
+
+.search-container button {
+    position: absolute;
+    right: 14px;
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.user-menu {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.btn-maker {
+    padding: 8px 14px;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.2s;
+}
+
+.btn-maker:hover {
+    background: var(--primary);
+    color: #fff;
+}
+
+.btn-wishlist,
+.btn-admin {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    padding: 6px 8px;
+}
+
+.btn-wishlist:hover,
+.btn-admin:hover {
+    color: var(--primary);
+}
+
+/* 서브 페이지 & 상세 페이지 헤더 내부 정렬 */
+header .inner,
+header .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 18px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.btn-header {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-sub);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.btn-header:hover {
+    color: var(--primary);
+}
+
+/* ==========================================================================
+   3. 메인 페이지 (wadiz_main.jsp) & 찜 목록 (wadiz_wishlist.jsp)
+   ========================================================================== */
+.quick-category-wrap {
+    background: #fff;
+    border-bottom: 1px solid #f1f3f5;
+    padding: 16px 0;
+}
+
+.quick-category {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    gap: 24px;
+    overflow-x: auto;
+}
+
+.qc-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 64px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+}
+
+.qc-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #f8f9fa;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 18px;
+    color: var(--text-sub);
+    border: 1px solid #e9ecef;
+    transition: all 0.2s;
+}
+
+.qc-item.active .qc-icon,
+.qc-item:hover .qc-icon {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: #e6fcf5;
+}
+
+.qc-item.active span {
+    color: var(--primary);
+    font-weight: 800;
+}
+
+/* 히어로 배너 & 실시간 랭킹 */
+.hero-section {
+    max-width: 1200px;
+    margin: 28px auto;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 24px;
+    align-items: stretch; /* 좌우 높이를 우측 랭킹 카드에 맞춰 100% 일치시킴 */
+}
+
+.hero-banner {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    height: 100%;
+    min-height: 320px;
+    display: flex;
+    align-items: flex-end;
+    padding: 36px;
+    color: #fff;
+    background: #212529;
+}
+
+.hero-bg-video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.2));
+    z-index: 2;
+}
+
+.hero-banner-content {
+    position: relative;
+    z-index: 3;
+}
+
+.hero-banner-tag {
+    display: inline-block;
+    background: rgba(0, 196, 196, 0.9);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+}
+
+.hero-banner-content h2 {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1.3;
+    margin-bottom: 8px;
+}
+
+.hero-banner-content p {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+.banner-counter {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    z-index: 3;
+    background: rgba(0,0,0,0.6);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+.ranking-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    border: 1px solid var(--border-color);
+}
+
+.ranking-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.live-badge {
+    background: #ffe3e3;
+    color: #e03131;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+}
+
+.rank-item {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f3f5;
+    align-items: flex-start;
+}
+
+.rank-item:last-child {
+    border-bottom: none;
+}
+
+.rank-num {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--primary);
+    min-width: 18px;
+}
+
+.rank-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-main);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.rank-meta {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-top: 2px;
+}
+
+/* 공통 컨테이너 & 상품 그리드 */
+.container {
+    max-width: 1200px;
+    margin: 30px auto 80px;
+    padding: 0 20px;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.section-title {
+    font-size: 22px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.section-count {
+    color: var(--primary);
+    font-size: 18px;
+}
+
+.sort-select {
+    width: auto;
+    padding: 8px 14px;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    background: #fff;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 22px;
+}
+
+.card {
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.grid .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.06);
+}
+
+.card > a > img {
+    width: 100%;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+    display: block;
+}
+
+.thumb-box {
+    position: relative;
+    width: 100%;
+    padding-top: 75%;
+    overflow: hidden;
+    background: #f1f3f5;
+}
+
+.thumb-box img {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+}
+
+.badge-type {
+    position: absolute;
+    top: 12px; left: 12px;
+    z-index: 2;
+    background: rgba(33, 37, 41, 0.85);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+
+.btn-wish {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    z-index: 2;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.9);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 16px;
+    color: #868e96;
+}
+
+.btn-wish.active {
+    color: #ff6b6b;
+}
+
+/* 찜 목록 상단 해제 하트 버튼 (wadiz_wishlist.jsp) */
+.btn-remove {
+    position: absolute;
+    top: 10px; right: 10px;
+    z-index: 3;
+    background: rgba(255,255,255,0.92);
+    color: #ff6b6b;
+    border: none;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.card-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.maker-name {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 14px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.card-stats {
+    margin-top: auto;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 4px;
+    background: #e9ecef;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--primary);
+}
+
+.stat-details {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+}
+
+.stat-details .rate {
+    font-weight: 900;
+    color: var(--primary);
+    margin-right: 6px;
+}
+
+.stat-details .amount {
+    font-weight: 700;
+    color: var(--text-sub);
+}
+
+.stat-details .d-day {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* 메인 하단 메이커 도전 배너 & 푸터 */
+.bottom-banner-wrap {
+    position: relative;
+    margin-top: 60px;
+    border-radius: 16px;
+    overflow: hidden;
+    padding: 40px;
+    color: #fff;
+    background: #212529;
+}
+
+.bottom-banner-inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.banner-bg-img {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    opacity: 0.35;
+    z-index: 1;
+}
+
+.btn-maker-cta {
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 14px;
+}
+
+footer {
+    background: #fff;
+    border-top: 1px solid var(--border-color);
+    padding: 40px 20px;
+    font-size: 13px;
+    color: var(--text-sub);
+}
+
+.footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.footer-top-nav {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #f1f3f5;
+    margin-bottom: 24px;
+}
+
+.f-nav-left, .f-nav-right {
+    display: flex;
+    gap: 18px;
+}
+
+.footer-content {
+    display: flex;
+    gap: 40px;
+}
+
+/* ==========================================================================
+   4. 상품 상세 페이지 (wadiz_detail.jsp 완벽 대응)
+   ========================================================================== */
+.wrapper {
+    max-width: 1100px;
+    margin: 28px auto 80px;
+    padding: 0 20px;
+}
+
+.alert-toast {
+    background: #e6fcf5;
+    color: #0ca678;
+    border: 1px solid #96f2d7;
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+.project-headline {
+    margin-bottom: 22px;
+}
+
+.cat-badge {
+    display: inline-block;
+    background: #e6fcf5;
+    color: var(--primary);
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+}
+
+.main-title {
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1.35;
+    color: var(--text-main);
+}
+
+.detail-hero-section {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 32px;
+    margin-bottom: 36px;
+}
+
+.hero-img-wrap {
+    border-radius: 16px;
+    overflow: hidden;
+    background: #f1f3f5;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+}
+
+.hero-img {
+    width: 100%;
+    height: 100%;
+    max-height: 460px;
+    object-fit: cover;
+    display: block;
+}
+
+.hero-info {
+    background: #fff;
+    border-radius: 16px;
+    padding: 26px;
+    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.stat-days {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--primary);
+    background: #e6fcf5;
+    padding: 4px 10px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+}
+
+.stat-rate-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.stat-rate {
+    font-size: 30px;
+    font-weight: 900;
+    color: var(--primary);
+}
+
+.stat-amount {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.progress-bar-bg {
+    width: 100%;
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: var(--primary);
+}
+
+.sub-stats {
+    display: flex;
+    gap: 24px;
+    padding: 12px 0;
+    border-top: 1px solid #f1f3f5;
+    border-bottom: 1px solid #f1f3f5;
+}
+
+.sub-stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
+}
+
+.sub-stat-item .label {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.sub-stat-item .val {
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.fund-box {
+    background: #f8f9fa;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid #e9ecef;
+}
+
+.fund-box-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-sub);
+    margin-bottom: 8px;
+}
+
+.input-amount {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 8px;
+    background: #fff;
+}
+
+.btn-fund-main {
+    width: 100%;
+    padding: 14px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-fund-main:hover {
+    background: var(--primary-hover);
+}
+
+.action-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.btn-action {
+    flex: 1;
+    padding: 11px;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+}
+
+.btn-action:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* 상세 스티키 탭 바 */
+.sticky-tab-bar {
+    background: #fff;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 61px;
+    z-index: 90;
+    margin-bottom: 28px;
+}
+
+.tab-inner {
+    display: flex;
+    gap: 28px;
+    padding: 0 10px;
+}
+
+.tab-item {
+    padding: 14px 4px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-muted);
+    border-bottom: 3px solid transparent;
+}
+
+.tab-item.active,
+.tab-item:hover {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+/* 상세 본문 2단 그리드 */
+.content-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 32px;
+}
+
+.left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+#story, .comm-wrap, .wadiz-related-box {
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px;
+    border: 1px solid var(--border-color);
+}
+
+.story-header, .comm-title {
+    font-size: 20px;
+    font-weight: 900;
+    margin-bottom: 16px;
+}
+
+.story-point-box {
+    background: #e6fcf5;
+    border-left: 4px solid var(--primary);
+    padding: 16px;
+    border-radius: 8px;
+    font-size: 14.5px;
+    color: #087f5b;
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.story-content {
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--text-sub);
+}
+
+/* 상세 댓글(커뮤니티) 영역 */
+.comm-box {
+    margin-bottom: 20px;
+}
+
+.comm-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #ced4da;
+    border-radius: 10px;
+    font-size: 14px;
+    resize: vertical;
+}
+
+.comm-submit-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.comm-btn {
+    padding: 8px 20px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+
+.comm-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.comm-card {
+    background: #f8f9fa;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid #f1f3f5;
+}
+
+.comm-author {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 800;
+    font-size: 13.5px;
+    margin-bottom: 6px;
+}
+
+.comm-text {
+    font-size: 14px;
+    color: var(--text-sub);
+}
+
+/* 같이 보면 좋은 프로젝트 (연관 상품) */
+.wadiz-related-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 18px;
+    font-weight: 900;
+    margin-bottom: 16px;
+}
+
+.wai-tag {
+    font-size: 12px;
+    color: var(--primary);
+    background: #e6fcf5;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+
+.wadiz-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 16px;
+}
+
+.w-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+}
+
+.w-thumb {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    aspect-ratio: 4/3;
+    background: #f1f3f5;
+    margin-bottom: 8px;
+}
+
+.w-thumb img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+}
+
+.w-badge-black {
+    position: absolute;
+    top: 8px; left: 8px;
+    background: rgba(0,0,0,0.75);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 6px;
+    border-radius: 4px;
+}
+
+.w-badge-heart {
+    position: absolute;
+    bottom: 8px; right: 8px;
+    color: #fff;
+    font-size: 14px;
+}
+
+.w-card-stat {
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--primary);
+}
+
+.w-card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    margin: 2px 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.w-card-maker, .w-card-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* 상세 우측 사이드바 */
+.sticky-right {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.side-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 22px;
+    border: 1px solid var(--border-color);
+}
+
+.side-title {
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 14px;
+}
+
+.maker-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.maker-avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 900;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.maker-tag {
+    font-size: 12px;
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.maker-desc {
+    font-size: 13px;
+    color: var(--text-sub);
+    line-height: 1.5;
+}
+
+.notice-list {
+    padding-left: 18px;
+    font-size: 13px;
+    color: var(--text-sub);
+    line-height: 1.7;
+}
+
+/* ==========================================================================
+   5. 로그인 & 회원가입 & 결제결과 중앙 카드 레이아웃
+   ========================================================================== */
+.auth-page-body {
+    background: #f4f6f8;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 30px 16px;
+}
+
+.login-wrap, .join-wrap {
+    width: 100%;
+    max-width: 440px;
+}
+
+.brand-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.brand-logo {
+    font-size: 34px;
+    font-weight: 900;
+    color: var(--primary);
+    letter-spacing: -1px;
+}
+
+.login-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 36px 32px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    border: 1px solid var(--border-color);
+}
+
+/* 회원가입 카드 (wadiz_join.jsp) */
+.join-card {
+    background: #fff;
+    width: 100%;
+    max-width: 460px;
+    padding: 36px;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    border: 1px solid var(--border-color);
+}
+
+.join-card .logo {
+    font-size: 26px;
+    text-align: center;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.join-card .sub {
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+}
+
+.join-card label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 12px 0 6px;
+}
+
+.join-card input,
+.join-card select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+}
+
+.join-card input:focus,
+.join-card select:focus {
+    border-color: var(--primary);
+}
+
+.addr-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.btn-addr {
+    white-space: nowrap;
+    padding: 0 16px;
+    background: #f1f3f5;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.bottom-link {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+.bottom-link a {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+/* 로그인 입력 폼 & 스위치 */
+.input-group {
+    margin-bottom: 16px;
+    position: relative;
+}
+
+.input-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 6px;
+}
+
+.input-field {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #ced4da;
+    border-radius: 10px;
+    font-size: 15px;
+    background: #f8f9fa;
+    transition: all 0.2s;
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(0, 196, 196, 0.12);
+}
+
+.login-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 14px 0 20px;
+    font-size: 13.5px;
+    color: var(--text-sub);
+}
+
+.remember-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.remember-label input {
+    width: 16px; height: 16px;
+    accent-color: var(--primary);
+}
+
+.ip-security {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 38px; height: 21px;
+}
+
+.switch input {
+    opacity: 0; width: 0; height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #ced4da;
+    transition: .25s;
+    border-radius: 24px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 15px; width: 15px;
+    left: 3px; bottom: 3px;
+    background-color: white;
+    transition: .25s;
+    border-radius: 50%;
+}
+
+input:checked + .slider {
+    background-color: var(--primary);
+}
+
+input:checked + .slider:before {
+    transform: translateX(17px);
+}
+
+.btn-login, .btn-submit {
+    width: 100%;
+    padding: 14px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background 0.2s;
+}
+
+.btn-login:hover, .btn-submit:hover {
+    background: var(--primary-hover);
+}
+
+.find-links {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    margin: 22px 0 4px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+.find-links a {
+    color: var(--text-sub);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.find-links a.signup-highlight {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.find-links .divider {
+    color: #dee2e6;
+    font-size: 11px;
+}
+
+/* 모달 스타일 */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.45);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal-box {
+    background: #fff;
+    width: 100%;
+    max-width: 400px;
+    border-radius: 16px;
+    padding: 28px 24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    position: relative;
+}
+
+.modal-close {
+    position: absolute;
+    top: 18px; right: 20px;
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.modal-tabs {
+    display: flex;
+    border-bottom: 2px solid #f1f3f5;
+    margin-bottom: 20px;
+}
+
+.modal-tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+}
+
+.modal-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.result-box {
+    display: none;
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 10px;
+    background: #f8f9fa;
+    border: 1px solid var(--border-color);
+    text-align: center;
+    font-size: 14px;
+}
+
+.login-footer {
+    margin-top: 24px;
+    font-size: 12px;
+    color: #adb5bd;
+    text-align: center;
+}
+
+/* 결제 결과 안내 카드 (wadiz_order_result.jsp) */
+.result-card {
+    background: #fff;
+    max-width: 500px;
+    width: 100%;
+    border-radius: 16px;
+    padding: 36px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+    border: 1px solid var(--border-color);
+}
+
+.btn-group {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 8px;
+    font-weight: 800;
+    text-decoration: none;
+    font-size: 14.5px;
+    text-align: center;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+}
+
+.btn-outline {
+    border: 1px solid #ced4da;
+    color: var(--text-sub);
+    background: #fff;
+}
+
+/* ==========================================================================
+   6. 주문서·결제, 주문상세, 장바구니, 마이페이지, 메이커, 관리자 공통
+   ========================================================================== */
+.panel, .card-box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    border: 1px solid var(--border-color);
+}
+
+.panel h3 {
+    margin-bottom: 16px;
+    font-size: 18px;
+}
+
+.panel label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 12px 0 6px;
+}
+
+.panel input[type="text"],
+.panel input[type="number"],
+.panel input[type="password"],
+.panel input[type="url"],
+.panel select,
+.panel textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.panel textarea {
+    height: 90px;
+    resize: vertical;
+}
+
+.btn-pay {
+    width: 100%;
+    padding: 16px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 12px;
+}
+
+.btn-fail-test {
+    width: 100%;
+    padding: 12px;
+    background: #fff5f5;
+    color: #e03131;
+    border: 1px solid #ffc9c9;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+}
+
+/* 내 펀딩 상세 내역 행 스타일 (wadiz_order_detail.jsp) */
+.detail-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    border: 1px solid var(--border-color);
+}
+
+.row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f3f5;
+    font-size: 14px;
+}
+
+.row:last-child {
+    border-bottom: none;
+}
+
+.row .label {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.row .val {
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+/* 관리자 필터 & 심사 테이블 */
+.filter-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.filter-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: #fff;
+    border: 1px solid #ced4da;
+    color: var(--text-sub);
+    font-weight: 700;
+    font-size: 13.5px;
+}
+
+.filter-btn.active,
+.filter-btn:hover {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+
+table.admin-table {
+    width: 100%;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    border-collapse: collapse;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+table.admin-table th,
+table.admin-table td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 13.5px;
+}
+
+table.admin-table th {
+    background: #f8f9fa;
+    font-weight: 800;
+    color: var(--text-sub);
+}
+
+/* 상태 뱃지 & 버튼 */
+.badge, .status-badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.badge-mint {
+    background: #e6fcf5;
+    color: #0ca678;
+    padding: 4px 10px;
+    font-size: 12px;
+}
+
+.PENDING { background: #fff3bf; color: #f08c00; }
+.APPROVED { background: #d3f9d8; color: #2b8a3e; }
+.REJECTED { background: #ffe3e3; color: #e03131; }
+
+.btn-act {
+    padding: 6px 10px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-right: 4px;
+}
+
+.btn-ok { background: #2b8a3e; color: #fff; }
+.btn-no { background: #f08c00; color: #fff; }
+.btn-del { background: #e03131; color: #fff; }
+
+/* 장바구니 & 마이페이지 & 메이커 */
+.cart-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    border: 1px solid var(--border-color);
+}
+
+.cart-card img {
+    width: 100px; height: 75px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.qty-btn {
+    width: 28px; height: 28px;
+    border: 1px solid #ced4da;
+    background: #fff;
+    border-radius: 6px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.summary-box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 2px solid var(--primary);
+}
+
+.btn-order {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 32px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 16px;
+}
+
+.order-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    border: 1px solid var(--border-color);
+}
+
+.order-card img {
+    width: 110px; height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.maker-container {
+    max-width: 1140px;
+    margin: 30px auto 60px;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 30px;
+}
+
+/* ==========================================================================
+   8. 상세 페이지 만족도 리뷰 & 별점 UI (wadiz_detail.jsp)
+   ========================================================================== */
+.review-summary-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    padding: 18px 24px;
+    margin-bottom: 20px;
+}
+
+.review-avg-score {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.review-avg-num {
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--text-main);
+}
+
+.review-stars-gold {
+    color: #fab005;
+    font-size: 16px;
+    letter-spacing: 1px;
+}
+
+.review-form-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.rating-select {
+    width: auto !important;
+    padding: 8px 14px !important;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #f59f00;
+    background: #fff;
+    cursor: pointer;
+}
+
+.btn-review-del {
+    background: none;
+    border: none;
+    color: #adb5bd;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 8px;
+}
+
+.btn-review-del:hover {
+    color: var(--danger);
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   9. 프로젝트 공유 토스트 & 메이커 1:1 문의 모달 (wadiz_detail.jsp)
+   ========================================================================== */
+.share-toast {
+    visibility: hidden;
+    min-width: 280px;
+    background-color: #212529;
+    color: #fff;
+    text-align: center;
+    border-radius: 10px;
+    padding: 14px 20px;
+    position: fixed;
+    z-index: 2000;
+    left: 50%;
+    bottom: 30px;
+    transform: translateX(-50%);
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    opacity: 0;
+    transition: opacity 0.25s, bottom 0.25s;
+}
+
+.share-toast.show {
+    visibility: visible;
+    opacity: 1;
+    bottom: 45px;
+}
+
+.inquiry-badge {
+    display: inline-block;
+    background: #e7f5ff;
+    color: #1971c2;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 5px;
+    margin-left: 6px;
+}
+
+/* ==========================================================================
+   10. 우측 사이드바: 진행 타임라인 & 최근 본 프로젝트 위젯 (wadiz_detail.jsp)
+   ========================================================================== */
+.timeline-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+    padding-left: 4px;
+}
+
+.timeline-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.timeline-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #f1f3f5;
+    color: #868e96;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.timeline-dot.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(0, 196, 196, 0.18);
+}
+
+.timeline-dot.next {
+    background: #e6fcf5;
+    color: #0ca678;
+    border: 1px solid #96f2d7;
+}
+
+.recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.recent-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #f1f3f5;
+    transition: all 0.15s;
+    text-decoration: none;
+    color: inherit;
+}
+
+.recent-item:hover {
+    background: #f8f9fa;
+    border-color: var(--primary);
+}
+
+.recent-thumb {
+    width: 56px;
+    height: 44px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: #f1f3f5;
+    flex-shrink: 0;
+}
+
+.recent-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.recent-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.recent-rate {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--primary);
+    margin-top: 2px;
+}
+
+.quick-remote-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f3f5;
+}
+
+.btn-remote {
+    padding: 9px 10px;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+}
+
+.btn-remote:hover {
+    background: #e6fcf5;
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+/* ==========================================================================
+   11. 마이페이지 올인원 대시보드 (wadiz_mypage.jsp)
+   ========================================================================== */
+.mypage-profile-banner {
+    background: #fff;
+    border-radius: 16px;
+    padding: 26px 30px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.profile-user-box {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.profile-avatar-lg {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: 24px;
+    font-weight: 900;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.profile-stats-row {
+    display: flex;
+    gap: 28px;
+    text-align: center;
+}
+
+.profile-stat-box {
+    padding: 0 12px;
+    border-left: 1px solid #f1f3f5;
+}
+
+.profile-stat-box:first-child {
+    border-left: none;
+}
+
+.profile-stat-box .num {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--primary);
+    display: block;
+}
+
+.profile-stat-box .txt {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.mypage-tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 2px solid #e9ecef;
+    margin-bottom: 24px;
+}
+
+.mypage-tab-btn {
+    padding: 13px 22px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.mypage-tab-btn:hover {
+    color: var(--text-main);
+}
+
+.mypage-tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.mypage-tab-content {
+    display: none;
+}
+
+.mypage-tab-content.active {
+    display: block;
+}
+
+.watch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
+}
+
+/* ==========================================================================
+   12. 관리자 백오피스 상단 통계 요약 카드 & 상세 수량 컨트롤러
+   ========================================================================== */
+.admin-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.admin-kpi-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px 22px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.admin-kpi-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.admin-kpi-value {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--text-main);
+    letter-spacing: -0.5px;
+}
+
+.admin-kpi-sub {
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 6px;
+    color: var(--text-sub);
+}
+
+/* 상세 페이지 수량 조절(+/-) 컨트롤러 */
+.qty-control-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+}
+
+.qty-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.qty-step-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid #ced4da;
+    background: #f8f9fa;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-main);
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 0.15s;
+}
+
+.qty-step-btn:hover {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+
+/* ==========================================================================
+   13. 전 페이지 공통 하단 푸터 (wadiz_footer.jsp 연동)
+   ========================================================================== */
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.sml-common-footer {
+    background: #fff;
+    border-top: 1px solid #e9ecef;
+    padding: 40px 20px 48px;
+    margin-top: auto; /* 본문이 짧아도 항상 화면 맨 하단에 밀착 */
+    width: 100%;
+    color: #495057;
+    font-size: 13px;
+}
+
+.sml-common-footer .footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.sml-common-footer .footer-top-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #f1f3f5;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.sml-common-footer .f-nav-left,
+.sml-common-footer .f-nav-right {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.sml-common-footer .f-nav-left a,
+.sml-common-footer .f-nav-right a {
+    color: #495057;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.15s;
+}
+
+.sml-common-footer .f-nav-left a:hover,
+.sml-common-footer .f-nav-right a:hover {
+    color: #00c4c4;
+}
+
+.sml-common-footer .footer-content {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 40px;
+    align-items: start;
+}
+
+.sml-common-footer .footer-cs-box {
+    background: #f8f9fa;
+    padding: 18px 20px;
+    border-radius: 12px;
+    border: 1px solid #e9ecef;
+}
+
+/* ==========================================================================
+   14. 로그인 페이지 전용 2단 스플릿 레이아웃 (wadiz_login.jsp)
+   ========================================================================== */
+.login-page-container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 20px;
+    background: linear-gradient(135deg, #f1f5f9 0%, #e6fcf5 100%);
+}
+
+.login-split-box {
+    width: 100%;
+    max-width: 940px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.08);
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+}
+
+/* 왼쪽 브랜드 프로모션 패널 */
+.login-promo-side {
+    background: linear-gradient(155deg, #181a1b 0%, #212529 55%, #087f5b 100%);
+    color: #fff;
+    padding: 44px 38px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+}
+
+.promo-badge {
+    display: inline-block;
+    background: rgba(0, 196, 196, 0.2);
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+}
+
+.promo-title {
+    font-size: 27px;
+    font-weight: 900;
+    line-height: 1.35;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+}
+
+.promo-desc {
+    font-size: 14px;
+    color: #ced4da;
+    line-height: 1.6;
+    margin-bottom: 28px;
+}
+
+.promo-benefit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.promo-benefit-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.07);
+    padding: 12px 15px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.promo-benefit-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 15px;
+    flex-shrink: 0;
+}
+
+.promo-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    text-align: center;
+}
+
+/* 오른쪽 로그인 입력 패널 */
+.login-form-side {
+    padding: 42px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #fff;
+}
+
+.quick-demo-box {
+    background: #f8f9fa;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 20px;
+}
+
+.quick-demo-btns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.btn-demo {
+    padding: 7px 6px;
+    border: 1px solid #ced4da;
+    background: #fff;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.btn-demo:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: #e6fcf5;
+}
+
+.social-login-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 20px 0 14px;
+    color: #adb5bd;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.social-login-divider::before,
+.social-login-divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.social-login-divider span {
+    padding: 0 12px;
+}
+
+.social-btn-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.btn-social {
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ==========================================================================
+   15. 소셜 간편 로그인 (카카오 / 네이버 / 구글 OAuth 2.0 인증 모달)
+   ========================================================================== */
+.oauth-header-banner {
+    padding: 18px 20px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 800;
+    font-size: 16px;
+}
+
+.oauth-kakao {
+    background: #FEE500;
+    color: #191919;
+}
+
+.oauth-naver {
+    background: #03C75A;
+    color: #ffffff;
+}
+
+.oauth-google {
+    background: #f1f3f5;
+    color: #212529;
+    border: 1px solid #dee2e6;
+}
+
+.oauth-consent-box {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 14px 0 18px;
+    font-size: 12.5px;
+    color: #495057;
+    line-height: 1.6;
+}
+
+/* ==========================================================================
+   16. 주문서 결제 수단별 커스텀 UI & PG 결제 모달 (wadiz_order.jsp)
+   ========================================================================== */
+.pay-method-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.pay-method-item {
+    border: 1.5px solid #dee2e6;
+    border-radius: 10px;
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.15s;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #495057;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.pay-method-item:hover {
+    border-color: #adb5bd;
+    background: #f8f9fa;
+}
+
+.pay-method-item.active-card {
+    border-color: var(--primary);
+    background: #f8fffe;
+    color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0, 196, 196, 0.12);
+}
+
+.pay-method-item.active-kakao {
+    border-color: #f59f00;
+    background: #fff9db;
+    color: #191919;
+    box-shadow: 0 0 0 3px rgba(254, 229, 0, 0.35);
+}
+
+.pay-method-item.active-naver {
+    border-color: #03C75A;
+    background: #ebfbee;
+    color: #03C75A;
+    box-shadow: 0 0 0 3px rgba(3, 199, 90, 0.15);
+}
+
+.pay-method-guide {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 12px 15px;
+    font-size: 12.5px;
+    color: #495057;
+    margin-bottom: 18px;
+    line-height: 1.5;
+}
+
+/* PG 모달 내부 스타일 */
+.pg-modal-header {
+    padding: 18px 20px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.pg-card-theme {
+    background: linear-gradient(135deg, #1c1d1e 0%, #343a40 100%);
+    color: #fff;
+}
+
+.pg-npay-theme {
+    background: #03C75A;
+    color: #fff;
+}
+
+.card-num-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+
+.card-num-grid input {
+    text-align: center;
+    padding: 10px 6px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.pin-dots-box {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 10px 0;
+}
+
+/* ==========================================================================
+   18. 주문/결제 2단 레이아웃 & Sticky 영수증 사이드바 (wadiz_order.jsp)
+   ========================================================================== */
+.order-step-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #adb5bd;
+}
+
+.order-step-header .step-active {
+    color: var(--primary);
+    font-weight: 900;
+}
+
+.order-two-col {
+    display: grid;
+    grid-template-columns: 1fr 370px;
+    gap: 24px;
+    align-items: start;
+}
+
+.receipt-sticky-box {
+    position: sticky;
+    top: 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.receipt-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    border: 1.5px solid #212529;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+
+.receipt-title {
+    font-size: 17px;
+    font-weight: 900;
+    color: #212529;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #212529;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.receipt-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    color: #495057;
+    margin-bottom: 12px;
+}
+
+.receipt-row strong {
+    color: #212529;
+    font-weight: 800;
+}
+
+.receipt-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    margin-top: 14px;
+    border-top: 1px dashed #ced4da;
+}
+
+.receipt-total-price {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--primary);
+    letter-spacing: -0.5px;
+}
+
+/* 약관 동의 박스 */
+.terms-agree-box {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 18px;
+}
+
+.terms-all-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 900;
+    color: #212529;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #dee2e6;
+    cursor: pointer;
+}
+
+.terms-item-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+
+.terms-item-label:last-child {
+    margin-bottom: 0;
+}
+
+.privacy-option-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.privacy-radio-card {
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    color: #495057;
+    background: #fff;
+    transition: all 0.15s;
+}
+
+.privacy-radio-card:hover {
+    border-color: var(--primary);
+    background: #f8fffe;
+}
+
+/* ==========================================================================
+   19. 메인 페이지 레이아웃 수축 방지 및 4열 카드 그리드 복구 패치
+   ========================================================================== */
+body > header,
+body > nav,
+body > main,
+body > section,
+body > div:not(.modal-overlay):not(.share-toast) {
+    width: 100%;
+}
+
+/* 메인 페이지 컨테이너 가로폭 1200px 고정 보장 */
+.main-container,
+.main-wrap,
+.wrapper,
+.container {
+    width: 100%;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* 메인 페이지 상단 배너 + 실시간 랭킹 2단 비율 복구 */
+.top-dashboard,
+.hero-section,
+.main-top-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 24px;
+    width: 100%;
+}
+
+/* 프로젝트 둘러보기 상품 목록 4열 그리드 강제 고정 */
+.product-grid,
+.project-grid,
+.card-grid,
+.grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 22px !important;
+    width: 100% !important;
+}
+
+/* 카드 내부 썸네일 비율 고정 (거대해짐 방지) */
+.card .thumb-box,
+.product-card .thumb-box {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    position: relative;
+    border-radius: 12px 12px 0 0;
+}
+
+.card .thumb-box img,
+.product-card .thumb-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* ==========================================================================
+   20. 메인 페이지 좌우 여백 활용 (좌측 프로모션 윙 & 우측 최근 본 프로젝트 독)
+   ========================================================================== */
+/* 메인 컨테이너 폭을 1280px로 살짝 넓혀 여백 밸런스 최적화 */
+.main-container,
+.main-wrap,
+.wrapper,
+.container {
+    max-width: 1280px;
+}
+
+/* 좌측 고정 프로모션 윙 배너 */
+.wing-left-banner {
+    position: fixed;
+    top: 190px;
+    left: calc(50% - 640px - 155px);
+    width: 135px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 90;
+}
+
+.wing-promo-card {
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 14px;
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+    text-decoration: none;
+    color: #212529;
+    transition: transform 0.2s, border-color 0.2s;
+}
+
+.wing-promo-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--primary);
+}
+
+.wing-promo-card.mint-gradient {
+    background: linear-gradient(145deg, #181a1b 0%, #087f5b 100%);
+    color: #fff;
+    border: none;
+}
+
+.wing-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 10px;
+    background: rgba(0, 196, 196, 0.2);
+    color: #00c4c4;
+    margin-bottom: 6px;
+}
+
+/* 우측 고정 최근 본 프로젝트 & 퀵 리모컨 독 */
+.wing-right-dock {
+    position: fixed;
+    top: 190px;
+    right: calc(50% - 640px - 140px);
+    width: 120px;
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 14px;
+    padding: 14px 10px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    z-index: 90;
+}
+
+.wing-dock-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #495057;
+    text-align: center;
+    width: 100%;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f3f5;
+}
+
+.wing-recent-thumbs {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    align-items: center;
+}
+
+.wing-thumb-item {
+    width: 86px;
+    height: 64px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+    display: block;
+    position: relative;
+    transition: transform 0.15s, border-color 0.15s;
+}
+
+.wing-thumb-item:hover {
+    transform: scale(1.04);
+    border-color: var(--primary);
+}
+
+.wing-thumb-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wing-quick-links {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid #f1f3f5;
+}
+
+.wing-quick-btn {
+    width: 100%;
+    padding: 7px 4px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #495057;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.wing-quick-btn:hover {
+    background: #e6fcf5;
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+/* 화면 폭이 1600px 이하인 작은 모니터에서는 본문을 가리지 않도록 자동 숨김 */
+@media (max-width: 1600px) {
+    .wing-left-banner,
+    .wing-right-dock {
+        display: none;
+    }
+}
+
+/* ==========================================================================
+   21. 소비자 FAQ & 1:1 문의 게시판 고객센터 스타일 (wadiz_support.jsp)
+   ========================================================================== */
+.support-hero {
+    background: linear-gradient(135deg, #181a1b 0%, #212529 55%, #087f5b 100%);
+    color: #fff;
+    padding: 44px 20px;
+    text-align: center;
+}
+
+.support-search-bar {
+    max-width: 580px;
+    margin: 20px auto 0;
+    display: flex;
+    background: #fff;
+    border-radius: 30px;
+    padding: 6px 8px 6px 20px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    align-items: center;
+}
+
+.support-search-bar input {
+    border: none;
+    outline: none;
+    flex: 1;
+    font-size: 14.5px;
+    color: #212529;
+    margin: 0;
+    padding: 8px 0;
+}
+
+.support-search-bar button {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 24px;
+    padding: 10px 22px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.support-layout-grid {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 24px;
+    align-items: start;
+    margin-top: 28px;
+    margin-bottom: 50px;
+}
+
+/* FAQ 아코디언 아이템 */
+.faq-cat-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.faq-pill-btn {
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 1px solid #dee2e6;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    color: #495057;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.faq-pill-btn.active {
+    background: #212529;
+    color: #fff;
+    border-color: #212529;
+}
+
+.faq-item {
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+}
+
+.faq-item.open {
+    border-color: var(--primary);
+    box-shadow: 0 4px 14px rgba(0, 196, 196, 0.08);
+}
+
+.faq-question {
+    padding: 18px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #212529;
+    gap: 12px;
+}
+
+.faq-q-badge {
+    display: inline-block;
+    background: #e6fcf5;
+    color: #0ca678;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    margin-right: 8px;
+}
+
+.faq-answer {
+    display: none;
+    padding: 16px 22px 20px;
+    background: #f8f9fa;
+    border-top: 1px solid #f1f3f5;
+    font-size: 13.5px;
+    color: #495057;
+    line-height: 1.65;
+}
+
+.faq-item.open .faq-answer {
+    display: block;
+}
+
+/* 1:1 문의 게시판 아코디언 테이블 */
+.qna-board-card {
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+}
+
+.qna-row-header {
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    gap: 14px;
+    transition: background 0.15s;
+}
+
+.qna-row-header:hover {
+    background: #f8f9fa;
+}
+
+.qna-detail-body {
+    display: none;
+    padding: 20px 24px;
+    background: #f8f9fa;
+    border-top: 1px solid #e9ecef;
+}
+
+.qna-board-card.open .qna-detail-body {
+    display: block;
+}
+
+.qna-admin-reply-box {
+    margin-top: 16px;
+    background: #fff;
+    border: 1.5px solid var(--primary);
+    border-radius: 10px;
+    padding: 16px 18px;
+}
+
+/* ==========================================================================
+   22. 실시간 알림 센터 드롭다운 (wadiz_notify.jsp) & 관리자 Chart.js 그리드
+   ========================================================================== */
+.noti-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.noti-bell-btn {
+    position: relative;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    color: #495057;
+    font-size: 16px;
+    transition: all 0.15s;
+}
+
+.noti-bell-btn:hover {
+    background: #e6fcf5;
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.noti-count-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #fa5252;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 900;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 2px solid #fff;
+}
+
+.noti-dropdown-box {
+    display: none;
+    position: absolute;
+    top: 48px;
+    right: 0;
+    width: 350px;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+    z-index: 1000;
+    overflow: hidden;
+    text-align: left;
+}
+
+.noti-dropdown-box.active {
+    display: block;
+}
+
+.noti-header {
+    padding: 14px 18px;
+    background: #181a1b;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 800;
+}
+
+.noti-list-scroll {
+    max-height: 340px;
+    overflow-y: auto;
+}
+
+.noti-item-link {
+    display: block;
+    padding: 13px 16px;
+    border-bottom: 1px solid #f1f3f5;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+
+.noti-item-link:hover {
+    background: #f8fffe;
+}
+
+.noti-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.noti-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: #fff;
+}
+
+.noti-time {
+    font-size: 11px;
+    color: #adb5bd;
+}
+
+.noti-msg {
+    font-size: 12.5px;
+    color: #212529;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+/* 관리자 Chart.js 시각화 패널 그리드 */
+.admin-chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 26px;
+}
+
+.admin-chart-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 22px 24px;
+    border: 1px solid #e9ecef;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+}
+
+.admin-chart-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #212529;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* ==========================================================================
+   23. 전자 영수증(매출전표) & 배송 조회 트래커 & 관리자 엑셀(CSV) 다운로드
+   ========================================================================== */
+.btn-excel-dl {
+    padding: 9px 16px;
+    background: #2b8a3e;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+    box-shadow: 0 4px 10px rgba(43, 138, 62, 0.2);
+}
+
+.btn-excel-dl:hover {
+    background: #237032;
+    transform: translateY(-1px);
+}
+
+/* 전자 영수증 (카드 매출전표) 전용 디자인 */
+.receipt-paper-box {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-top: 5px solid #212529;
+    border-radius: 12px;
+    padding: 24px 22px;
+    font-size: 13px;
+    color: #212529;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.receipt-dashed-line {
+    border-bottom: 1.5px dashed #ced4da;
+    margin: 14px 0;
+}
+
+.receipt-kv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    color: #495057;
+}
+
+.receipt-kv-row strong {
+    color: #212529;
+    font-weight: 800;
+}
+
+.receipt-stamp-badge {
+    display: inline-block;
+    border: 2px solid #00c4c4;
+    color: #00c4c4;
+    font-size: 11.5px;
+    font-weight: 900;
+    padding: 3px 10px;
+    border-radius: 6px;
+    transform: rotate(-4deg);
+}
+
+/* 스마트 배송 조회 타임라인 */
+.tracking-summary-banner {
+    background: linear-gradient(135deg, #181a1b 0%, #087f5b 100%);
+    color: #fff;
+    padding: 18px 20px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.tracking-step-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.tracking-step-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #f1f3f5;
+    color: #adb5bd;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 6px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.tracking-step-item.done .tracking-step-circle {
+    background: #e6fcf5;
+    color: #0ca678;
+}
+
+.tracking-step-item.current .tracking-step-circle {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(0, 196, 196, 0.2);
+}
+
+.tracking-log-list {
+    border-left: 2px solid #dee2e6;
+    margin-left: 14px;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tracking-log-item {
+    position: relative;
+    font-size: 12.5px;
+}
+
+.tracking-log-item::before {
+    content: '';
+    position: absolute;
+    left: -24px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ced4da;
+    border: 2px solid #fff;
+}
+
+.tracking-log-item.active::before {
+    background: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0, 196, 196, 0.25);
+}
+
+/* 영수증 인쇄(window.print) 시 모달의 영수증 영역만 깔끔하게 출력 */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #receiptPrintModal,
+    #receiptPrintModal .receipt-paper-box,
+    #receiptPrintModal .receipt-paper-box * {
+        visibility: visible;
+    }
+    #receiptPrintModal {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #fff !important;
+    }
+    .no-print {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   25. 스마트 검색창 드롭다운 (최근/인기 검색어) & 오픈예정(Coming Soon) 섹션
+   ========================================================================== */
+.search-container {
+    position: relative;
+}
+
+.search-dropdown-layer {
+    display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    width: 480px;
+    background: #fff;
+    border: 1.5px solid #212529;
+    border-radius: 16px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.14);
+    z-index: 2000;
+    padding: 20px;
+    text-align: left;
+}
+
+.search-dropdown-layer.active {
+    display: block;
+}
+
+.search-drop-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 18px;
+}
+
+.search-drop-col-title {
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #212529;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f3f5;
+}
+
+.recent-kw-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.recent-kw-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    transition: background 0.15s;
+}
+
+.recent-kw-item:hover {
+    background: #f8f9fa;
+}
+
+.recent-kw-text {
+    color: #495057;
+    font-weight: 600;
+    cursor: pointer;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.recent-kw-del {
+    background: none;
+    border: none;
+    color: #adb5bd;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 4px;
+}
+
+.recent-kw-del:hover {
+    color: #e03131;
+}
+
+.hot-kw-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.hot-kw-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #212529;
+    padding: 5px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.hot-kw-item:hover {
+    background: #e6fcf5;
+    color: var(--primary);
+}
+
+.hot-kw-num {
+    width: 18px;
+    font-weight: 900;
+    color: var(--primary);
+    text-align: center;
+}
+
+.hot-kw-tag {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: #fff0f6;
+    color: #e64980;
+}
+
+/* 오픈예정 (Coming Soon) 섹션 */
+.coming-soon-section {
+    max-width: 1280px;
+    margin: 34px auto 10px;
+    padding: 0 20px;
+}
+
+.coming-soon-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 16px;
+}
+
+.coming-soon-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.coming-card {
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.coming-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.07);
+}
+
+.coming-thumb {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #181a1b;
+}
+
+.coming-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.92;
+    transition: transform 0.3s;
+}
+
+.coming-card:hover .coming-thumb img {
+    transform: scale(1.04);
+}
+
+.coming-date-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(24, 26, 27, 0.88);
+    color: #00c4c4;
+    font-size: 11.5px;
+    font-weight: 900;
+    padding: 5px 11px;
+    border-radius: 20px;
+    border: 1px solid rgba(0, 196, 196, 0.4);
+    backdrop-filter: blur(4px);
+}
+
+.coming-body {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: space-between;
+}
+
+.btn-coming-alarm {
+    width: 100%;
+    margin-top: 14px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--primary);
+    background: #fff;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+}
+
+.btn-coming-alarm:hover {
+    background: #e6fcf5;
+}
+
+.btn-coming-alarm.subscribed {
+    background: #212529;
+    border-color: #212529;
+    color: #fff;
+}
+
+/* 오픈 알림 토스트 메시지 */
+.coming-toast-popup {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(24, 26, 27, 0.95);
+    color: #fff;
+    padding: 13px 24px;
+    border-radius: 30px;
+    font-size: 13.5px;
+    font-weight: 800;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    z-index: 99999;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+}
+
+.coming-toast-popup.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* ==========================================================================
+   26. 상세 페이지 (wadiz_detail.jsp) 4대 탭 · 새소식 · 반환정책 · 메이커 신뢰도
+   ========================================================================== */
+.detail-tab-nav {
+    display: flex;
+    gap: 6px;
+    border-bottom: 2px solid #dee2e6;
+    margin-bottom: 24px;
+    background: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    padding-top: 8px;
+}
+
+.detail-tab-btn {
+    padding: 14px 20px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 15px;
+    font-weight: 800;
+    color: #868e96;
+    cursor: pointer;
+    margin-bottom: -2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+}
+
+.detail-tab-btn:hover {
+    color: #212529;
+}
+
+.detail-tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.detail-tab-badge {
+    background: #e6fcf5;
+    color: #0ca678;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 12px;
+}
+
+.detail-tab-pane {
+    display: none;
+}
+
+.detail-tab-pane.active {
+    display: block;
+}
+
+/* 전자상거래 상품정보 제공고시 테이블 */
+.spec-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 14px;
+    font-size: 13px;
+    border-top: 2px solid #212529;
+}
+
+.spec-info-table th {
+    width: 28%;
+    background: #f8f9fa;
+    color: #495057;
+    font-weight: 800;
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.spec-info-table td {
+    padding: 12px 14px;
+    color: #212529;
+    border-bottom: 1px solid #e9ecef;
+}
+
+/* 메이커 새소식 (News) 아코디언 카드 */
+.news-item-card {
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+}
+
+.news-item-card.open {
+    border-color: var(--primary);
+}
+
+.news-item-header {
+    padding: 18px 20px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.news-item-header:hover {
+    background: #f8f9fa;
+}
+
+.news-cat-tag {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    background: #e6fcf5;
+    color: #0ca678;
+    margin-right: 6px;
+}
+
+.news-item-body {
+    display: none;
+    padding: 18px 22px 22px;
+    background: #f8f9fa;
+    border-top: 1px solid #e9ecef;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #495057;
+}
+
+.news-item-card.open .news-item-body {
+    display: block;
+}
+
+/* 메이커 신뢰도 지수 카드 */
+.maker-trust-card {
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+}
+
+.maker-trust-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: #f8f9fa;
+    padding: 12px 10px;
+    border-radius: 10px;
+    text-align: center;
+    margin-top: 14px;
+}
+
+/* 우측 리워드 선택 패키지 카드 */
+.reward-option-card {
+    border: 1.5px solid #e9ecef;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.15s;
+}
+
+.reward-option-card:hover {
+    border-color: #adb5bd;
+}
+
+.reward-option-card.selected {
+    border-color: var(--primary);
+    background: #f8fffe;
+    box-shadow: 0 4px 14px rgba(0, 196, 196, 0.1);
+}
+
+/* ==========================================================================
+   28. 메인 히어로 배너 슬라이더 (좌우 화살표 & 멀티 슬라이드 캐러셀)
+   ========================================================================== */
+.hero-slider-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%; /* 배너 전체 고정 높이 */
+    overflow: hidden;
+    border-radius: 16px;
+}
+
+.hero-slide-item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.5s ease-in-out, visibility 0.5s ease-in-out;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    border-radius: 16px;
+    padding: 0 60px; /* 좌우 여백을 주어 텍스트가 테두리나 화살표에 겹치지 않게 보호 */
+}
+
+.hero-slide-item.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* 좌우 슬라이드 이동 화살표 버튼 */
+.hero-arrow-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    border: 1.5px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 16px;
+    cursor: pointer;
+    z-index: 50;
+    backdrop-filter: blur(4px);
+    transition: all 0.2s;
+}
+
+.hero-arrow-btn:hover {
+    background: rgba(0, 196, 196, 0.85);
+    border-color: #00c4c4;
+    transform: translateY(-50%) scale(1.08);
+}
+
+.hero-prev-btn { left: 16px; }
+.hero-next-btn { right: 16px; }
+
+/* 하단 슬라이드 인디케이터 (닷 버튼) */
+.hero-dots-box {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 50;
+}
+
+.hero-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.hero-dot.active {
+    width: 24px;
+    border-radius: 4px;
+    background: #00c4c4;
+}

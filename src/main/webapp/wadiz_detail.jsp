@@ -1,0 +1,627 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.*, java.text.NumberFormat, java.time.LocalDate, wadiz.product.dto.ProductDTO" %>
+<%
+    request.setCharacterEncoding("UTF-8");
+
+    ProductDTO p = (ProductDTO) request.getAttribute("product");
+    if (p == null) {
+        String idParam = request.getParameter("id");
+        response.sendRedirect("Detail.wa" + (idParam != null ? "?id=" + idParam : ""));
+        return;
+    }
+
+    List<String[]> comments = (List<String[]>) request.getAttribute("comments");
+    if (comments == null) comments = new ArrayList<String[]>();
+
+    List<ProductDTO> relatedList = (List<ProductDTO>) request.getAttribute("relatedList");
+    if (relatedList == null) relatedList = new ArrayList<ProductDTO>();
+
+    NumberFormat nf = NumberFormat.getInstance();
+    int barWidth = (int) Math.min(p.getAchievementRate(), 100);
+
+    Map<String, String> loginUser = (Map<String, String>) session.getAttribute("loginUser");
+    String sessionUserId = (String) session.getAttribute("user_id");
+    String sessionUserName = (String) session.getAttribute("user_name");
+    String sessionUserRole = (String) session.getAttribute("role");
+
+    if (loginUser != null) {
+        if (sessionUserId == null) sessionUserId = loginUser.get("userId") != null ? loginUser.get("userId") : loginUser.get("id");
+        if (sessionUserName == null) sessionUserName = loginUser.get("name");
+        if (sessionUserRole == null) sessionUserRole = loginUser.get("role");
+    }
+
+    boolean isAdmin = "admin".equalsIgnoreCase(sessionUserId) 
+                   || "ADMIN".equalsIgnoreCase(sessionUserRole) 
+                   || "관리자".equals(sessionUserName);
+
+    double avgRating = 5.0;
+    int reviewOnlyCount = 0;
+    int ratingSum = 0;
+    for (String[] c : comments) {
+        if (c[2] != null && !c[2].startsWith("[문의")) {
+            reviewOnlyCount++;
+            try { ratingSum += Integer.parseInt(c[4]); } catch (Exception e) { ratingSum += 5; }
+        }
+    }
+    if (reviewOnlyCount > 0) {
+        avgRating = Math.round((ratingSum * 10.0) / reviewOnlyCount) / 10.0;
+    }
+
+    LocalDate today = LocalDate.now();
+    LocalDate endDate = today.plusDays(Math.max(1, p.getRemainingDay()));
+    LocalDate shipDate = endDate.plusDays(7);
+%>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title><%= p.getTitle() %> - S-M-L</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="wadiz_style.css?v=18">
+</head>
+<body>
+
+<header>
+    <div class="gnb-top">
+        <div class="gnb-left">
+            <a href="Main.wa" class="logo">S-M-L</a>
+            <nav class="gnb-nav">
+                <a href="Main.wa?type=ALL" class="<%= !"PREORDER".equals(p.getProductType()) ? "active" : "" %>">펀딩+</a>
+                <a href="Main.wa?type=PREORDER" class="<%= "PREORDER".equals(p.getProductType()) ? "active" : "" %>">프리오더</a>
+            </nav>
+        </div>
+
+        <div class="user-menu">
+            <a href="Maker.wa" class="btn-maker">+ 프로젝트 만들기</a>
+            <a href="Support.wa" class="btn-header">고객센터 🎧</a>
+            <a href="Wish.wa" class="btn-wishlist">찜 목록 💖</a>
+            <a href="Cart.wa" class="btn-wishlist">장바구니 🛒</a>
+            <%@ include file="wadiz_notify.jsp" %>
+            <a href="Main.wa" class="btn-admin">← 메인 스토어로</a>
+        </div>
+    </div>
+</header>
+
+<div class="container" style="max-width:1200px; margin-top:28px;">
+
+    <div style="margin-bottom:22px;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+            <span style="background:#e6fcf5; color:#0ca678; font-size:12px; font-weight:800; padding:4px 10px; border-radius:20px;">
+                <%= "PREORDER".equals(p.getProductType()) ? "프리오더" : "펀딩+" %> · <%= p.getCategory() %>
+            </span>
+            <span style="font-size:13px; color:#868e96; font-weight:700;">프로젝트 번호 #<%= p.getId() %></span>
+            <span style="font-size:13px; color:#f59f00; font-weight:800;">★ <%= avgRating %> (<%= comments.size() %>건의 참여 의견)</span>
+        </div>
+        <h1 style="font-size:26px; font-weight:900; color:#212529; line-height:1.35; margin:0;">
+            <%= p.getTitle() %>
+        </h1>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 390px; gap:32px; align-items:start;">
+
+        <!-- 좌측 컬럼: 4대 시그니처 탭 -->
+        <div>
+            <div style="border-radius:16px; overflow:hidden; border:1px solid #e9ecef; margin-bottom:20px; background:#f8f9fa;">
+                <img src="<%= p.getThumbnailUrl() %>" alt="<%= p.getTitle() %>" 
+                     style="width:100%; max-height:480px; object-fit:cover; display:block;"
+                     onerror="this.src='https://placehold.co/800x500/f1f3f5/adb5bd?text=S-M-L+Project';">
+            </div>
+
+            <div style="background:#f8fffe; border:1.5px solid #96f2d7; border-radius:12px; padding:18px 20px; margin-bottom:24px;">
+                <div style="font-size:12px; font-weight:900; color:#0ca678; margin-bottom:4px;">💡 프로젝트 핵심 포인트</div>
+                <div style="font-size:14.5px; font-weight:700; color:#212529; line-height:1.55;">
+                    <%= (p.getCoreMessage() != null && !p.getCoreMessage().isEmpty()) 
+                        ? p.getCoreMessage() 
+                        : "오직 S-M-L 서포터님들을 위해 준비한 특별 얼리버드 혜택과 검증된 품질의 리워드를 지금 만나보세요." %>
+                </div>
+            </div>
+
+            <!-- 4대 탭 네비게이션 -->
+            <div class="detail-tab-nav">
+                <button type="button" class="detail-tab-btn active" id="dtab-btn-story" onclick="switchDetailTab('story')">
+                    📖 스토리
+                </button>
+                <button type="button" class="detail-tab-btn" id="dtab-btn-news" onclick="switchDetailTab('news')">
+                    📣 새소식 <span class="detail-tab-badge">3</span>
+                </button>
+                <button type="button" class="detail-tab-btn" id="dtab-btn-community" onclick="switchDetailTab('community')">
+                    💬 서포터 리뷰 · 문의 <span class="detail-tab-badge"><%= comments.size() %></span>
+                </button>
+                <button type="button" class="detail-tab-btn" id="dtab-btn-policy" onclick="switchDetailTab('policy')">
+                    🛡️ 반환 · 정책
+                </button>
+            </div>
+
+            <!-- [탭 1] 스토리 -->
+            <div class="detail-tab-pane active" id="dtab-pane-story">
+                <div class="panel">
+                    <h3>✨ 왜 이 프로젝트를 후원해야 할까요?</h3>
+                    <p style="font-size:14.5px; color:#495057; line-height:1.8; margin-bottom:20px;">
+                        안녕하세요, 서포터 여러분! <strong><%= p.getMaker() %></strong>입니다.<br>
+                        저희는 기존 시장의 유통 마진과 불필요한 거품을 걷어내고, 오직 제품의 본질과 성능에만 집중하여 이번 <strong>[<%= p.getTitle() %>]</strong> 프로젝트를 기획했습니다. 수개월간의 샘플 테스트와 서포터 사전 피드백을 거쳐 완성된 리워드를 S-M-L 단독 혜택가로 가장 먼저 경험해 보세요!
+                    </p>
+
+                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:24px;">
+                        <div style="background:#f8f9fa; padding:16px; border-radius:12px; text-align:center;">
+                            <div style="font-size:22px; margin-bottom:6px;">🔬</div>
+                            <div style="font-size:13px; font-weight:800; color:#212529;">엄격한 품질 검수</div>
+                            <div style="font-size:11.5px; color:#868e96; margin-top:4px;">출고 전 전수 검수 진행</div>
+                        </div>
+                        <div style="background:#f8f9fa; padding:16px; border-radius:12px; text-align:center;">
+                            <div style="font-size:22px; margin-bottom:6px;">🎁</div>
+                            <div style="font-size:13px; font-weight:800; color:#212529;">단독 얼리버드 혜택</div>
+                            <div style="font-size:11.5px; color:#868e96; margin-top:4px;">최대 35% 가격 혜택 구성</div>
+                        </div>
+                        <div style="background:#f8f9fa; padding:16px; border-radius:12px; text-align:center;">
+                            <div style="font-size:22px; margin-bottom:6px;">🛡️</div>
+                            <div style="font-size:13px; font-weight:800; color:#212529;">100% 안심 보증</div>
+                            <div style="font-size:11.5px; color:#868e96; margin-top:4px;">하자/지연 시 전액 환불</div>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-top:28px;">📋 전자상거래 상품정보 제공고시</h3>
+                    <table class="spec-info-table">
+                        <tr>
+                            <th>품명 및 모델명</th>
+                            <td><%= p.getTitle() %> (SML-<%= p.getId() %>)</td>
+                        </tr>
+                        <tr>
+                            <th>카테고리 / 프로젝트 유형</th>
+                            <td><%= p.getCategory() %> / <%= "PREORDER".equals(p.getProductType()) ? "프리오더" : "펀딩+" %></td>
+                        </tr>
+                        <tr>
+                            <th>제조자(메이커) 및 원산지</th>
+                            <td><%= p.getMaker() %> / 대한민국 (공식 정품 파트너)</td>
+                        </tr>
+                        <tr>
+                            <th>KC 인증 및 품질보증기준</th>
+                            <td>국가통합인증(KC) 기준 준수 · 관련 법 및 소비자분쟁해결기준에 따름 (무상 A/S 1년)</td>
+                        </tr>
+                        <tr>
+                            <th>예상 발송 시작일 / 택배사</th>
+                            <td><%= shipDate %>부터 CJ대한통운 순차 발송 (전 옵션 무료배송)</td>
+                        </tr>
+                        <tr>
+                            <th>A/S 책임자와 전화번호</th>
+                            <td><%= p.getMaker() %> 고객지원팀 & S-M-L 안심케어 센터 (1661-9056)</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- [탭 2] 메이커 새소식 -->
+            <div class="detail-tab-pane" id="dtab-pane-news">
+                <div class="panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                        <h3 style="margin:0; border:none; padding:0;">📣 메이커 새소식 (총 3건)</h3>
+                        <span style="font-size:12px; color:#868e96; font-weight:700;">리워드 생산 현황 및 이벤트 공지</span>
+                    </div>
+
+                    <div class="news-item-card open">
+                        <div class="news-item-header" onclick="this.parentElement.classList.toggle('open')">
+                            <div>
+                                <span class="news-cat-tag">🎁 이벤트</span>
+                                <strong style="font-size:14.5px; color:#212529;">[100% 당첨] 72시간 내 펀딩 참여 + 응원 리뷰 작성 시 전용 사은품 증정!</strong>
+                            </div>
+                            <span style="font-size:12px; color:#868e96; white-space:nowrap;">2026-11-14 <i class="fa-solid fa-chevron-down" style="margin-left:6px;"></i></span>
+                        </div>
+                        <div class="news-item-body">
+                            안녕하세요 서포터님! <strong><%= p.getMaker() %></strong>입니다. 🎉<br>
+                            오픈 직후 보내주신 뜨거운 성원에 보답하고자 <strong>72시간 한정 스페셜 기프트 이벤트</strong>를 준비했습니다!<br><br>
+                            • <strong>참여 대상:</strong> 본 프로젝트 리워드 펀딩에 참여하시고 [서포터 리뷰·문의] 탭에 응원 한마디를 남겨주신 모든 서포터님<br>
+                            • <strong>증정 혜택:</strong> 본품 발송 시 스페셜 기프트 패키지 100% 동봉 발송 (별도 신청 불필요)
+                        </div>
+                    </div>
+
+                    <div class="news-item-card">
+                        <div class="news-item-header" onclick="this.parentElement.classList.toggle('open')">
+                            <div>
+                                <span class="news-cat-tag" style="background:#e7f5ff; color:#1971c2;">🏭 생산공지</span>
+                                <strong style="font-size:14.5px; color:#212529;">[1차 검수 완료] 원자재 입고 및 본품 양산 라인 가동 현장을 공개합니다</strong>
+                            </div>
+                            <span style="font-size:12px; color:#868e96; white-space:nowrap;">2026-11-11 <i class="fa-solid fa-chevron-down" style="margin-left:6px;"></i></span>
+                        </div>
+                        <div class="news-item-body">
+                            서포터님들께 약속드린 발송 일정(<strong><%= shipDate %></strong>)을 정확히 지키기 위해 현재 1차 원자재 검수 및 본품 생산 라인 가동을 완료했습니다. 불량률 0%를 목표로 전 직원이 꼼꼼하게 검수하여 안전하게 배송해 드리겠습니다!
+                        </div>
+                    </div>
+
+                    <div class="news-item-card">
+                        <div class="news-item-header" onclick="this.parentElement.classList.toggle('open')">
+                            <div>
+                                <span class="news-cat-tag" style="background:#fff3bf; color:#f08c00;">📢 안내사항</span>
+                                <strong style="font-size:14.5px; color:#212529;">자주 묻는 리워드 옵션 구성 및 배송지 변경 방법 안내</strong>
+                            </div>
+                            <span style="font-size:12px; color:#868e96; white-space:nowrap;">2026-11-08 <i class="fa-solid fa-chevron-down" style="margin-left:6px;"></i></span>
+                        </div>
+                        <div class="news-item-body">
+                            우측 리워드 선택창에서 <strong>슈퍼얼리버드 싱글(1개) / 더블(2개) / 패밀리 풀패키지</strong> 중 원하시는 구성을 선택해 장바구니에 담거나 즉시 펀딩하실 수 있습니다. 결제 후 배송지 변경이나 영수증 출력은 언제든 <strong>[마이페이지 &gt; 주문 상세]</strong>에서 가능합니다.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- [탭 3] 서포터 리뷰 · 문의 (WadizFrontController의 CommentAdd.wa로 정확히 연결!) -->
+            <div class="detail-tab-pane" id="dtab-pane-community">
+                <div class="panel">
+                    <h3>💬 서포터 응원 리뷰 · 메이커 문의 (<%= comments.size() %>건)</h3>
+
+                    <form action="CommentAdd.wa" method="post" style="background:#f8f9fa; padding:16px; border-radius:12px; margin-bottom:20px; border:1px solid #e9ecef;">
+                        <input type="hidden" name="id" value="<%= p.getId() %>">
+                        <input type="hidden" name="product_id" value="<%= p.getId() %>">
+                        <input type="hidden" name="productId" value="<%= p.getId() %>">
+                        <div style="display:flex; gap:10px; margin-bottom:10px;">
+                            <select name="rating" style="width:165px; margin:0; padding:9px 12px; font-weight:800; color:#f59f00;">
+                                <option value="5">★★★★★ (5점 최고예요)</option>
+                                <option value="4">★★★★☆ (4점 만족해요)</option>
+                                <option value="3">★★★☆☆ (3점 보통이에요)</option>
+                                <option value="2">★★☆☆☆ (2점 아쉬워요)</option>
+                                <option value="1">★☆☆☆☆ (1점 별로예요)</option>
+                            </select>
+                            <input type="text" name="content" placeholder="메이커를 향한 응원 한마디나 리워드 후기를 남겨주세요!" required style="flex:1; margin:0;">
+                            <button type="submit" style="padding:0 20px; background:#00c4c4; color:#fff; border:none; border-radius:8px; font-weight:800; cursor:pointer; white-space:nowrap;">
+                                등록하기
+                            </button>
+                        </div>
+                    </form>
+
+                    <% if (comments.isEmpty()) { %>
+                        <div style="text-align:center; padding:36px 0; color:#868e96; font-size:13.5px;">
+                            아직 작성된 응원 리뷰가 없습니다. 첫 번째 응원 주인공이 되어보세요!
+                        </div>
+                    <% } else { 
+                        for (String[] c : comments) { 
+                            String cWriterName = c[0];
+                            String cWriterId = c[1];
+                            String cContent = c[2];
+                            String cDate = c[3];
+                            int cRating = 5;
+                            try { cRating = Integer.parseInt(c[4]); } catch (Exception ignored) {}
+                            String cId = c.length > 5 ? c[5] : "0";
+                            boolean isInq = cContent != null && cContent.startsWith("[문의");
+                            boolean canDel = isAdmin || (sessionUserId != null && sessionUserId.equals(cWriterId));
+                    %>
+                        <div style="padding:14px 16px; border-bottom:1px solid #f1f3f5; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+                            <div>
+                                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                                    <strong style="font-size:13.5px; color:#212529;"><%= cWriterName %></strong>
+                                    <% if (isInq) { %>
+                                        <span style="background:#e7f5ff; color:#1971c2; font-size:11px; font-weight:800; padding:2px 7px; border-radius:6px;">💬 메이커 1:1 문의</span>
+                                    <% } else { %>
+                                        <span style="color:#f59f00; font-size:12.5px; font-weight:800;">
+                                            <% for (int s = 0; s < cRating; s++) { %>★<% } %><% for (int s = cRating; s < 5; s++) { %>☆<% } %>
+                                        </span>
+                                    <% } %>
+                                    <span style="font-size:11.5px; color:#adb5bd;"><%= cDate %></span>
+                                </div>
+                                <div style="font-size:13.5px; color:#495057; line-height:1.55;"><%= cContent %></div>
+                            </div>
+                            <% if (canDel && !"0".equals(cId)) { %>
+                                <form action="CommentAdd.wa" method="post" onsubmit="return confirm('이 글을 삭제하시겠습니까?');">
+                                    <input type="hidden" name="mode" value="delete">
+                                    <input type="hidden" name="comment_id" value="<%= cId %>">
+                                    <input type="hidden" name="id" value="<%= p.getId() %>">
+                                    <input type="hidden" name="product_id" value="<%= p.getId() %>">
+                                    <button type="submit" class="btn-review-del">삭제</button>
+                                </form>
+                            <% } %>
+                        </div>
+                    <%  }
+                       } %>
+                </div>
+            </div>
+
+            <!-- [탭 4] 반환 · 정책 -->
+            <div class="detail-tab-pane" id="dtab-pane-policy">
+                <div class="panel">
+                    <h3>🛡️ S-M-L 100% 안심 펀딩금 반환 정책</h3>
+                    <div style="background:#f8fffe; border:1px solid #96f2d7; border-radius:12px; padding:16px 18px; margin-bottom:18px; font-size:13.5px; color:#212529; line-height:1.6;">
+                        <strong style="color:#0ca678;">✔ 프로젝트 종료 전 언제든 100% 즉시 결제 취소 가능!</strong><br>
+                        펀딩 진행 기간 중에는 <strong>[마이페이지 &gt; 주문·펀딩 참여 내역]</strong>에서 위약금이나 수수료 없이 클릭 한 번으로 즉시 전액 환불(결제 취소)을 받으실 수 있습니다.
+                    </div>
+
+                    <table class="spec-info-table">
+                        <tr>
+                            <th>리워드 발송 지연 시</th>
+                            <td>약속된 예상 발송 시작일(<strong><%= shipDate %></strong>)로부터 7일 이상 발송이 지연될 경우, 서포터 신청 시 100% 전액 펀딩금을 반환해 드립니다.</td>
+                        </tr>
+                        <tr>
+                            <th>리워드 초기 불량 및 하자</th>
+                            <td>리워드 수령 후 14일 이내 발생한 초기 불량 및 파손의 경우 무상 새 제품 교환 또는 100% 전액 환불이 보장됩니다. (왕복 배송비 메이커 전액 부담)</td>
+                        </tr>
+                        <tr>
+                            <th>A/S 보증 기간 및 접수처</th>
+                            <td>리워드 수령일로부터 1년간 무상 A/S 보증 (우측 상단 <strong>[💬 1:1 문의]</strong> 또는 S-M-L 고객센터 1661-9056)</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 우측 컬럼: 펀딩 현황 + 메이커 신뢰도 + 리워드 옵션 선택 -->
+        <aside style="position:sticky; top:24px;">
+
+            <div class="panel" style="margin-bottom:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="font-size:13px; font-weight:800; color:#00c4c4;"><%= p.getRemainingDay() %>일 남음</span>
+                    <span style="font-size:12px; color:#868e96;">목표금액 <%= nf.format(p.getTargetAmount()) %>원</span>
+                </div>
+
+                <div style="font-size:28px; font-weight:900; color:#212529; margin-bottom:4px;">
+                    <%= nf.format(p.getTotalAmount()) %><span style="font-size:16px; font-weight:700;">원 달성</span>
+                    <span style="font-size:18px; color:#00c4c4; margin-left:6px;"><%= nf.format(p.getAchievementRate()) %>%</span>
+                </div>
+
+                <div class="progress-bar" style="height:8px; margin:12px 0 14px;">
+                    <div class="progress-fill" style="width:<%= barWidth %>%;"></div>
+                </div>
+
+                <div style="font-size:13.5px; color:#495057; margin-bottom:14px;">
+                    현재 <strong style="color:#212529;"><%= nf.format(p.getSupporters()) %>명</strong>의 서포터가 함께하고 있습니다.
+                </div>
+
+                <div style="background:#f8f9fa; border:1px solid #e9ecef; border-radius:10px; padding:12px 14px; font-size:12px; color:#495057; line-height:1.7;">
+                    <div style="display:flex; justify-content:space-between;"><span>📅 펀딩 마감일</span><strong><%= endDate %></strong></div>
+                    <div style="display:flex; justify-content:space-between;"><span>🚚 리워드 예상 발송일</span><strong style="color:#0ca678;"><%= shipDate %> 순차 발송</strong></div>
+                    <div style="display:flex; justify-content:space-between;"><span>📦 배송비</span><strong>전 옵션 무료배송</strong></div>
+                </div>
+            </div>
+
+            <div class="maker-trust-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <div style="width:42px; height:42px; border-radius:50%; background:#e6fcf5; color:#0ca678; display:flex; justify-content:center; align-items:center; font-size:18px; font-weight:900;">
+                            <%= p.getMaker() != null && !p.getMaker().isEmpty() ? p.getMaker().substring(0, 1) : "M" %>
+                        </div>
+                        <div>
+                            <div style="font-size:11px; color:#00c4c4; font-weight:800;">VERIFIED MAKER</div>
+                            <div style="font-size:15px; font-weight:900; color:#212529;"><%= p.getMaker() %></div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openMakerInquiryModal()" style="padding:7px 12px; background:#f8f9fa; border:1px solid #ced4da; border-radius:8px; font-size:12px; font-weight:800; color:#495057; cursor:pointer;">
+                        💬 1:1 문의
+                    </button>
+                </div>
+
+                <div class="maker-trust-metrics">
+                    <div>
+                        <div style="font-size:11px; color:#868e96;">메이커 평점</div>
+                        <div style="font-size:14px; font-weight:900; color:#212529; margin-top:2px;">⭐ <%= avgRating %></div>
+                    </div>
+                    <div style="border-left:1px solid #dee2e6; border-right:1px solid #dee2e6;">
+                        <div style="font-size:11px; color:#868e96;">문의 응답률</div>
+                        <div style="font-size:14px; font-weight:900; color:#0ca678; margin-top:2px;">99.2%</div>
+                    </div>
+                    <div>
+                        <div style="font-size:11px; color:#868e96;">안심보증</div>
+                        <div style="font-size:14px; font-weight:900; color:#1971c2; margin-top:2px;">인증완료</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" style="margin-bottom:0;">
+                <h3 style="margin-bottom:12px;">🎁 리워드 옵션 선택</h3>
+
+                <div class="reward-option-card selected" onclick="selectRewardCard(this, '[슈퍼얼리버드] 싱글 리워드 세트 (35% 혜택)', 39000)">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size:16px; font-weight:900; color:#00c4c4;">39,000원</span>
+                        <span style="font-size:11px; font-weight:800; background:#e6fcf5; color:#0ca678; padding:2px 7px; border-radius:6px;">35% 슈퍼얼리버드</span>
+                    </div>
+                    <div style="font-size:13.5px; font-weight:800; color:#212529;">[슈퍼얼리버드] 싱글 리워드 세트 (×1)</div>
+                    <div style="font-size:12px; color:#868e96; margin-top:3px;">본품 1세트 + 얼리버드 사은품 + 무료배송</div>
+                </div>
+
+                <div class="reward-option-card" onclick="selectRewardCard(this, '[얼리버드] 더블 리워드 세트 (42% 혜택)', 69000)">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size:16px; font-weight:900; color:#212529;">69,000원</span>
+                        <span style="font-size:11px; font-weight:800; background:#fff3bf; color:#f08c00; padding:2px 7px; border-radius:6px;">인기 BEST</span>
+                    </div>
+                    <div style="font-size:13.5px; font-weight:800; color:#212529;">[얼리버드] 더블 리워드 세트 (×2)</div>
+                    <div style="font-size:12px; color:#868e96; margin-top:3px;">본품 2세트 + 스페셜 기프트 2종 + 무료배송</div>
+                </div>
+
+                <div class="reward-option-card" onclick="selectRewardCard(this, '[VIP 풀패키지] 패밀리 에디션 (50% 혜택)', 99000)">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size:16px; font-weight:900; color:#212529;">99,000원</span>
+                        <span style="font-size:11px; font-weight:800; background:#f1f3f5; color:#495057; padding:2px 7px; border-radius:6px;">50% 최대혜택</span>
+                    </div>
+                    <div style="font-size:13.5px; font-weight:800; color:#212529;">[VIP 풀패키지] 패밀리 에디션 (×3)</div>
+                    <div style="font-size:12px; color:#868e96; margin-top:3px;">본품 3세트 + VIP 전용 기프트 박스 + 무료배송</div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#f8f9fa; padding:12px 14px; border-radius:10px; margin:14px 0;">
+                    <span style="font-size:13px; font-weight:800; color:#495057;">수량 선택</span>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <button type="button" onclick="changeDetailQty(-1)" style="width:28px; height:28px; border-radius:6px; border:1px solid #ced4da; background:#fff; font-weight:900; cursor:pointer;">-</button>
+                        <strong id="detailQtyText" style="font-size:14.5px; min-width:20px; text-align:center;">1</strong>
+                        <button type="button" onclick="changeDetailQty(1)" style="width:28px; height:28px; border-radius:6px; border:1px solid #ced4da; background:#fff; font-weight:900; cursor:pointer;">+</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <span style="font-size:13.5px; font-weight:800; color:#212529;">총 펀딩 결제 예정 금액</span>
+                    <strong id="detailTotalPriceText" style="font-size:22px; font-weight:900; color:#00c4c4;">39,000원</strong>
+                </div>
+
+                <!-- ★ WadizFrontController 14번 매핑인 OrderForm.wa로 정확히 연결 ★ -->
+                <form id="directOrderForm" action="OrderForm.wa" method="post">
+                    <input type="hidden" name="id" value="<%= p.getId() %>">
+                    <input type="hidden" name="product_id" value="<%= p.getId() %>">
+                    <input type="hidden" name="productId" value="<%= p.getId() %>">
+                    <input type="hidden" name="reward_name" id="formRewardName" value="[슈퍼얼리버드] 싱글 리워드 세트 (35% 혜택)">
+                    <input type="hidden" name="rewardName" id="formRewardName2" value="[슈퍼얼리버드] 싱글 리워드 세트 (35% 혜택)">
+                    <input type="hidden" name="unit_price" id="formUnitPrice" value="39000">
+                    <input type="hidden" name="price" id="formUnitPrice2" value="39000">
+                    <input type="hidden" name="quantity" id="formQuantity" value="1">
+                    <input type="hidden" name="amount" id="formTotalAmount" value="39000">
+                    <input type="hidden" name="totalAmount" id="formTotalAmount2" value="39000">
+                    <button type="submit" class="btn-pay" style="margin-bottom:8px;">
+                        🚀 지금 이 리워드로 펀딩 참여하기
+                    </button>
+                </form>
+
+                <form action="Cart.wa" method="post">
+                    <input type="hidden" name="mode" value="add">
+                    <input type="hidden" name="id" value="<%= p.getId() %>">
+                    <input type="hidden" name="product_id" value="<%= p.getId() %>">
+                    <input type="hidden" name="productId" value="<%= p.getId() %>">
+                    <input type="hidden" name="reward_name" id="cartRewardName" value="[슈퍼얼리버드] 싱글 리워드 세트 (35% 혜택)">
+                    <input type="hidden" name="rewardName" id="cartRewardName2" value="[슈퍼얼리버드] 싱글 리워드 세트 (35% 혜택)">
+                    <input type="hidden" name="unit_price" id="cartUnitPrice" value="39000">
+                    <input type="hidden" name="price" id="cartUnitPrice2" value="39000">
+                    <input type="hidden" name="quantity" id="cartQuantity" value="1">
+                    <button type="submit" style="width:100%; padding:13px; background:#fff; color:#212529; border:1.5px solid #212529; border-radius:10px; font-size:14px; font-weight:800; cursor:pointer;">
+                        🛒 선택한 리워드 장바구니 담기
+                    </button>
+                </form>
+            </div>
+
+        </aside>
+
+    </div>
+
+    <% if (!relatedList.isEmpty()) { %>
+    <div style="margin-top:50px; padding-top:30px; border-top:1px solid #e9ecef;">
+        <h3 style="font-size:20px; font-weight:900; color:#212529; margin-bottom:16px;">
+            🔥 서포터님이 좋아할 만한 연관 프로젝트
+        </h3>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:18px;">
+            <% for (int i = 0; i < Math.min(4, relatedList.size()); i++) { 
+                ProductDTO rp = relatedList.get(i);
+            %>
+                <a href="Detail.wa?id=<%= rp.getId() %>" class="card" style="text-decoration:none; color:inherit;">
+                    <div class="thumb-box">
+                        <span class="badge-type"><%= "PREORDER".equals(rp.getProductType()) ? "프리오더" : "펀딩+" %></span>
+                        <img src="<%= rp.getThumbnailUrl() %>" onerror="this.src='https://placehold.co/400x300/f1f3f5/adb5bd?text=S-M-L';">
+                    </div>
+                    <div class="card-body">
+                        <div class="maker-name"><%= rp.getMaker() %> · <%= rp.getCategory() %></div>
+                        <div class="card-title"><%= rp.getTitle() %></div>
+                        <div style="margin-top:8px; font-size:13px; font-weight:800; color:#00c4c4;">
+                            <%= nf.format(rp.getAchievementRate()) %>% 달성 · <%= nf.format(rp.getTotalAmount()) %>원
+                        </div>
+                    </div>
+                </a>
+            <% } %>
+        </div>
+    </div>
+    <% } %>
+
+</div>
+
+<!-- 메이커 1:1 문의 모달 (CommentAdd.wa로 연결) -->
+<div id="makerInquiryModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:440px;">
+        <button type="button" class="modal-close" onclick="closeMakerInquiryModal()">&times;</button>
+        <h3 style="font-size:18px; font-weight:900; margin-bottom:6px;">💬 메이커에게 1:1 문의하기</h3>
+        <p style="font-size:12.5px; color:#868e96; margin-bottom:16px;">
+            <strong><%= p.getMaker() %></strong> 메이커에게 리워드 구성이나 일정에 대해 궁금한 점을 남겨주세요.
+        </p>
+        <form action="CommentAdd.wa" method="post" onsubmit="prepareInquiryText()">
+            <input type="hidden" name="id" value="<%= p.getId() %>">
+            <input type="hidden" name="product_id" value="<%= p.getId() %>">
+            <input type="hidden" name="productId" value="<%= p.getId() %>">
+            <input type="hidden" name="rating" value="5">
+            <input type="hidden" name="content" id="finalInquiryContent">
+
+            <label class="input-label">문의 유형</label>
+            <select id="inqTypeSelect" class="input-field" style="margin-bottom:12px;">
+                <option value="리워드/옵션">🎁 리워드 구성 및 옵션 문의</option>
+                <option value="배송/일정">🚚 발송 일정 및 배송 문의</option>
+                <option value="교환/AS">🛡️ 교환·펀딩금 반환·A/S 문의</option>
+            </select>
+
+            <label class="input-label">문의 내용 *</label>
+            <textarea id="inqRawText" class="input-field" rows="4" placeholder="궁금하신 내용을 입력해 주세요." required></textarea>
+
+            <button type="submit" class="btn-login" style="margin-top:12px;">문의 등록하기</button>
+        </form>
+    </div>
+</div>
+
+<%@ include file="wadiz_footer.jsp" %>
+
+<script>
+let selectedUnitPrice = 39000;
+let selectedQty = 1;
+
+window.addEventListener('DOMContentLoaded', () => {
+    try {
+        const key = 'sml_recent_projects';
+        let list = JSON.parse(localStorage.getItem(key) || '[]');
+        const currentItem = {
+            id: <%= p.getId() %>,
+            title: "<%= p.getTitle().replace("\"", "\\\"").replace("\n", " ") %>",
+            thumb: "<%= p.getThumbnailUrl() != null ? p.getThumbnailUrl().replace("\"", "\\\"") : "" %>"
+        };
+        list = list.filter(x => x.id !== currentItem.id);
+        list.unshift(currentItem);
+        if (list.length > 5) list = list.slice(0, 5);
+        localStorage.setItem(key, JSON.stringify(list));
+    } catch (e) {}
+
+    if (window.location.hash === '#community') {
+        switchDetailTab('community');
+    }
+});
+
+function switchDetailTab(tabName) {
+    document.querySelectorAll('.detail-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.detail-tab-pane').forEach(p => p.classList.remove('active'));
+
+    const btn = document.getElementById('dtab-btn-' + tabName);
+    const pane = document.getElementById('dtab-pane-' + tabName);
+    if (btn && pane) {
+        btn.classList.add('active');
+        pane.classList.add('active');
+    }
+}
+
+function selectRewardCard(cardEl, rewardTitle, price) {
+    document.querySelectorAll('.reward-option-card').forEach(c => c.classList.remove('selected'));
+    cardEl.classList.add('selected');
+
+    selectedUnitPrice = price;
+    document.getElementById('formRewardName').value = rewardTitle;
+    document.getElementById('formRewardName2').value = rewardTitle;
+    document.getElementById('formUnitPrice').value = price;
+    document.getElementById('formUnitPrice2').value = price;
+
+    document.getElementById('cartRewardName').value = rewardTitle;
+    document.getElementById('cartRewardName2').value = rewardTitle;
+    document.getElementById('cartUnitPrice').value = price;
+    document.getElementById('cartUnitPrice2').value = price;
+    updateTotalPriceDisplay();
+}
+
+function changeDetailQty(delta) {
+    selectedQty = Math.max(1, selectedQty + delta);
+    document.getElementById('detailQtyText').textContent = selectedQty;
+    document.getElementById('formQuantity').value = selectedQty;
+    document.getElementById('cartQuantity').value = selectedQty;
+    updateTotalPriceDisplay();
+}
+
+function updateTotalPriceDisplay() {
+    const total = selectedUnitPrice * selectedQty;
+    document.getElementById('detailTotalPriceText').textContent = total.toLocaleString() + '원';
+    document.getElementById('formTotalAmount').value = total;
+    document.getElementById('formTotalAmount2').value = total;
+}
+
+function openMakerInquiryModal() {
+    document.getElementById('makerInquiryModal').classList.add('active');
+}
+function closeMakerInquiryModal() {
+    document.getElementById('makerInquiryModal').classList.remove('active');
+}
+function prepareInquiryText() {
+    const type = document.getElementById('inqTypeSelect').value;
+    const raw = document.getElementById('inqRawText').value.trim();
+    document.getElementById('finalInquiryContent').value = '[문의/' + type + '] ' + raw;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+@charset "UTF-8";
+
+/* ==========================================================================
+   1. 공통 변수 및 Reset (전 페이지 공통)
+   ========================================================================== */
+:root {
+    --primary: #00c4c4;
+    --primary-hover: #00a8a8;
+    --text-main: #212529;
+    --text-sub: #495057;
+    --text-muted: #868e96;
+    --bg-body: #f8f9fa;
+    --bg-card: #ffffff;
+    --border-color: #e9ecef;
+    --danger: #e03131;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+body {
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    line-height: 1.5;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* ==========================================================================
+   2. GNB 헤더 & 공통 서브 헤더
+   ========================================================================== */
+header {
+    background: #fff;
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+header.header-admin {
+    background: #181a1b;
+    color: #fff;
+    border-bottom: none;
+}
+
+header.header-maker {
+    background: #212529;
+    color: #fff;
+    border-bottom: none;
+}
+
+.gnb-top {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.gnb-left {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--primary);
+    letter-spacing: -0.5px;
+    text-decoration: none;
+}
+
+.gnb-nav {
+    display: flex;
+    gap: 20px;
+}
+
+.gnb-nav a {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-sub);
+    padding: 6px 2px;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+}
+
+.gnb-nav a.active,
+.gnb-nav a:hover {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.search-container {
+    flex: 1;
+    max-width: 380px;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-container input[type="text"] {
+    width: 100%;
+    padding: 10px 40px 10px 16px;
+    border: 1.5px solid var(--primary);
+    border-radius: 24px;
+    font-size: 14px;
+    background: #f8f9fa;
+    outline: none;
+}
+
+.search-container button {
+    position: absolute;
+    right: 14px;
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.user-menu {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.btn-maker {
+    padding: 8px 14px;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.2s;
+}
+
+.btn-maker:hover {
+    background: var(--primary);
+    color: #fff;
+}
+
+.btn-wishlist,
+.btn-admin {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    padding: 6px 8px;
+}
+
+.btn-wishlist:hover,
+.btn-admin:hover {
+    color: var(--primary);
+}
+
+/* 서브 페이지 & 상세 페이지 헤더 내부 정렬 */
+header .inner,
+header .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 18px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.btn-header {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-sub);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.btn-header:hover {
+    color: var(--primary);
+}
+
+/* ==========================================================================
+   13. 전 페이지 공통 하단 푸터 (wadiz_footer.jsp 연동)
+   ========================================================================== */
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.sml-common-footer {
+    background: #fff;
+    border-top: 1px solid #e9ecef;
+    padding: 40px 20px 48px;
+    margin-top: auto; /* 본문이 짧아도 항상 화면 맨 하단에 밀착 */
+    width: 100%;
+    color: #495057;
+    font-size: 13px;
+}
+
+.sml-common-footer .footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.sml-common-footer .footer-top-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #f1f3f5;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.sml-common-footer .f-nav-left,
+.sml-common-footer .f-nav-right {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.sml-common-footer .f-nav-left a,
+.sml-common-footer .f-nav-right a {
+    color: #495057;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.15s;
+}
+
+.sml-common-footer .f-nav-left a:hover,
+.sml-common-footer .f-nav-right a:hover {
+    color: #00c4c4;
+}
+
+.sml-common-footer .footer-content {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 40px;
+    align-items: start;
+}
+
+.sml-common-footer .footer-cs-box {
+    background: #f8f9fa;
+    padding: 18px 20px;
+    border-radius: 12px;
+    border: 1px solid #e9ecef;
+}
+
+/* ==========================================================================
+   22. 실시간 알림 센터 드롭다운 (wadiz_notify.jsp) & 관리자 Chart.js 그리드
+   ========================================================================== */
+.noti-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.noti-bell-btn {
+    position: relative;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    color: #495057;
+    font-size: 16px;
+    transition: all 0.15s;
+}
+
+.noti-bell-btn:hover {
+    background: #e6fcf5;
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.noti-count-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #fa5252;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 900;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 2px solid #fff;
+}
+
+.noti-dropdown-box {
+    display: none;
+    position: absolute;
+    top: 48px;
+    right: 0;
+    width: 350px;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+    z-index: 1000;
+    overflow: hidden;
+    text-align: left;
+}
+
+.noti-dropdown-box.active {
+    display: block;
+}
+
+.noti-header {
+    padding: 14px 18px;
+    background: #181a1b;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 800;
+}
+
+.noti-list-scroll {
+    max-height: 340px;
+    overflow-y: auto;
+}
+
+.noti-item-link {
+    display: block;
+    padding: 13px 16px;
+    border-bottom: 1px solid #f1f3f5;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+
+.noti-item-link:hover {
+    background: #f8fffe;
+}
+
+.noti-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.noti-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: #fff;
+}
+
+.noti-time {
+    font-size: 11px;
+    color: #adb5bd;
+}
+
+.noti-msg {
+    font-size: 12.5px;
+    color: #212529;
+    font-weight: 600;
+    line-height: 1.45;
+}
+

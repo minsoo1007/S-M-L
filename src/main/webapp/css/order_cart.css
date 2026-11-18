@@ -1,0 +1,713 @@
+/* 찜 목록 상단 해제 하트 버튼 (wadiz_wishlist.jsp) */
+.btn-remove {
+    position: absolute;
+    top: 10px; right: 10px;
+    z-index: 3;
+    background: rgba(255,255,255,0.92);
+    color: #ff6b6b;
+    border: none;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.card-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.maker-name {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 14px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.card-stats {
+    margin-top: auto;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 4px;
+    background: #e9ecef;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--primary);
+}
+
+.stat-details {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+}
+
+.stat-details .rate {
+    font-weight: 900;
+    color: var(--primary);
+    margin-right: 6px;
+}
+
+.stat-details .amount {
+    font-weight: 700;
+    color: var(--text-sub);
+}
+
+.stat-details .d-day {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* 결제 결과 안내 카드 (wadiz_order_result.jsp) */
+.result-card {
+    background: #fff;
+    max-width: 500px;
+    width: 100%;
+    border-radius: 16px;
+    padding: 36px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+    border: 1px solid var(--border-color);
+}
+
+.btn-group {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 8px;
+    font-weight: 800;
+    text-decoration: none;
+    font-size: 14.5px;
+    text-align: center;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+}
+
+.btn-outline {
+    border: 1px solid #ced4da;
+    color: var(--text-sub);
+    background: #fff;
+}
+
+/* ==========================================================================
+   6. 주문서·결제, 주문상세, 장바구니, 마이페이지, 메이커, 관리자 공통
+   ========================================================================== */
+.panel, .card-box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    border: 1px solid var(--border-color);
+}
+
+.panel h3 {
+    margin-bottom: 16px;
+    font-size: 18px;
+}
+
+.panel label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 12px 0 6px;
+}
+
+.panel input[type="text"],
+.panel input[type="number"],
+.panel input[type="password"],
+.panel input[type="url"],
+.panel select,
+.panel textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.panel textarea {
+    height: 90px;
+    resize: vertical;
+}
+
+.btn-pay {
+    width: 100%;
+    padding: 16px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 12px;
+}
+
+.btn-fail-test {
+    width: 100%;
+    padding: 12px;
+    background: #fff5f5;
+    color: #e03131;
+    border: 1px solid #ffc9c9;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+}
+
+/* 내 펀딩 상세 내역 행 스타일 (wadiz_order_detail.jsp) */
+.detail-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    border: 1px solid var(--border-color);
+}
+
+.row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f3f5;
+    font-size: 14px;
+}
+
+.row:last-child {
+    border-bottom: none;
+}
+
+.row .label {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.row .val {
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+/* 장바구니 & 마이페이지 & 메이커 */
+.cart-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    border: 1px solid var(--border-color);
+}
+
+.cart-card img {
+    width: 100px; height: 75px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.qty-btn {
+    width: 28px; height: 28px;
+    border: 1px solid #ced4da;
+    background: #fff;
+    border-radius: 6px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.summary-box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 2px solid var(--primary);
+}
+
+.btn-order {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 32px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 16px;
+}
+
+.order-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    border: 1px solid var(--border-color);
+}
+
+.order-card img {
+    width: 110px; height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.maker-container {
+    max-width: 1140px;
+    margin: 30px auto 60px;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 30px;
+}
+
+/* ==========================================================================
+   16. 주문서 결제 수단별 커스텀 UI & PG 결제 모달 (wadiz_order.jsp)
+   ========================================================================== */
+.pay-method-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.pay-method-item {
+    border: 1.5px solid #dee2e6;
+    border-radius: 10px;
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.15s;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #495057;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.pay-method-item:hover {
+    border-color: #adb5bd;
+    background: #f8f9fa;
+}
+
+.pay-method-item.active-card {
+    border-color: var(--primary);
+    background: #f8fffe;
+    color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0, 196, 196, 0.12);
+}
+
+.pay-method-item.active-kakao {
+    border-color: #f59f00;
+    background: #fff9db;
+    color: #191919;
+    box-shadow: 0 0 0 3px rgba(254, 229, 0, 0.35);
+}
+
+.pay-method-item.active-naver {
+    border-color: #03C75A;
+    background: #ebfbee;
+    color: #03C75A;
+    box-shadow: 0 0 0 3px rgba(3, 199, 90, 0.15);
+}
+
+.pay-method-guide {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 12px 15px;
+    font-size: 12.5px;
+    color: #495057;
+    margin-bottom: 18px;
+    line-height: 1.5;
+}
+
+/* PG 모달 내부 스타일 */
+.pg-modal-header {
+    padding: 18px 20px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.pg-card-theme {
+    background: linear-gradient(135deg, #1c1d1e 0%, #343a40 100%);
+    color: #fff;
+}
+
+.pg-npay-theme {
+    background: #03C75A;
+    color: #fff;
+}
+
+.card-num-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+
+.card-num-grid input {
+    text-align: center;
+    padding: 10px 6px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.pin-dots-box {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 10px 0;
+}
+
+/* ==========================================================================
+   18. 주문/결제 2단 레이아웃 & Sticky 영수증 사이드바 (wadiz_order.jsp)
+   ========================================================================== */
+.order-step-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #adb5bd;
+}
+
+.order-step-header .step-active {
+    color: var(--primary);
+    font-weight: 900;
+}
+
+.order-two-col {
+    display: grid;
+    grid-template-columns: 1fr 370px;
+    gap: 24px;
+    align-items: start;
+}
+
+.receipt-sticky-box {
+    position: sticky;
+    top: 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.receipt-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    border: 1.5px solid #212529;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+
+.receipt-title {
+    font-size: 17px;
+    font-weight: 900;
+    color: #212529;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #212529;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.receipt-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    color: #495057;
+    margin-bottom: 12px;
+}
+
+.receipt-row strong {
+    color: #212529;
+    font-weight: 800;
+}
+
+.receipt-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    margin-top: 14px;
+    border-top: 1px dashed #ced4da;
+}
+
+.receipt-total-price {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--primary);
+    letter-spacing: -0.5px;
+}
+
+/* 약관 동의 박스 */
+.terms-agree-box {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 18px;
+}
+
+.terms-all-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 900;
+    color: #212529;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #dee2e6;
+    cursor: pointer;
+}
+
+.terms-item-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+
+.terms-item-label:last-child {
+    margin-bottom: 0;
+}
+
+.privacy-option-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.privacy-radio-card {
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    color: #495057;
+    background: #fff;
+    transition: all 0.15s;
+}
+
+.privacy-radio-card:hover {
+    border-color: var(--primary);
+    background: #f8fffe;
+}
+
+/* ==========================================================================
+   23. 전자 영수증(매출전표) & 배송 조회 트래커 & 관리자 엑셀(CSV) 다운로드
+   ========================================================================== */
+.btn-excel-dl {
+    padding: 9px 16px;
+    background: #2b8a3e;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+    box-shadow: 0 4px 10px rgba(43, 138, 62, 0.2);
+}
+
+.btn-excel-dl:hover {
+    background: #237032;
+    transform: translateY(-1px);
+}
+
+/* 전자 영수증 (카드 매출전표) 전용 디자인 */
+.receipt-paper-box {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-top: 5px solid #212529;
+    border-radius: 12px;
+    padding: 24px 22px;
+    font-size: 13px;
+    color: #212529;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.receipt-dashed-line {
+    border-bottom: 1.5px dashed #ced4da;
+    margin: 14px 0;
+}
+
+.receipt-kv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    color: #495057;
+}
+
+.receipt-kv-row strong {
+    color: #212529;
+    font-weight: 800;
+}
+
+.receipt-stamp-badge {
+    display: inline-block;
+    border: 2px solid #00c4c4;
+    color: #00c4c4;
+    font-size: 11.5px;
+    font-weight: 900;
+    padding: 3px 10px;
+    border-radius: 6px;
+    transform: rotate(-4deg);
+}
+
+/* 스마트 배송 조회 타임라인 */
+.tracking-summary-banner {
+    background: linear-gradient(135deg, #181a1b 0%, #087f5b 100%);
+    color: #fff;
+    padding: 18px 20px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.tracking-step-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.tracking-step-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #f1f3f5;
+    color: #adb5bd;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 6px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.tracking-step-item.done .tracking-step-circle {
+    background: #e6fcf5;
+    color: #0ca678;
+}
+
+.tracking-step-item.current .tracking-step-circle {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(0, 196, 196, 0.2);
+}
+
+.tracking-log-list {
+    border-left: 2px solid #dee2e6;
+    margin-left: 14px;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tracking-log-item {
+    position: relative;
+    font-size: 12.5px;
+}
+
+.tracking-log-item::before {
+    content: '';
+    position: absolute;
+    left: -24px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ced4da;
+    border: 2px solid #fff;
+}
+
+.tracking-log-item.active::before {
+    background: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0, 196, 196, 0.25);
+}
+
+/* 영수증 인쇄(window.print) 시 모달의 영수증 영역만 깔끔하게 출력 */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #receiptPrintModal,
+    #receiptPrintModal .receipt-paper-box,
+    #receiptPrintModal .receipt-paper-box * {
+        visibility: visible;
+    }
+    #receiptPrintModal {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #fff !important;
+    }
+    .no-print {
+        display: none !important;
+    }
+}
+

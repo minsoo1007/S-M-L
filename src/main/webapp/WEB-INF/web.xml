@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+         xmlns="http://xmlns.jcp.org/xml/ns/javaee" 
+         xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd" 
+         id="WebApp_ID" version="4.0">
+  <display-name>webProject</display-name>
+
+  <!-- *.wa 통합 프론트 컨트롤러 서블릿 매핑 -->
+  <servlet>
+    <servlet-name>WadizFrontController</servlet-name>
+    <servlet-class>wadiz.common.WadizFrontController</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>WadizFrontController</servlet-name>
+    <url-pattern>*.wa</url-pattern>
+  </servlet-mapping>
+
+  <!-- 프로젝트 실행 시 기본 진입 페이지 -->
+  <welcome-file-list>
+    <welcome-file>index.jsp</welcome-file>
+    <welcome-file>wadiz_main.jsp</welcome-file>
+  </welcome-file-list>
+</web-app>

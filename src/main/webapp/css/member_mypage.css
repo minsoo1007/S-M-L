@@ -1,0 +1,665 @@
+/* ==========================================================================
+   5. 로그인 & 회원가입 & 결제결과 중앙 카드 레이아웃
+   ========================================================================== */
+.auth-page-body {
+    background: #f4f6f8;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 30px 16px;
+}
+
+.login-wrap, .join-wrap {
+    width: 100%;
+    max-width: 440px;
+}
+
+.brand-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.brand-logo {
+    font-size: 34px;
+    font-weight: 900;
+    color: var(--primary);
+    letter-spacing: -1px;
+}
+
+.login-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 36px 32px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    border: 1px solid var(--border-color);
+}
+
+/* 회원가입 카드 (wadiz_join.jsp) */
+.join-card {
+    background: #fff;
+    width: 100%;
+    max-width: 460px;
+    padding: 36px;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    border: 1px solid var(--border-color);
+}
+
+.join-card .logo {
+    font-size: 26px;
+    text-align: center;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.join-card .sub {
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+}
+
+.join-card label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 12px 0 6px;
+}
+
+.join-card input,
+.join-card select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+}
+
+.join-card input:focus,
+.join-card select:focus {
+    border-color: var(--primary);
+}
+
+.addr-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.btn-addr {
+    white-space: nowrap;
+    padding: 0 16px;
+    background: #f1f3f5;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.bottom-link {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+.bottom-link a {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+/* 로그인 입력 폼 & 스위치 */
+.input-group {
+    margin-bottom: 16px;
+    position: relative;
+}
+
+.input-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 6px;
+}
+
+.input-field {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #ced4da;
+    border-radius: 10px;
+    font-size: 15px;
+    background: #f8f9fa;
+    transition: all 0.2s;
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(0, 196, 196, 0.12);
+}
+
+.login-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 14px 0 20px;
+    font-size: 13.5px;
+    color: var(--text-sub);
+}
+
+.remember-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.remember-label input {
+    width: 16px; height: 16px;
+    accent-color: var(--primary);
+}
+
+.ip-security {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 38px; height: 21px;
+}
+
+.switch input {
+    opacity: 0; width: 0; height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #ced4da;
+    transition: .25s;
+    border-radius: 24px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 15px; width: 15px;
+    left: 3px; bottom: 3px;
+    background-color: white;
+    transition: .25s;
+    border-radius: 50%;
+}
+
+input:checked + .slider {
+    background-color: var(--primary);
+}
+
+input:checked + .slider:before {
+    transform: translateX(17px);
+}
+
+.btn-login, .btn-submit {
+    width: 100%;
+    padding: 14px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background 0.2s;
+}
+
+.btn-login:hover, .btn-submit:hover {
+    background: var(--primary-hover);
+}
+
+.find-links {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    margin: 22px 0 4px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+.find-links a {
+    color: var(--text-sub);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.find-links a.signup-highlight {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.find-links .divider {
+    color: #dee2e6;
+    font-size: 11px;
+}
+
+/* 모달 스타일 */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.45);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal-box {
+    background: #fff;
+    width: 100%;
+    max-width: 400px;
+    border-radius: 16px;
+    padding: 28px 24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    position: relative;
+}
+
+.modal-close {
+    position: absolute;
+    top: 18px; right: 20px;
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.modal-tabs {
+    display: flex;
+    border-bottom: 2px solid #f1f3f5;
+    margin-bottom: 20px;
+}
+
+.modal-tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+}
+
+.modal-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.result-box {
+    display: none;
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 10px;
+    background: #f8f9fa;
+    border: 1px solid var(--border-color);
+    text-align: center;
+    font-size: 14px;
+}
+
+.login-footer {
+    margin-top: 24px;
+    font-size: 12px;
+    color: #adb5bd;
+    text-align: center;
+}
+
+/* ==========================================================================
+   11. 마이페이지 올인원 대시보드 (wadiz_mypage.jsp)
+   ========================================================================== */
+.mypage-profile-banner {
+    background: #fff;
+    border-radius: 16px;
+    padding: 26px 30px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.profile-user-box {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.profile-avatar-lg {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: 24px;
+    font-weight: 900;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.profile-stats-row {
+    display: flex;
+    gap: 28px;
+    text-align: center;
+}
+
+.profile-stat-box {
+    padding: 0 12px;
+    border-left: 1px solid #f1f3f5;
+}
+
+.profile-stat-box:first-child {
+    border-left: none;
+}
+
+.profile-stat-box .num {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--primary);
+    display: block;
+}
+
+.profile-stat-box .txt {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.mypage-tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 2px solid #e9ecef;
+    margin-bottom: 24px;
+}
+
+.mypage-tab-btn {
+    padding: 13px 22px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.mypage-tab-btn:hover {
+    color: var(--text-main);
+}
+
+.mypage-tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.mypage-tab-content {
+    display: none;
+}
+
+.mypage-tab-content.active {
+    display: block;
+}
+
+.watch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
+}
+
+/* ==========================================================================
+   14. 로그인 페이지 전용 2단 스플릿 레이아웃 (wadiz_login.jsp)
+   ========================================================================== */
+.login-page-container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 20px;
+    background: linear-gradient(135deg, #f1f5f9 0%, #e6fcf5 100%);
+}
+
+.login-split-box {
+    width: 100%;
+    max-width: 940px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.08);
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+}
+
+/* 왼쪽 브랜드 프로모션 패널 */
+.login-promo-side {
+    background: linear-gradient(155deg, #181a1b 0%, #212529 55%, #087f5b 100%);
+    color: #fff;
+    padding: 44px 38px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+}
+
+.promo-badge {
+    display: inline-block;
+    background: rgba(0, 196, 196, 0.2);
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+}
+
+.promo-title {
+    font-size: 27px;
+    font-weight: 900;
+    line-height: 1.35;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+}
+
+.promo-desc {
+    font-size: 14px;
+    color: #ced4da;
+    line-height: 1.6;
+    margin-bottom: 28px;
+}
+
+.promo-benefit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.promo-benefit-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.07);
+    padding: 12px 15px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.promo-benefit-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 15px;
+    flex-shrink: 0;
+}
+
+.promo-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    text-align: center;
+}
+
+/* 오른쪽 로그인 입력 패널 */
+.login-form-side {
+    padding: 42px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #fff;
+}
+
+.quick-demo-box {
+    background: #f8f9fa;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 20px;
+}
+
+.quick-demo-btns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.btn-demo {
+    padding: 7px 6px;
+    border: 1px solid #ced4da;
+    background: #fff;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.btn-demo:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: #e6fcf5;
+}
+
+.social-login-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 20px 0 14px;
+    color: #adb5bd;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.social-login-divider::before,
+.social-login-divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.social-login-divider span {
+    padding: 0 12px;
+}
+
+.social-btn-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.btn-social {
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ==========================================================================
+   15. 소셜 간편 로그인 (카카오 / 네이버 / 구글 OAuth 2.0 인증 모달)
+   ========================================================================== */
+.oauth-header-banner {
+    padding: 18px 20px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 800;
+    font-size: 16px;
+}
+
+.oauth-kakao {
+    background: #FEE500;
+    color: #191919;
+}
+
+.oauth-naver {
+    background: #03C75A;
+    color: #ffffff;
+}
+
+.oauth-google {
+    background: #f1f3f5;
+    color: #212529;
+    border: 1px solid #dee2e6;
+}
+
+.oauth-consent-box {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 14px 0 18px;
+    font-size: 12.5px;
+    color: #495057;
+    line-height: 1.6;
+}
+

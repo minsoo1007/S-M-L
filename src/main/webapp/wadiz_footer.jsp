@@ -1,0 +1,448 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dao.ProductDAO, wadiz.product.dto.ProductDTO" %>
+<%
+    String chatUserName = (String) session.getAttribute("user_name");
+    if (chatUserName == null || chatUserName.trim().isEmpty()) {
+        chatUserName = "서포터";
+    }
+
+    // 현재 접속한 페이지가 '메인 페이지' 또는 '고객센터(문의 게시판)'인지 판별
+    String reqUri = request.getRequestURI() != null ? request.getRequestURI().toLowerCase() : "";
+    String forwardUri = (String) request.getAttribute("javax.servlet.forward.request_uri");
+    if (forwardUri == null) forwardUri = "";
+    forwardUri = forwardUri.toLowerCase();
+
+    boolean showChatbot = reqUri.contains("main") || reqUri.contains("support")
+                       || forwardUri.contains("main") || forwardUri.contains("support")
+                       || reqUri.endsWith("/webproject/");
+
+    // 메인 또는 게시판 페이지일 때만 DB 카탈로그 조회
+    StringBuilder dbCatalogContext = new StringBuilder();
+    if (showChatbot) {
+        try {
+            ProductDAO chatDao = new ProductDAO();
+            List<ProductDTO> topProducts = chatDao.getProductList("ALL", "", "rate");
+            NumberFormat chatNf = NumberFormat.getInstance();
+            int limit = Math.min(15, topProducts.size());
+            for (int i = 0; i < limit; i++) {
+                ProductDTO item = topProducts.get(i);
+                String safeTitle = item.getTitle() != null ? item.getTitle().replace("\"", "'").replace("\n", " ").replace("\r", "") : "";
+                String safeCat = item.getCategory() != null ? item.getCategory().replace("\"", "'") : "";
+                String safeMaker = item.getMaker() != null ? item.getMaker().replace("\"", "'") : "";
+                dbCatalogContext.append(String.format(
+                    "- [ID:%d] 제목: %s | 카테고리: %s | 메이커: %s | 달성률: %d%% | 누적펀딩액: %s원 | 남은기간: %d일\\n",
+                    item.getId(), safeTitle, safeCat, safeMaker, item.getAchievementRate(), chatNf.format(item.getTotalAmount()), item.getRemainingDay()
+                ));
+            }
+        } catch (Exception ignored) {}
+    }
+%>
+<footer class="sml-common-footer no-print">
+    <div class="footer-inner">
+        <div class="footer-top-nav">
+            <div class="f-nav-left">
+                <a href="javascript:void(0)" onclick="alert('S-M-L 서비스 이용약관 안내입니다.')">회원가입약관</a>
+                <a href="javascript:void(0)" onclick="alert('S-M-L 서비스 이용약관 안내입니다.')">서비스이용약관</a>
+                <a href="javascript:void(0)" style="font-weight:800; color:#212529;" onclick="alert('개인정보처리방침 안내입니다.')">개인정보처리방침</a>
+                <a href="javascript:void(0)" onclick="alert('운영정책 안내입니다.')">운영정책</a>
+                <a href="Maker.wa" style="color:#00c4c4; font-weight:700;">제휴·메이커 입점문의</a>
+            </div>
+            <div class="f-nav-right">
+                <a href="Main.wa">홈으로</a>
+                <a href="Support.wa" style="color:#00c4c4; font-weight:800;">🎧 고객센터(FAQ·문의)</a>
+                <a href="Wish.wa">찜 목록</a>
+                <a href="Cart.wa">장바구니</a>
+                <a href="MyPage.wa">마이페이지</a>
+            </div>
+        </div>
+
+        <div class="footer-content">
+            <div class="footer-cs-box">
+                <div style="font-size:15px; font-weight:900; color:#212529; margin-bottom:6px;">
+                    🎧 S-M-L 고객센터
+                </div>
+                <div style="font-size:22px; font-weight:900; color:#00c4c4; margin-bottom:6px;">
+                    1661-9056
+                </div>
+                <div style="font-size:12.5px; color:#868e96; line-height:1.6;">
+                    상담 가능 시간: 평일 09:00 ~ 18:00 (주말·공휴일 휴무)<br>
+                    점심 시간: 12:00 ~ 13:00<br>
+                    이메일 문의: <strong style="color:#495057;">help@sml-funding.kr</strong>
+                </div>
+            </div>
+
+            <div class="footer-company-box">
+                <div style="font-size:14px; font-weight:800; color:#212529; margin-bottom:8px;">
+                    S-M-L(주) | 크라우드펀딩 & 프리오더 플랫폼
+                </div>
+                <p style="font-size:12.5px; color:#868e96; line-height:1.7;">
+                    대표이사: 김재민 &nbsp;|&nbsp; 사업자등록번호: 258-87-01370 &nbsp;|&nbsp; 통신판매업신고번호: 2026-경기수원-0912호<br>
+                    주소: 경기도 수원시 영통구 월드컵로 (S-M-L 디지털 캠퍼스) &nbsp;|&nbsp; 대표번호: 1661-9056<br>
+                    <span style="display:inline-block; margin-top:6px; color:#adb5bd;">
+                        ※ 일부 상품의 경우 S-M-L은 통신판매중개자이며 통신판매 당사자가 아닙니다. 해당되는 상품의 경우 상품, 상품정보, 거래에 관한 의무와 책임은 판매자(메이커)에게 있으므로, 각 상품 페이지에서 구체적인 내용을 확인하시기 바랍니다.
+                    </span>
+                </p>
+                <div style="margin-top:12px; font-size:12px; font-weight:700; color:#adb5bd;">
+                    © S-M-L Corp. All rights reserved.
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<% if (showChatbot) { %>
+<!-- CSS 캐시와 무관하게 100% 정상 출력되도록 챗봇 전용 스타일 직접 내장 -->
+<style>
+.sml-chatbot-fab {
+    position: fixed !important;
+    bottom: 28px !important;
+    right: 28px !important;
+    width: 62px !important;
+    height: 62px !important;
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #00c4c4 0%, #087f5b 100%) !important;
+    color: #fff !important;
+    border: none !important;
+    box-shadow: 0 8px 24px rgba(0, 196, 196, 0.45) !important;
+    cursor: pointer !important;
+    z-index: 99999 !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    font-size: 26px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transition: transform 0.2s, box-shadow 0.2s !important;
+}
+.sml-chatbot-fab:hover {
+    transform: translateY(-4px) scale(1.05) !important;
+}
+.sml-chatbot-badge {
+    position: absolute !important;
+    top: -2px !important;
+    right: -2px !important;
+    background: #fa5252 !important;
+    color: #fff !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+    padding: 2px 6px !important;
+    border-radius: 10px !important;
+    border: 2px solid #fff !important;
+    line-height: 1.2 !important;
+}
+.sml-chatbot-window {
+    display: none !important;
+    position: fixed !important;
+    bottom: 102px !important;
+    right: 28px !important;
+    width: 365px !important;
+    height: 530px !important;
+    background: #fff !important;
+    border-radius: 20px !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18) !important;
+    border: 1px solid #dee2e6 !important;
+    z-index: 99999 !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    text-align: left !important;
+}
+.sml-chatbot-window.active {
+    display: flex !important;
+}
+.chat-header {
+    background: linear-gradient(135deg, #181a1b 0%, #0ca678 100%) !important;
+    color: #fff !important;
+    padding: 16px 18px !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+}
+.chat-messages-box {
+    flex: 1 !important;
+    padding: 16px !important;
+    background: #f8f9fa !important;
+    overflow-y: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+}
+.chat-bubble-row {
+    display: flex !important;
+    gap: 8px !important;
+    align-items: flex-start !important;
+}
+.chat-bubble-row.user {
+    justify-content: flex-end !important;
+}
+.chat-bot-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    background: #e6fcf5 !important;
+    color: #0ca678 !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    font-size: 15px !important;
+    flex-shrink: 0 !important;
+    border: 1px solid #96f2d7 !important;
+}
+.chat-bubble {
+    max-width: 78% !important;
+    padding: 11px 14px !important;
+    border-radius: 14px !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    word-break: keep-all !important;
+}
+.chat-bubble.bot {
+    background: #fff !important;
+    color: #212529 !important;
+    border: 1px solid #e9ecef !important;
+    border-top-left-radius: 4px !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03) !important;
+}
+.chat-bubble.user {
+    background: #00c4c4 !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+    border-top-right-radius: 4px !important;
+}
+.chat-quick-chips {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 10px 14px !important;
+    background: #fff !important;
+    border-top: 1px solid #f1f3f5 !important;
+}
+.chat-chip-btn {
+    width: auto !important;
+    padding: 6px 11px !important;
+    border-radius: 16px !important;
+    background: #f1f3f5 !important;
+    border: 1px solid #dee2e6 !important;
+    color: #495057 !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    margin: 0 !important;
+}
+.chat-chip-btn:hover {
+    background: #e6fcf5 !important;
+    color: #0ca678 !important;
+    border-color: #00c4c4 !important;
+}
+.chat-input-area {
+    display: flex !important;
+    padding: 10px 12px !important;
+    background: #fff !important;
+    border-top: 1px solid #e9ecef !important;
+    gap: 8px !important;
+    align-items: center !important;
+}
+.chat-input-area input {
+    flex: 1 !important;
+    width: auto !important;
+    border: 1px solid #dee2e6 !important;
+    border-radius: 20px !important;
+    padding: 9px 14px !important;
+    font-size: 13px !important;
+    outline: none !important;
+    margin: 0 !important;
+}
+.chat-send-btn {
+    width: auto !important;
+    background: #212529 !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 20px !important;
+    padding: 9px 16px !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    margin: 0 !important;
+}
+</style>
+
+<!-- 우측 하단 플로팅 S-M-L Gemini AI 챗봇 버튼 -->
+<button type="button" class="sml-chatbot-fab no-print" onclick="toggleSmlChatbot()" title="S-M-L AI 챗봇 상담">
+    🤖
+    <span class="sml-chatbot-badge">AI</span>
+</button>
+
+<div id="smlChatbotWindow" class="sml-chatbot-window no-print">
+    <div class="chat-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.2); display:flex; justify-content:center; align-items:center; font-size:18px;">
+                🤖
+            </div>
+            <div>
+                <div style="font-size:14.5px; font-weight:900;">S-M-L Gemini AI 컨시어지</div>
+                <div style="font-size:11px; color:#a3e635; font-weight:700;">● 실시간 DB 연동 AI 응답 중</div>
+            </div>
+        </div>
+        <button type="button" onclick="toggleSmlChatbot()" style="width:auto; background:none; border:none; color:#fff; font-size:22px; cursor:pointer; line-height:1; padding:0; margin:0;">&times;</button>
+    </div>
+
+    <div id="smlChatMessages" class="chat-messages-box">
+        <div class="chat-bubble-row">
+            <div class="chat-bot-avatar">🤖</div>
+            <div class="chat-bubble bot">
+                안녕하세요, <strong><%= chatUserName %></strong>님! 👋<br>
+                S-M-L 실시간 DB와 연동된 <strong>AI 컨시어지 챗봇</strong>입니다.<br><br>
+                선물 추천, 인기 프로젝트 질문, 환불·배송 문의 등 무엇이든 자연스럽게 물어보세요!
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-quick-chips">
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('지금 S-M-L에서 제일 인기 있는 펀딩 프로젝트 2개만 추천해줘!')">🔥 인기 펀딩 추천</button>
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('특별한 선물용으로 좋은 프로젝트가 있을까?')">🎁 맞춤 선물 추천</button>
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('결제 취소나 환불은 어떻게 하는지 알려줘')">💳 취소/환불 방법</button>
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('내 주문 내역이랑 실시간 배송 조회는 어디서 봐?')">📦 주문/배송 조회</button>
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('메이커로 내 프로젝트를 오픈하려면 어떻게 해야 해?')">🛠️ 프로젝트 오픈</button>
+    </div>
+
+    <form class="chat-input-area" onsubmit="handleChatSubmit(event)">
+        <input type="text" id="smlChatInput" placeholder="AI에게 무엇이든 물어보세요..." autocomplete="off">
+        <button type="submit" id="smlChatSendBtn" class="chat-send-btn">전송</button>
+    </form>
+</div>
+
+<script>
+const GEMINI_API_KEY = "REMOVED"; // 발급받은 Gemini API 키가 있다면 여기에 붙여넣어 주세요!
+const SML_DB_CATALOG = "<%= dbCatalogContext.toString() %>";
+const SML_USER_NAME = "<%= chatUserName.replace("\"", "\\\"") %>";
+let smlChatHistory = [];
+
+function toggleSmlChatbot() {
+    const win = document.getElementById('smlChatbotWindow');
+    if (win) {
+        win.classList.toggle('active');
+        if (win.classList.contains('active')) {
+            setTimeout(() => document.getElementById('smlChatInput').focus(), 100);
+        }
+    }
+}
+
+function handleChatSubmit(e) {
+    e.preventDefault();
+    const input = document.getElementById('smlChatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    sendQuickChat(text);
+}
+
+async function sendQuickChat(userText) {
+    appendChatMessage(userText, 'user');
+    const loadingId = 'loading_' + new Date().getTime();
+    appendLoadingBubble(loadingId);
+
+    let botReplyHtml = "";
+    if (GEMINI_API_KEY && GEMINI_API_KEY.trim().startsWith("AIza")) {
+        try {
+            botReplyHtml = await callGeminiAiWithDbContext(userText);
+        } catch (err) {
+            botReplyHtml = generateFallbackReply(userText);
+        }
+    } else {
+        await new Promise(r => setTimeout(r, 380));
+        botReplyHtml = generateFallbackReply(userText);
+    }
+
+    removeLoadingBubble(loadingId);
+    appendChatMessage(botReplyHtml, 'bot');
+}
+
+async function callGeminiAiWithDbContext(userText) {
+    const systemPrompt = 
+        "당신은 크라우드펀딩 플랫폼 'S-M-L'의 AI 컨시어지 챗봇입니다. 서포터 이름: " + SML_USER_NAME + "\n" +
+        "[현재 S-M-L DB 실시간 프로젝트 목록]\n" + SML_DB_CATALOG + "\n" +
+        "- 3~4문장으로 친절하게 답변하고 줄바꿈은 <br>, 강조는 <strong>을 쓰세요.\n" +
+        "- 상품 추천 시 반드시 <a href=\"Detail.wa?id=상품ID\" style=\"display:inline-block; margin-top:6px; background:#00c4c4; color:#fff; padding:5px 10px; border-radius:6px; text-decoration:none; font-weight:800; font-size:11.5px;\">👉 프로젝트 보러가기</a> 버튼을 포함하세요.";
+
+    smlChatHistory.push({ role: "user", parts: [{ text: userText }] });
+    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + GEMINI_API_KEY.trim();
+
+    const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents: smlChatHistory
+        })
+    });
+    const data = await response.json();
+    let aiText = data.candidates[0].content.parts[0].text;
+    aiText = aiText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    smlChatHistory.push({ role: "model", parts: [{ text: aiText }] });
+    return aiText;
+}
+
+function appendLoadingBubble(id) {
+    const box = document.getElementById('smlChatMessages');
+    const row = document.createElement('div');
+    row.className = 'chat-bubble-row';
+    row.id = id;
+    row.innerHTML = '<div class="chat-bot-avatar">🤖</div>'
+                  + '<div class="chat-bubble bot" style="color:#868e96; font-weight:700;">AI가 DB를 분석해 답변을 작성 중입니다...</div>';
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+}
+
+function removeLoadingBubble(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+}
+
+function appendChatMessage(htmlText, sender) {
+    const box = document.getElementById('smlChatMessages');
+    const row = document.createElement('div');
+    row.className = 'chat-bubble-row ' + (sender === 'user' ? 'user' : '');
+    if (sender === 'bot') {
+        row.innerHTML = '<div class="chat-bot-avatar">🤖</div><div class="chat-bubble bot">' + htmlText + '</div>';
+    } else {
+        row.innerHTML = '<div class="chat-bubble user">' + htmlText + '</div>';
+    }
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+}
+
+function generateFallbackReply(q) {
+    const msg = q.toLowerCase();
+    if (msg.includes('인기') || msg.includes('추천') || msg.includes('선물') || msg.includes('랭킹')) {
+        const lines = SML_DB_CATALOG.split('\n').filter(l => l.trim().length > 0);
+        let topHtml = '';
+        for (let i = 0; i < Math.min(2, lines.length); i++) {
+            const idMatch = lines[i].match(/\[ID:(\d+)\]/);
+            const titleMatch = lines[i].match(/제목:\s*([^|]+)/);
+            const rateMatch = lines[i].match(/달성률:\s*([^|]+)/);
+            if (idMatch && titleMatch) {
+                topHtml += '<div style="margin-top:8px; padding:8px 10px; background:#f8f9fa; border-radius:8px; border:1px solid #e9ecef;">'
+                         + '<div style="font-weight:800; color:#212529; font-size:12.5px;">' + titleMatch[1].trim() + '</div>'
+                         + '<div style="font-size:11.5px; color:#00c4c4; font-weight:800; margin:2px 0 6px;">달성률 ' + (rateMatch ? rateMatch[1].trim() : '') + '</div>'
+                         + '<a href="Detail.wa?id=' + idMatch[1] + '" style="display:inline-block; background:#00c4c4; color:#fff; padding:4px 10px; border-radius:6px; text-decoration:none; font-weight:800; font-size:11px;">👉 이 프로젝트 보러가기</a>'
+                         + '</div>';
+            }
+        }
+        return '현재 S-M-L 데이터베이스 기준 <strong>가장 인기 있는 추천 프로젝트</strong>입니다! 🎯' + topHtml;
+    }
+    if (msg.includes('배송') || msg.includes('주문') || msg.includes('영수증')) {
+        return '참여하신 펀딩의 <strong>실시간 배송 위치 조회</strong>와 <strong>전자 영수증(매출전표) 인쇄</strong>는 마이페이지 주문 상세에서 즉시 확인하실 수 있습니다! 🚚<br>'
+             + '<a href="MyPage.wa?tab=orders" style="display:inline-block; margin-top:8px; background:#212529; color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:800; font-size:12px;">📦 내 주문·배송 조회하기 →</a>';
+    }
+    if (msg.includes('환불') || msg.includes('취소') || msg.includes('결제')) {
+        return 'S-M-L은 <strong>100% 안심 펀딩 보증제</strong>를 운영합니다! 🛡️<br>프로젝트 마감 전이라면 마이페이지에서 언제든 즉시 전액 결제 취소가 가능합니다.<br>'
+             + '<a href="MyPage.wa?tab=orders" style="display:inline-block; margin-top:8px; background:#e03131; color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:800; font-size:12px;">💳 결제 취소/환불 바로가기 →</a>';
+    }
+    if (msg.includes('메이커') || msg.includes('오픈') || msg.includes('등록')) {
+        return '<strong>메이커 스튜디오</strong>에서 실시간 스토어 카드 미리보기와 정산 시뮬레이터를 체험하고 프로젝트를 오픈해 보세요! 🛠️<br>'
+             + '<a href="Maker.wa" style="display:inline-block; margin-top:8px; background:#0ca678; color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:800; font-size:12px;">🛠️ 메이커 스튜디오 이동 →</a>';
+    }
+    return '입력해주신 <strong>"' + q + '"</strong> 관련 프로젝트를 스토어에서 바로 찾아드릴까요? 🔍<br>'
+         + '<a href="Main.wa?keyword=' + encodeURIComponent(q) + '" style="display:inline-block; margin-top:8px; background:#00c4c4; color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:800; font-size:12px;">🔎 "' + q + '" 검색 결과 보기 →</a>';
+}
+</script>
+<% } %>

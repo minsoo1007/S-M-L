@@ -1,0 +1,612 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.product.dao.ProductDAO" %>     
+<%
+    request.setCharacterEncoding("UTF-8");
+
+	//[신규] 마이페이지에서 '기본 배송지 전용 저장(mode=saveShippingAddr)'을 눌렀을 때 즉시 세션 반영
+	if ("saveShippingAddr".equals(request.getParameter("mode"))) {
+	    String defName = request.getParameter("def_name") != null ? request.getParameter("def_name").trim() : "";
+	    String defPhone = request.getParameter("def_phone") != null ? request.getParameter("def_phone").trim() : "";
+	    String defAddr1 = request.getParameter("def_addr1") != null ? request.getParameter("def_addr1").trim() : "";
+	    String defAddr2 = request.getParameter("def_addr2") != null ? request.getParameter("def_addr2").trim() : "";
+	    String defReq = request.getParameter("def_req") != null ? request.getParameter("def_req").trim() : "문 앞에 놓아주세요";
+	
+	    session.setAttribute("sml_def_name", defName);
+	    session.setAttribute("sml_def_phone", defPhone);
+	    session.setAttribute("sml_def_addr1", defAddr1);
+	    session.setAttribute("sml_def_addr2", defAddr2);
+	    session.setAttribute("sml_def_req", defReq);
+	
+	    response.sendRedirect("MyPage.wa?tab=shipping&addrSaved=1");
+	    return;
+	}
+
+    List<String[]> orders = (List<String[]>) request.getAttribute("orders");
+    if (orders == null) {
+        response.sendRedirect("MyPage.wa");
+        return;
+    }
+
+    List<ProductDTO> myProjects = (List<ProductDTO>) request.getAttribute("myProjects");
+    if (myProjects == null) myProjects = new ArrayList<ProductDTO>();
+
+    Map<String, String> userDetail = (Map<String, String>) request.getAttribute("userDetail");
+    String userName = (String) request.getAttribute("userName");
+    String userId = (String) request.getAttribute("userId");
+    boolean profileVerified = Boolean.TRUE.equals(request.getAttribute("profileVerified"));
+
+    String userEmail = (userDetail != null && userDetail.get("email") != null) ? userDetail.get("email") : "";
+    String userPhone = (userDetail != null && userDetail.get("phone") != null) ? userDetail.get("phone") : "";
+    String userAddr = (userDetail != null && userDetail.get("address") != null) ? userDetail.get("address") : "";
+
+    // 세션에 저장된 상세 기본 배송지 확인 (없으면 DB 회원정보로 자동 세팅)
+    String savedDefName = (String) session.getAttribute("sml_def_name");
+    if (savedDefName == null || savedDefName.isEmpty()) savedDefName = (userName != null ? userName : "");
+
+    String savedDefPhone = (String) session.getAttribute("sml_def_phone");
+    if (savedDefPhone == null || savedDefPhone.isEmpty()) savedDefPhone = userPhone;
+
+    String savedDefAddr1 = (String) session.getAttribute("sml_def_addr1");
+    if (savedDefAddr1 == null || savedDefAddr1.isEmpty()) savedDefAddr1 = userAddr;
+
+    String savedDefAddr2 = (String) session.getAttribute("sml_def_addr2");
+    if (savedDefAddr2 == null) savedDefAddr2 = "";
+
+    String savedDefReq = (String) session.getAttribute("sml_def_req");
+    if (savedDefReq == null || savedDefReq.isEmpty()) savedDefReq = "문 앞에 놓아주세요";
+
+    String initialTab = request.getParameter("tab") != null ? request.getParameter("tab") : "orders";
+    String updated = request.getParameter("updated");
+    String canceled = request.getParameter("canceled");
+    String addrSaved = request.getParameter("addrSaved");
+
+    NumberFormat nf = NumberFormat.getInstance();
+    long totalSpent = 0;
+    for (String[] o : orders) {
+        String st = o.length > 10 ? o[10] : "SUCCESS";
+        if ("SUCCESS".equalsIgnoreCase(st)) {
+            totalSpent += Long.parseLong(o[3]);
+        }
+    }
+
+    // 누적 결제액 기반 서포터 멤버십 등급 산출
+    String memberGrade = "🌱 프렌즈 서포터";
+    String gradeColor = "#0ca678";
+    if (totalSpent >= 300000) {
+        memberGrade = "💎 VIP 서포터";
+        gradeColor = "#7950f2";
+    } else if (totalSpent >= 100000) {
+        memberGrade = "🥇 골드 서포터";
+        gradeColor = "#f59f00";
+    } else if (totalSpent >= 30000) {
+        memberGrade = "🥈 실버 서포터";
+        gradeColor = "#1971c2";
+    }
+%>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>마이페이지 - S-M-L</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="wadiz_style.css?v=19">
+    <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+</head>
+<body>
+<header>
+    <div class="inner" style="max-width:1060px;">
+        <a href="Main.wa" class="logo">S-M-L 마이페이지</a>
+        <div style="display:flex; gap:16px; align-items:center;">
+            <%@ include file="wadiz_notify.jsp" %>
+            <a href="Support.wa" class="btn-header">고객센터 🎧</a>
+            <a href="Wish.wa" class="btn-header">찜 목록 💖</a>
+            <a href="Cart.wa" class="btn-header">장바구니 🛒</a>
+            <a href="Maker.wa" class="btn-header">메이커 스튜디오 🛠️</a>
+            <a href="Logout.wa" style="text-decoration:none; font-weight:700; color:#e03131; font-size:14px;">로그아웃</a>
+            <a href="Main.wa" style="text-decoration:none; font-weight:700; color:#495057; font-size:14px;">← 메인으로</a>
+        </div>
+    </div>
+</header>
+
+<div class="container" style="max-width:1060px;">
+    <% if ("1".equals(updated)) { %>
+        <div class="alert-toast">✅ 회원 개인정보 및 기본 배송지가 성공적으로 수정되었습니다!</div>
+    <% } %>
+    <% if ("1".equals(addrSaved)) { %>
+        <div class="alert-toast">🚚 기본 배송지가 저장되었습니다! 이제 결제창에서 [기본 배송지와 동일] 체크 시 자동 입력됩니다.</div>
+    <% } %>
+    <% if ("1".equals(canceled)) { %>
+        <div class="alert-toast">🔄 선택한 펀딩 참여 내역이 정상적으로 취소(환불) 처리되었으며 프로젝트 모금액에서 차감되었습니다.</div>
+    <% } %>
+
+    <!-- 상단 프로필 요약 배너 (+ 서포터 등급 & 기본 배송지 설정 바로가기 버튼 탑재) -->
+    <div class="mypage-profile-banner" style="display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;">
+        
+        <!-- 좌측: 유저 프로필 및 기본 배송지 요약 -->
+        <div class="profile-user-box" style="flex:1; min-width:320px; display:flex; align-items:center; gap:18px;">
+            <div class="profile-avatar-lg" style="flex-shrink:0;">
+                <%= userName != null && !userName.isEmpty() ? userName.substring(0, 1) : "S" %>
+            </div>
+            <div style="min-width:0; flex:1;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:12.5px; color:#00c4c4; font-weight:800;">S-M-L 공식 서포터 · 메이커</span>
+                    <span style="background:<%= gradeColor %>; color:#fff; font-size:11px; font-weight:900; padding:2px 8px; border-radius:20px; white-space:nowrap;">
+                        <%= memberGrade %>
+                    </span>
+                </div>
+                <h2 style="font-size:22px; font-weight:900; margin:4px 0 3px; color:#212529;">
+                    <%= userName %>님 (<%= userId %>)
+                </h2>
+                <div style="font-size:13px; color:#868e96;">
+                    <%= userEmail.isEmpty() ? "이메일 미등록" : userEmail %> · <%= savedDefPhone.isEmpty() ? "연락처 미등록" : savedDefPhone %>
+                </div>
+
+                <!-- 기본 배송지 안내 및 설정 버튼을 별도 한 줄로 깔끔하게 배치 -->
+                <div style="margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <% if (!savedDefAddr1.isEmpty()) { %>
+                        <span style="font-size:12.5px; color:#495057; font-weight:700; background:#f8f9fa; padding:4px 10px; border-radius:6px; border:1px solid #e9ecef;">
+                            📍 기본배송지: <%= savedDefAddr1 %> <%= savedDefAddr2 %>
+                        </span>
+                    <% } %>
+                    <button type="button" onclick="switchMyTab('shipping')" 
+                            style="width:auto; padding:5px 12px; background:#212529; color:#fff; border:none; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap;">
+                        📍 기본 배송지 설정 · 관리
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 우측: 4대 활동 통계 박스 (글자 세로 꺾임 원천 차단) -->
+        <div class="profile-stats-row" style="flex-shrink:0; display:flex; align-items:center;">
+            <div class="profile-stat-box" onclick="switchMyTab('orders')" style="cursor:pointer; white-space:nowrap; min-width:95px; padding:0 16px;">
+                <span class="num" style="white-space:nowrap;"><%= orders.size() %>건</span>
+                <span class="txt" style="white-space:nowrap;">주문·펀딩 내역</span>
+            </div>
+            <div class="profile-stat-box" onclick="switchMyTab('orders')" style="cursor:pointer; white-space:nowrap; min-width:115px; padding:0 16px;">
+                <span class="num" style="white-space:nowrap;"><%= nf.format(totalSpent) %>원</span>
+                <span class="txt" style="white-space:nowrap;">누적 유효 결제액</span>
+            </div>
+            <div class="profile-stat-box" onclick="switchMyTab('projects')" style="cursor:pointer; white-space:nowrap; min-width:95px; padding:0 16px;">
+                <span class="num" style="white-space:nowrap;"><%= myProjects.size() %>건</span>
+                <span class="txt" style="white-space:nowrap;">내가 만든 프로젝트</span>
+            </div>
+            <div class="profile-stat-box" onclick="switchMyTab('history')" style="cursor:pointer; white-space:nowrap; min-width:95px; padding:0 16px;">
+                <span class="num" id="watchCountStat" style="white-space:nowrap;">0건</span>
+                <span class="txt" style="white-space:nowrap;">나의 시청 기록</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 5대 기능 탭 네비게이션 (기본 배송지 & 쿠폰함 탭 추가!) -->
+    <div class="mypage-tabs">
+        <button type="button" class="mypage-tab-btn" id="btn-orders" onclick="switchMyTab('orders')">
+            📦 주문 · 펀딩 참여 내역 (<%= orders.size() %>)
+        </button>
+        <button type="button" class="mypage-tab-btn" id="btn-shipping" onclick="switchMyTab('shipping')">
+            📍 기본 배송지 · 쿠폰함
+        </button>
+        <button type="button" class="mypage-tab-btn" id="btn-projects" onclick="switchMyTab('projects')">
+            🛠️ 내가 만든 프로젝트 (<%= myProjects.size() %>)
+        </button>
+        <button type="button" class="mypage-tab-btn" id="btn-history" onclick="switchMyTab('history')">
+            🕒 나의 시청 기록
+        </button>
+        <button type="button" class="mypage-tab-btn" id="btn-profile" onclick="switchMyTab('profile')">
+            ⚙️ 개인정보 · 비밀번호 수정
+        </button>
+    </div>
+
+    <!-- ===================================================================
+         탭 1: 주문 · 펀딩 참여 내역
+         =================================================================== -->
+    <div class="mypage-tab-content" id="tab-orders">
+        <% if (orders.isEmpty()) { %>
+            <div class="panel" style="padding:50px; text-align:center; color:#868e96;">
+                아직 참여한 주문·펀딩 내역이 없습니다. 상세 페이지에서 마음에 드는 리워드를 펀딩해 보세요!<br><br>
+                <a href="Main.wa" style="color:#00c4c4; font-weight:800;">인기 프로젝트 둘러보기 →</a>
+            </div>
+        <% } else { 
+            for (String[] o : orders) { 
+                long amt = Long.parseLong(o[3]);
+                int qty = o.length > 8 ? Integer.parseInt(o[8]) : 1;
+                String payMethod = o.length > 9 ? o[9] : "CARD";
+                String payStatus = o.length > 10 ? o[10] : "SUCCESS";
+                String rName = (o.length > 11 && !o[11].isEmpty()) ? o[11] : userName;
+                String addr = (o.length > 12 && !o[12].isEmpty()) ? o[12] : userAddr;
+                boolean isFail = "FAIL".equalsIgnoreCase(payStatus);
+                boolean isCanceled = "CANCELED".equalsIgnoreCase(payStatus);
+        %>
+            <div class="order-card" style="<%= isCanceled ? "opacity:0.65; background:#f8f9fa;" : "" %>">
+                <a href="Detail.wa?id=<%= o[1] %>">
+                    <img src="<%= o[7] %>" alt="썸네일" onerror="this.src='https://placehold.co/200x150/f1f3f5/adb5bd?text=S-M-L';">
+                </a>
+                <div style="flex:1;">
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                        <% if (isCanceled) { %>
+                            <span class="badge" style="background:#e9ecef; color:#495057;">펀딩 취소됨 (환불완료)</span>
+                        <% } else if (isFail) { %>
+                            <span class="badge REJECTED">결제 재확인 필요</span>
+                        <% } else { %>
+                            <span class="badge badge-mint">결제 완료 (<%= payMethod %>)</span>
+                        <% } %>
+                        <span style="font-size:12.5px; color:#868e96;">주문번호 #<%= o[0] %> · <%= o[4] %></span>
+                    </div>
+                    <h4 style="font-size:16px; margin: 4px 0;">
+                        <a href="Detail.wa?id=<%= o[1] %>" style="color:#212529; text-decoration:none;"><%= o[5] %></a>
+                    </h4>
+                    <div style="font-size:13.5px; color:#495057;">
+                        선택 리워드: <strong><%= o[2] %></strong> (수량 <%= qty %>개)
+                    </div>
+                    <div style="font-size:12.5px; color:#868e96; margin-top:4px;">
+                        🚚 배송지: <%= rName %> · <%= addr %>
+                    </div>
+                </div>
+                <div style="text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+                    <div style="font-size:19px; font-weight:900; <%= isCanceled ? "color:#adb5bd; text-decoration:line-through;" : "color:#00c4c4;" %>">
+                        <%= nf.format(amt) %>원
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <a href="OrderDetail.wa?order_id=<%= o[0] %>" style="padding:7px 12px; border:1px solid #ced4da; border-radius:6px; font-size:12.5px; font-weight:700; color:#495057; background:#fff;">
+                            상세 보기 · 영수증
+                        </a>
+                        <% if (!isCanceled) { %>
+                            <form action="MyPage.wa" method="post" style="display:inline;" onsubmit="return confirm('이 펀딩 주문을 취소하시겠습니까?\n취소 시 결제 금액이 환불되며 프로젝트 모금액에서 차감됩니다.');">
+                                <input type="hidden" name="mode" value="cancelOrder">
+                                <input type="hidden" name="order_id" value="<%= o[0] %>">
+                                <button type="submit" style="padding:7px 12px; border:1px solid #ffc9c9; border-radius:6px; font-size:12.5px; font-weight:700; color:#e03131; background:#fff5f5; cursor:pointer;">
+                                    펀딩 취소
+                                </button>
+                            </form>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+        <%  }
+           } %>
+    </div>
+
+    <!-- ===================================================================
+         [신규 탭] 📍 기본 배송지 설정 (주문서 체크박스 100% 연동) & 쿠폰함
+         =================================================================== -->
+    <div class="mypage-tab-content" id="tab-shipping">
+        <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:22px; align-items:start;">
+
+            <!-- 왼쪽: 기본 배송지 등록 및 수정 카드 -->
+            <div class="panel" style="border:1.5px solid #00c4c4; margin-bottom:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <h3 style="margin:0; border:none; padding:0;">📍 내 기본 배송지 설정</h3>
+                    <span style="background:#e6fcf5; color:#0ca678; font-size:11.5px; font-weight:800; padding:3px 9px; border-radius:20px;">
+                        결제창 [기본 배송지와 동일] 자동 연동
+                    </span>
+                </div>
+                <p style="font-size:13px; color:#868e96; margin-bottom:18px;">
+                    이곳에 기본 배송지를 저장해 두시면 리워드 결제 주문서에서 <strong>[☑️ 내 회원정보(기본 배송지)와 동일]</strong> 체크 시 아래 정보가 즉시 입력됩니다.
+                </p>
+
+                <form action="wadiz_mypage.jsp" method="post" onsubmit="syncDefaultShippingToLocal()">
+                    <input type="hidden" name="mode" value="saveShippingAddr">
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div>
+                            <label>수령인 이름 *</label>
+                            <input type="text" name="def_name" id="def_name" value="<%= savedDefName %>" placeholder="수령인 성함 입력" required>
+                        </div>
+                        <div>
+                            <label>수령인 연락처 *</label>
+                            <input type="text" name="def_phone" id="def_phone" value="<%= savedDefPhone.isEmpty() ? "010-1234-5678" : savedDefPhone %>" placeholder="010-0000-0000" required>
+                        </div>
+                    </div>
+
+                    <label>기본 배송지 주소 (우편번호 검색) *</label>
+                    <div class="addr-row" style="display:flex; gap:8px; margin-bottom:8px;">
+                        <input type="text" name="def_addr1" id="def_addr1" value="<%= savedDefAddr1 %>" placeholder="우편번호 검색을 클릭하세요" required readonly onclick="findDefaultShippingAddr()" style="flex:1; background:#f8f9fa; cursor:pointer; margin:0;">
+                        <button type="button" class="btn-addr" onclick="findDefaultShippingAddr()" style="padding:0 16px; background:#212529; color:#fff; border:none; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; white-space:nowrap;">
+                            우편번호 검색
+                        </button>
+                    </div>
+
+                    <input type="text" name="def_addr2" id="def_addr2" value="<%= savedDefAddr2 %>" placeholder="상세 주소 입력 (예: 101동 1202호, 없을 경우 비워두셔도 됩니다)">
+
+                    <label>📦 기본 배송 시 요청사항</label>
+                    <select name="def_req" id="def_req">
+                        <option value="문 앞에 놓아주세요" <%= "문 앞에 놓아주세요".equals(savedDefReq) ? "selected" : "" %>>문 앞에 놓아주세요</option>
+                        <option value="경비실에 맡겨주세요" <%= "경비실에 맡겨주세요".equals(savedDefReq) ? "selected" : "" %>>경비실에 맡겨주세요</option>
+                        <option value="배송 전 미리 연락 바랍니다" <%= "배송 전 미리 연락 바랍니다".equals(savedDefReq) ? "selected" : "" %>>배송 전 미리 연락 바랍니다</option>
+                        <option value="택배함에 넣어주세요" <%= "택배함에 넣어주세요".equals(savedDefReq) ? "selected" : "" %>>택배함에 넣어주세요</option>
+                    </select>
+
+                    <button type="submit" class="btn-pay" style="margin-top:16px;">
+                        💾 이 주소를 내 기본 배송지로 저장하기
+                    </button>
+                </form>
+            </div>
+
+            <!-- 오른쪽: 내 보유 할인 쿠폰함 -->
+            <div class="panel" style="margin-bottom:0;">
+                <h3>🎟️ 내 보유 쿠폰함 (2장)</h3>
+                <div style="border:1.5px dashed #00c4c4; background:#f8fffe; border-radius:12px; padding:16px; margin-bottom:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size:18px; font-weight:900; color:#00c4c4;">3,000원 할인</span>
+                        <span style="background:#e6fcf5; color:#0ca678; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px;">사용 가능</span>
+                    </div>
+                    <div style="font-size:14px; font-weight:800; color:#212529;">[신규 서포터 웰컴 쿠폰] 전 카테고리 즉시 할인</div>
+                    <div style="font-size:12px; color:#868e96; margin-top:4px;">최소 주문금액 제한 없음 · 유효기간: 2026.12.31까지</div>
+                </div>
+
+                <div style="border:1.5px dashed #ced4da; background:#fff; border-radius:12px; padding:16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size:18px; font-weight:900; color:#212529;">5,000원 할인</span>
+                        <span style="background:#fff3bf; color:#f08c00; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px;">사용 가능</span>
+                    </div>
+                    <div style="font-size:14px; font-weight:800; color:#212529;">[S-M-L 스페셜] 펀딩+ & 프리오더 응원 쿠폰</div>
+                    <div style="font-size:12px; color:#868e96; margin-top:4px;">30,000원 이상 펀딩 시 사용 가능 · 유효기간: 2026.12.31까지</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         탭 2: 내가 만든 프로젝트 내역
+         =================================================================== -->
+    <div class="mypage-tab-content" id="tab-projects">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <p style="font-size:14px; color:#495057;">내가 직접 개설 신청한 프로젝트의 심사 상태와 실시간 모금 현황입니다.</p>
+            <a href="Maker.wa" style="padding:9px 16px; background:#00c4c4; color:#fff; border-radius:8px; font-size:13px; font-weight:800;">
+                + 새 프로젝트 만들기
+            </a>
+        </div>
+
+        <% if (myProjects.isEmpty()) { %>
+            <div class="panel" style="padding:50px; text-align:center; color:#868e96;">
+                아직 개설한 프로젝트가 없습니다. 메이커 스튜디오에서 나만의 아이디어를 런칭해 보세요!<br><br>
+                <a href="Maker.wa" style="color:#00c4c4; font-weight:800;">메이커 스튜디오 바로가기 →</a>
+            </div>
+        <% } else { 
+            for (ProductDTO mp : myProjects) { %>
+            <div class="order-card">
+                <a href="Detail.wa?id=<%= mp.getId() %>">
+                    <img src="<%= mp.getThumbnailUrl() %>" alt="썸네일" onerror="this.src='https://placehold.co/200x150/f1f3f5/adb5bd?text=S-M-L';">
+                </a>
+                <div style="flex:1;">
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                        <span class="status-badge <%= mp.getStatus() %>"><%= mp.getStatus() %></span>
+                        <span style="font-size:12px; color:#868e96;">프로젝트 #<%= mp.getId() %> · <%= mp.getCategory() %> · <%= "PREORDER".equals(mp.getProductType()) ? "프리오더" : "펀딩+" %></span>
+                    </div>
+                    <h4 style="font-size:16px; margin:4px 0;">
+                        <a href="Detail.wa?id=<%= mp.getId() %>"><%= mp.getTitle() %></a>
+                    </h4>
+                    <div style="font-size:13px; color:#868e96;">
+                        목표 금액: <%= nf.format(mp.getTargetAmount()) %>원 · 남은 기간: <%= mp.getRemainingDay() %>일
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:18px; font-weight:900; color:#00c4c4;"><%= nf.format(mp.getTotalAmount()) %>원</div>
+                    <div style="font-size:13px; font-weight:800; color:#495057; margin-top:2px;">
+                        달성률 <%= nf.format(mp.getAchievementRate()) %>% (서포터 <%= mp.getSupporters() %>명)
+                    </div>
+                </div>
+            </div>
+        <%  }
+           } %>
+    </div>
+
+    <!-- ===================================================================
+         탭 3: 나의 시청 기록
+         =================================================================== -->
+    <div class="mypage-tab-content" id="tab-history">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <p style="font-size:14px; color:#495057;">최근 상세 페이지를 방문하여 시청한 프로젝트 기록입니다.</p>
+            <button type="button" onclick="clearMyWatchHistory()" style="padding:7px 14px; background:#fff; border:1px solid #ced4da; border-radius:8px; font-size:12.5px; font-weight:700; color:#e03131; cursor:pointer;">
+                🗑️ 시청 기록 전체 삭제
+            </button>
+        </div>
+
+        <div id="mypageWatchGrid" class="watch-grid"></div>
+    </div>
+
+    <!-- ===================================================================
+         탭 4: 개인정보 수정 (비밀번호 인증 잠금 적용)
+         =================================================================== -->
+    <div class="mypage-tab-content" id="tab-profile">
+        <% if (!profileVerified) { %>
+            <div class="panel" style="max-width:480px; margin:30px auto; padding:36px; text-align:center;">
+                <div style="font-size:42px; margin-bottom:12px;">🔒</div>
+                <h3 style="font-size:19px; font-weight:900; margin-bottom:8px;">비밀번호 재확인</h3>
+                <p style="font-size:13.5px; color:#868e96; margin-bottom:20px;">
+                    회원님의 개인정보를 안전하게 보호하기 위해<br>현재 비밀번호를 다시 한 번 입력해 주세요.
+                </p>
+
+                <% if (request.getParameter("pwError") != null) { %>
+                    <div style="color:#e03131; font-size:13px; font-weight:700; margin-bottom:16px; background:#fff5f5; padding:10px; border-radius:8px; border:1px solid #ffc9c9;">
+                        <i class="fa-solid fa-circle-exclamation"></i> 비밀번호가 올바르지 않습니다. 다시 시도해 주세요.
+                    </div>
+                <% } %>
+
+                <form action="MyPage.wa" method="post">
+                    <input type="hidden" name="mode" value="verifyPassword">
+                    <input type="hidden" name="tab" value="profile">
+                    <input type="password" name="check_password" class="input-field" placeholder="현재 비밀번호 입력" required style="margin-bottom:14px; padding:13px 15px;" autofocus>
+                    <button type="submit" class="btn-pay" style="margin-top:0;">비밀번호 확인</button>
+                </form>
+            </div>
+        <% } else { %>
+            <div class="panel" style="max-width:600px; margin:0 auto; padding:32px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <h3>⚙️ 내 정보 및 기본 배송지 수정</h3>
+                    <span style="background:#e6fcf5; color:#0ca678; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">✔ 비밀번호 인증 완료</span>
+                </div>
+                <p style="font-size:13px; color:#868e96; margin-bottom:20px;">여기서 수정한 연락처와 주소는 주문서 작성 시 기본 배송지로 자동 입력됩니다.</p>
+
+                <form action="MyPage.wa" method="post" onsubmit="return validateProfileForm();">
+                    <input type="hidden" name="mode" value="updateProfile">
+
+                    <label>아이디 (변경 불가)</label>
+                    <input type="text" value="<%= userId %>" disabled style="background:#f1f3f5; color:#868e96;">
+
+                    <label>이름 (닉네임) *</label>
+                    <input type="text" name="name" id="mp_name" value="<%= userName %>" required>
+
+                    <label>이메일 주소 *</label>
+                    <input type="email" name="email" value="<%= userEmail %>" placeholder="example@wadiz.kr" required style="width:100%; padding:11px 14px; border:1px solid #ced4da; border-radius:8px; font-size:14px;">
+
+                    <label>연락처 (휴대폰 번호) *</label>
+                    <input type="text" name="phone" id="mp_phone" value="<%= userPhone %>" placeholder="010-1234-5678" required>
+
+                    <label>기본 배송지 주소 *</label>
+                    <div class="addr-row" style="margin-bottom:12px;">
+                        <input type="text" name="address" id="mp_address" value="<%= userAddr %>" required>
+                        <button type="button" class="btn-addr" onclick="findMyPageAddr()">우편번호 검색</button>
+                    </div>
+
+                    <div style="margin-top:20px; padding-top:16px; border-top:1px dashed #dee2e6;">
+                        <label>새 비밀번호 (변경할 경우에만 입력)</label>
+                        <input type="password" name="new_password" id="mp_pw1" placeholder="변경하지 않으려면 비워두세요">
+
+                        <label>새 비밀번호 확인</label>
+                        <input type="password" id="mp_pw2" placeholder="새 비밀번호 재입력">
+                    </div>
+
+                    <button type="submit" class="btn-pay" style="margin-top:24px;">개인정보 저장하기</button>
+                </form>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+    // URL 해시가 #defaultAddressSection 이거나 파라미터가 shipping이면 배송지 탭 오픈
+    if (window.location.hash === '#defaultAddressSection') {
+        switchMyTab('shipping');
+    } else {
+        switchMyTab('<%= initialTab %>');
+    }
+    loadMyWatchHistory();
+
+    // 이미 localStorage에 저장된 상세 배송지가 있으면 입력창에 복원
+    try {
+        const saved = JSON.parse(localStorage.getItem('sml_default_shipping_addr') || 'null');
+        if (saved) {
+            if (saved.name && document.getElementById('def_name')) document.getElementById('def_name').value = saved.name;
+            if (saved.phone && document.getElementById('def_phone')) document.getElementById('def_phone').value = saved.phone;
+            if (saved.addr1 && document.getElementById('def_addr1')) document.getElementById('def_addr1').value = saved.addr1;
+            if (saved.addr2 !== undefined && document.getElementById('def_addr2')) document.getElementById('def_addr2').value = saved.addr2;
+            if (saved.req && document.getElementById('def_req')) document.getElementById('def_req').value = saved.req;
+        }
+    } catch (e) {}
+});
+
+function switchMyTab(tabName) {
+    document.querySelectorAll('.mypage-tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.mypage-tab-content').forEach(box => box.classList.remove('active'));
+
+    const targetBtn = document.getElementById('btn-' + tabName);
+    const targetBox = document.getElementById('tab-' + tabName);
+    if (targetBtn && targetBox) {
+        targetBtn.classList.add('active');
+        targetBox.classList.add('active');
+    }
+}
+
+// [신규] 기본 배송지 탭의 우편번호 검색
+function findDefaultShippingAddr() {
+    new daum.Postcode({
+        oncomplete: function(data) {
+            const road = data.roadAddress || data.jibunAddress;
+            document.getElementById('def_addr1').value = "(" + data.zonecode + ") " + road;
+            document.getElementById('def_addr2').focus();
+        }
+    }).open();
+}
+
+// [신규] 기본 배송지 저장 시 localStorage에도 즉시 저장하여 주문서 체크박스와 100% 실시간 연동
+function syncDefaultShippingToLocal() {
+    const obj = {
+        name: document.getElementById('def_name').value.trim(),
+        phone: document.getElementById('def_phone').value.trim(),
+        addr1: document.getElementById('def_addr1').value.trim(),
+        addr2: document.getElementById('def_addr2').value.trim(),
+        req: document.getElementById('def_req').value
+    };
+    localStorage.setItem('sml_default_shipping_addr', JSON.stringify(obj));
+}
+
+function loadMyWatchHistory() {
+    const grid = document.getElementById('mypageWatchGrid');
+    const statEl = document.getElementById('watchCountStat');
+    let list = [];
+    try {
+        list = JSON.parse(localStorage.getItem('sml_recent_projects') || '[]');
+    } catch (e) {
+        list = [];
+    }
+
+    statEl.textContent = list.length + '건';
+
+    if (list.length === 0) {
+        grid.style.display = 'block';
+        grid.innerHTML = `
+            <div class="panel" style="padding:50px; text-align:center; color:#868e96;">
+                아직 시청한 프로젝트 기록이 없습니다.<br>메인 페이지에서 관심 있는 프로젝트를 클릭해 보세요!<br><br>
+                <a href="Main.wa" style="color:#00c4c4; font-weight:800;">프로젝트 구경하러 가기 →</a>
+            </div>
+        `;
+        return;
+    }
+
+    grid.style.display = 'grid';
+    grid.innerHTML = list.map(item => `
+        <div class="card">
+            <a href="Detail.wa?id=\${item.id}">
+                <img src="\${item.thumb}" alt="\${item.title}" style="width:100%; aspect-ratio:4/3; object-fit:cover;" onerror="this.src='https://placehold.co/300x220/f1f3f5/adb5bd?text=S-M-L';">
+                <div class="card-body">
+                    <div style="font-size:11.5px; color:#00c4c4; font-weight:800; margin-bottom:4px;">최근 시청한 프로젝트</div>
+                    <div class="card-title" style="font-size:14px; margin-bottom:10px;">\${item.title}</div>
+                    <div style="font-size:14.5px; font-weight:900; color:#00c4c4;">\${item.rate ? item.rate + '% 달성' : '상세보기 →'}</div>
+                </div>
+            </a>
+        </div>
+    `).join('');
+}
+
+function clearMyWatchHistory() {
+    if (confirm('나의 프로젝트 시청 기록을 모두 삭제하시겠습니까?')) {
+        localStorage.removeItem('sml_recent_projects');
+        loadMyWatchHistory();
+    }
+}
+
+function findMyPageAddr() {
+    new daum.Postcode({
+        oncomplete: function(data) {
+            document.getElementById('mp_address').value = "(" + data.zonecode + ") " + data.roadAddress + " ";
+            document.getElementById('mp_address').focus();
+        }
+    }).open();
+}
+
+function validateProfileForm() {
+    const pw1 = document.getElementById('mp_pw1').value;
+    const pw2 = document.getElementById('mp_pw2').value;
+    if (pw1 !== pw2) {
+        alert('새 비밀번호와 비밀번호 확인이 일치하지 않습니다.');
+        return false;
+    }
+    // 개인정보 수정 탭에서 저장할 때도 기본 배송지 캐시 동기화
+    const addrObj = {
+        name: document.getElementById('mp_name').value.trim(),
+        phone: document.getElementById('mp_phone').value.trim(),
+        addr1: document.getElementById('mp_address').value.trim(),
+        addr2: '',
+        req: '문 앞에 놓아주세요'
+    };
+    localStorage.setItem('sml_default_shipping_addr', JSON.stringify(addrObj));
+    return true;
+}
+</script>
+<%@ include file="wadiz_footer.jsp" %>
+</body>
+</html>
