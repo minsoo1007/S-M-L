@@ -16,11 +16,13 @@ public class WadizOrderDetailAction implements Action {
         OrderDAO orderDao = new OrderDAO();
         Map<String, String> orderDetail = orderDao.getOrderDetail(orderId);
 
+        if(orderDetail==null){response.sendError(404);return null;}
+        if(!orderDetail.get("userId").equals(wadiz.order.payment.FundingWeb.user(request.getSession(false)))){response.sendError(403);return null;}
         request.setAttribute("orderDetail", orderDetail);
 
         ActionForward forward = new ActionForward();
         forward.setRedirect(false);
-        forward.setPath("./wadiz_order_detail.jsp");
+        forward.setPath("true".equals(orderDetail.get("reservedV2"))?"./wadiz_reserved_detail.jsp":"./wadiz_order_detail.jsp");
         return forward;
     }
 }

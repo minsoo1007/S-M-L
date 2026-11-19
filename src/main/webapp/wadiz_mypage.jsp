@@ -220,6 +220,7 @@
                 long amt = Long.parseLong(o[3]);
                 int qty = o.length > 8 ? Integer.parseInt(o[8]) : 1;
                 String payMethod = o.length > 9 ? o[9] : "CARD";
+                boolean reservedV2=o.length>13 && Boolean.parseBoolean(o[13]);
                 String payStatus = o.length > 10 ? o[10] : "SUCCESS";
                 String rName = (o.length > 11 && !o[11].isEmpty()) ? o[11] : userName;
                 String addr = (o.length > 12 && !o[12].isEmpty()) ? o[12] : userAddr;
@@ -232,7 +233,7 @@
                 </a>
                 <div style="flex:1;">
                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                        <% if (isCanceled) { %>
+                        <% if(reservedV2){ %><span class="badge badge-mint"><%=wadiz.order.payment.FundingWeb.status(payStatus)%></span><% } else if (isCanceled) { %>
                             <span class="badge" style="background:#e9ecef; color:#495057;">펀딩 취소됨 (환불완료)</span>
                         <% } else if (isFail) { %>
                             <span class="badge REJECTED">결제 재확인 필요</span>
@@ -259,7 +260,7 @@
                         <a href="OrderDetail.wa?order_id=<%= o[0] %>" style="padding:7px 12px; border:1px solid #ced4da; border-radius:6px; font-size:12.5px; font-weight:700; color:#495057; background:#fff;">
                             상세 보기 · 영수증
                         </a>
-                        <% if (!isCanceled) { %>
+                        <% if (!reservedV2 && !isCanceled) { %>
                             <form action="MyPage.wa" method="post" style="display:inline;" onsubmit="return confirm('이 펀딩 주문을 취소하시겠습니까?\n취소 시 결제 금액이 환불되며 프로젝트 모금액에서 차감됩니다.');">
                                 <input type="hidden" name="mode" value="cancelOrder">
                                 <input type="hidden" name="order_id" value="<%= o[0] %>">

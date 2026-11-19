@@ -83,6 +83,7 @@ public class OrderDAO {
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
                     Map<String, String> map = new HashMap<String, String>();
+                    map.put("reservedV2",String.valueOf(rs.getString("merchant_uid") != null && rs.getString("merchant_uid").startsWith("V2P_")));
                     map.put("orderId", String.valueOf(rs.getInt("order_id")));
                     map.put("productId", String.valueOf(rs.getInt("product_id")));
                     map.put("userId", rs.getString("user_id"));
@@ -114,7 +115,7 @@ public class OrderDAO {
         String sql = "SELECT o.order_id, o.product_id, o.reward_name, o.amount, DATE_FORMAT(o.funded_at, '%Y-%m-%d %H:%i') AS f_date, "
                    + "p.title, p.maker, p.thumbnail_url, COALESCE(o.quantity, 1) AS qty, "
                    + "COALESCE(o.payment_method, 'CARD') AS pay_method, COALESCE(o.payment_status, 'SUCCESS') AS pay_status, "
-                   + "COALESCE(o.receiver_name, '') AS r_name, COALESCE(o.address, '') AS addr "
+                   + "COALESCE(o.receiver_name, '') AS r_name, COALESCE(o.address, '') AS addr, LEFT(o.merchant_uid,4)='V2P_' AS reserved_v2 "
                    + "FROM wadiz_orders o JOIN wadiz_product p ON o.product_id = p.id "
                    + "WHERE o.user_id = ? ORDER BY o.order_id DESC";
         try (Connection conn = DBManager.getConnection();
@@ -122,7 +123,7 @@ public class OrderDAO {
             pstmt.setString(1, userId);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    String[] row = new String[13];
+                    String[] row = new String[14];
                     row[0] = String.valueOf(rs.getInt("order_id"));
                     row[1] = String.valueOf(rs.getInt("product_id"));
                     row[2] = rs.getString("reward_name");
@@ -136,6 +137,7 @@ public class OrderDAO {
                     row[10] = rs.getString("pay_status");
                     row[11] = rs.getString("r_name");
                     row[12] = rs.getString("addr");
+                    row[13]=String.valueOf(rs.getBoolean("reserved_v2"));
                     list.add(row);
                 }
             }
@@ -147,7 +149,7 @@ public class OrderDAO {
 
     // [보완 2] 펀딩 주문 취소 및 프로젝트 모금액 · 서포터 수 · 달성률 자동 차감
     public boolean cancelOrder(int orderId, String userId) {
-        String selectSql = "SELECT product_id, amount, COALESCE(payment_status, 'SUCCESS') AS status "
+        String selectSql = "SELECT product_id, amount, COALESCE(payment_status, 'SUCCESS') AS status, merchant_uid "
                          + "FROM wadiz_orders WHERE order_id = ? AND user_id = ?";
         String updateOrderSql = "UPDATE wadiz_orders SET payment_status = 'CANCELED' WHERE order_id = ?";
         String updateProdSql = "UPDATE wadiz_product SET "
@@ -166,6 +168,7 @@ public class OrderDAO {
                 ps.setString(2, userId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
+                        if (rs.getString("merchant_uid")!=null && rs.getString("merchant_uid").startsWith("V2P_")) return false;
                         productId = rs.getInt("product_id");
                         amount = rs.getLong("amount");
                         currentStatus = rs.getString("status");

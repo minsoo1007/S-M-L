@@ -1,0 +1,1 @@
+<%@ page contentType="text/html; charset=UTF-8" %><!doctype html><html lang="ko"><meta charset="utf-8"><title>펀딩 신청 확인</title><p><%=wadiz.order.payment.FundingWeb.html(request.getAttribute("fundingError"))%></p><a href="MyPage.wa?tab=orders">신청 내역 보기</a></html>
