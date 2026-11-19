@@ -33,13 +33,21 @@
 
     <div class="noti-dropdown-box" id="smlNotiDropdown">
         <div class="noti-header">
-            <span>🔔 실시간 알림 센터 (<%= notiItems.size() %>)</span>
-            <button type="button" onclick="markAllNotiRead(event)" style="background:none; border:none; color:#00c4c4; font-size:11.5px; font-weight:800; cursor:pointer;">
-                모두 읽음
-            </button>
+            <span>🔔 실시간 알림 센터 (<span id="smlNotiTitleCount"><%= notiItems.size() %></span>)</span>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button type="button" onclick="markAllNotiRead(event)" style="background:none; border:none; color:#00c4c4; font-size:11.5px; font-weight:800; cursor:pointer;">
+                    모두 읽음
+                </button>
+                <button type="button" onclick="clearAllNoti(event)" style="background:none; border:none; color:#ff8787; font-size:11.5px; font-weight:800; cursor:pointer;">
+                    전체삭제
+                </button>
+                <button type="button" onclick="closeSmlNotiDropdown(event)" title="닫기" style="background:none; border:none; color:#adb5bd; font-size:18px; font-weight:700; cursor:pointer; line-height:1; padding:0 2px;">
+                    &times;
+                </button>
+            </div>
         </div>
 
-        <div class="noti-list-scroll">
+        <div class="noti-list-scroll" id="smlNotiListBox">
             <% if (notiItems.isEmpty()) { %>
                 <div style="padding:36px 20px; text-align:center; color:#868e96; font-size:13px;">
                     새로운 알림이 없습니다.
@@ -81,6 +89,40 @@ document.addEventListener('click', (e) => {
     const box = document.getElementById('smlNotiDropdown');
     if (wrap && box && !wrap.contains(e.target)) {
         box.classList.remove('active');
+    }
+});
+
+function closeSmlNotiDropdown(e) {
+    e.stopPropagation();
+    const box = document.getElementById('smlNotiDropdown');
+    if (box) box.classList.remove('active');
+}
+
+function clearAllNoti(e) {
+    e.stopPropagation();
+    const listBox = document.getElementById('smlNotiListBox') || document.querySelector('.noti-list-scroll');
+    const badge = document.getElementById('smlNotiBadge');
+    const titleCnt = document.getElementById('smlNotiTitleCount');
+
+    if (listBox) {
+        listBox.innerHTML = '<div style="padding:36px 20px; text-align:center; color:#868e96; font-size:13px;">새로운 알림이 없습니다.</div>';
+    }
+    if (badge) badge.style.display = 'none';
+    if (titleCnt) titleCnt.textContent = '0';
+
+    // 새로고침해도 삭제 상태 유지
+    sessionStorage.setItem('sml_noti_cleared', 'true');
+}
+
+// 페이지 열릴 때 이미 전체삭제를 눌렀었다면 비워두기
+window.addEventListener('DOMContentLoaded', () => {
+    if (sessionStorage.getItem('sml_noti_cleared') === 'true') {
+        const listBox = document.getElementById('smlNotiListBox') || document.querySelector('.noti-list-scroll');
+        const badge = document.getElementById('smlNotiBadge');
+        const titleCnt = document.getElementById('smlNotiTitleCount');
+        if (listBox) listBox.innerHTML = '<div style="padding:36px 20px; text-align:center; color:#868e96; font-size:13px;">새로운 알림이 없습니다.</div>';
+        if (badge) badge.style.display = 'none';
+        if (titleCnt) titleCnt.textContent = '0';
     }
 });
 </script>

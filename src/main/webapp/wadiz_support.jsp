@@ -63,8 +63,16 @@
 
         <div class="support-search-bar">
             <i class="fa-solid fa-magnifying-glass" style="color:#adb5bd; margin-right:10px;"></i>
-            <input type="text" id="globalSupportSearch" placeholder="궁금한 키워드를 입력해 보세요 (예: 환불, 배송지 변경, 카카오페이, 심사)" oninput="filterFaqByKeyword()">
-            <button type="button" onclick="filterFaqByKeyword()">검색</button>
+            <input type="text" id="globalSupportSearch" placeholder="궁금한 내용을 입력하고 검색을 눌러보세요 (예: 환불은 언제 되나요?)" onkeydown="if(event.key==='Enter') askSupportAi()">
+            <button type="button" onclick="askSupportAi()">✨ AI 검색</button>
+        </div>
+
+        <div id="aiSupportAnswerBox" style="display:none; max-width:580px; margin:14px auto 0; background:#fff; color:#212529; border-radius:14px; padding:18px 20px; text-align:left; box-shadow:0 8px 24px rgba(0,0,0,0.2); border:2px solid #00c4c4;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong style="color:#00c4c4; font-size:13.5px;">🤖 S-M-L AI 자동 답변</strong>
+                <button type="button" onclick="document.getElementById('aiSupportAnswerBox').style.display='none'" style="background:none; border:none; font-size:18px; color:#868e96; cursor:pointer;">&times;</button>
+            </div>
+            <div id="aiSupportAnswerText" style="font-size:13.5px; line-height:1.65; color:#212529;"></div>
         </div>
     </div>
 </section>
@@ -407,6 +415,8 @@
 <%@ include file="wadiz_footer.jsp" %>
 
 <script>
+const SUPPORT_GEMINI_KEY = "REMOVED";
+
 window.addEventListener('DOMContentLoaded', () => {
     switchSupportTab('<%= initialTab %>');
 });
@@ -423,49 +433,26 @@ function switchSupportTab(tabName) {
     }
 }
 
-// FAQ 아코디언 열기/닫기
 function toggleFaq(qEl) {
-    const item = qEl.parentElement;
-    item.classList.toggle('open');
+    qEl.parentElement.classList.toggle('open');
 }
 
-// FAQ 카테고리 버튼 필터링
 function filterFaqCat(cat, btnEl) {
     document.querySelectorAll('.faq-pill-btn').forEach(b => b.classList.remove('active'));
     btnEl.classList.add('active');
 
     document.querySelectorAll('.faq-item').forEach(item => {
         const itemCat = item.getAttribute('data-cat');
-        if (cat === 'ALL' || itemCat === cat) {
-            item.style.display = 'block';
-        } else {
-            item.style.display = 'none';
-        }
+        item.style.display = (cat === 'ALL' || itemCat === cat) ? 'block' : 'none';
     });
 }
 
-// 상단 검색창 입력 시 FAQ + 문의 게시판 동시 실시간 필터링
-function filterFaqByKeyword() {
-    const kw = document.getElementById('globalSupportSearch').value.trim().toLowerCase();
-    document.querySelectorAll('.faq-item').forEach(item => {
-        const text = item.textContent.toLowerCase();
-        item.style.display = text.includes(kw) ? 'block' : 'none';
-        if (kw && text.includes(kw)) item.classList.add('open');
-    });
-    document.querySelectorAll('.qna-board-card').forEach(card => {
-        const text = card.textContent.toLowerCase();
-        card.style.display = text.includes(kw) ? 'block' : 'none';
-    });
-}
-
-// 1:1 문의 게시글 클릭 시 상세 내용 아코디언 토글
 function toggleQnaCard(headerEl, canRead) {
     if (!canRead) {
         alert('🔒 비밀글입니다. 작성자 본인 또는 관리자만 열람할 수 있습니다.');
         return;
     }
-    const card = headerEl.parentElement;
-    card.classList.toggle('open');
+    headerEl.parentElement.classList.toggle('open');
 }
 
 function openQnaWriteModal() {
@@ -474,6 +461,62 @@ function openQnaWriteModal() {
 
 function closeQnaWriteModal() {
     document.getElementById('qnaWriteModal').classList.remove('active');
+}
+
+async function askSupportAi() {
+    const q = document.getElementById('globalSupportSearch').value.trim();
+    if (!q) {
+        alert('질문할 내용을 입력해 주세요!');
+        return;
+    }
+
+    const box = document.getElementById('aiSupportAnswerBox');
+    const textEl = document.getElementById('aiSupportAnswerText');
+    box.style.display = 'block';
+    textEl.innerHTML = '<span style="color:#868e96;">🤖 AI가 답변을 작성 중입니다...</span>';
+
+    let faqContext = "";
+    const faqList = [];
+    document.querySelectorAll('.faq-item').forEach(item => {
+        const text = item.innerText.replace(/\s+/g, ' ').trim();
+        faqContext += text + "\n";
+        faqList.push(text);
+    });
+
+    const prompt = "너는 S-M-L 고객센터 AI 상담원이야. 아래 FAQ를 참고해서 고객 질문에 2~3문장으로 친절하게 답변해줘.\n\n"
+                 + faqContext + "\n고객 질문: " + q;
+
+    try {
+        const res = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + SUPPORT_GEMINI_KEY.trim(),
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }]
+                })
+            }
+        );
+        const data = await res.json();
+
+        if (data.candidates && data.candidates[0]) {
+            let reply = data.candidates[0].content.parts[0].text;
+            reply = reply.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+            textEl.innerHTML = reply;
+            return;
+        }
+    } catch (err) {
+        // API 실패 시 아래 FAQ 자동 매칭으로 넘어감
+    }
+
+    // API 호출 실패 또는 무료 횟수 초과 시 FAQ에서 키워드 매칭 자동 답변
+    const keywords = q.split(/\s+/).filter(w => w.length >= 2);
+    const matched = faqList.find(text => keywords.some(k => text.includes(k)));
+    if (matched) {
+        textEl.innerHTML = '<strong>[FAQ 기반 빠른 안내]</strong><br>' + matched;
+    } else {
+        textEl.innerHTML = '현재 AI 응답이 지연되고 있습니다. 아래 <strong>자주 묻는 질문(FAQ)</strong>을 확인하시거나 <strong>1:1 문의</strong>를 남겨주시면 빠르게 도와드리겠습니다.';
+    }
 }
 </script>
 </body>
