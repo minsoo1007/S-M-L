@@ -21,7 +21,7 @@
         + "&amp;sort=" + URLEncoder.encode(sort, StandardCharsets.UTF_8);
 
     List<String> categoryList = (List<String>) request.getAttribute("categoryList");
-    List<ProductDTO> topRankList = (List<ProductDTO>) request.getAttribute("topRankList");
+    String rankingTime = (String) request.getAttribute("rankingTime");
     NumberFormat nf = NumberFormat.getInstance();
 
     // 세션 로그인 정보 및 관리자 여부 판별
@@ -119,6 +119,58 @@
             background: #00c4c4;
             border-color: #00c4c4;
             color: #fff;
+        }
+        .ranking-card .ranking-header {
+            margin-bottom: 10px;
+        }
+        .ranking-time,
+        .ranking-empty,
+        .ranking-status {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+        .ranking-filters {
+            display: inline-flex;
+            gap: 2px;
+            padding: 2px;
+            margin-bottom: 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-body);
+        }
+        .ranking-filters button {
+            padding: 3px 9px;
+            min-height: 26px;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-sub);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .ranking-filters button:hover {
+            background: var(--bg-card);
+        }
+        .ranking-filters button[aria-pressed="true"] {
+            border-color: #96f2d7;
+            background: #e6fcf5;
+            color: #006b63;
+        }
+        .ranking-filters button:focus-visible {
+            outline: 2px solid #006b63;
+            outline-offset: 1px;
+        }
+        .ranking-list {
+            min-height: 270px;
+        }
+        .ranking-list .rank-item {
+            min-height: 53px;
+            padding: 6px 0;
+        }
+        .ranking-empty {
+            padding: 22px 0;
+            text-align: center;
         }
         .project-list-header,
         .project-list-header .section-title {
@@ -388,28 +440,18 @@
     </div>
 
     <!-- 우측 실시간 랭킹 카드 -->
-    <div class="ranking-card">
+    <div id="projectRanking" class="ranking-card" data-refresh-seconds="<%= request.getAttribute("rankingRefreshSeconds") %>">
         <div class="ranking-header">
             <h3>실시간 랭킹 <span class="live-badge">LIVE</span></h3>
-            <span style="font-size: 11px; color: var(--text-muted);"><%= new java.text.SimpleDateFormat("HH:mm 기준").format(new java.util.Date()) %></span>
+            <span class="ranking-time"><%= rankingTime.isEmpty() ? "" : rankingTime + " 기준" %></span>
         </div>
-        <div>
-            <% 
-            if (topRankList != null) {
-                for (int i = 0; i < Math.min(5, topRankList.size()); i++) { 
-                    ProductDTO rp = topRankList.get(i);
-            %>
-                <a href="Detail.wa?id=<%= rp.getId() %>" class="rank-item">
-                    <span class="rank-num"><%= i + 1 %></span>
-                    <div class="rank-info">
-                        <div class="rank-title"><%= rp.getTitle() %></div>
-                        <div class="rank-meta"><%= nf.format(rp.getAchievementRate()) %>% 달성</div>
-                    </div>
-                </a>
-            <%  
-                }
-            } 
-            %>
+        <div class="ranking-filters" role="group" aria-label="랭킹 기준">
+            <button type="button" data-metric="views" aria-controls="rankingList" aria-pressed="true">조회수</button>
+            <button type="button" data-metric="rate" aria-controls="rankingList" aria-pressed="false">달성률</button>
+        </div>
+        <p class="ranking-status" role="status" hidden></p>
+        <div id="rankingList" class="ranking-list">
+            <jsp:include page="/wadiz_ranking_list.jsp" />
         </div>
     </div>
 </div>
@@ -847,6 +889,7 @@ function resetHeroAutoplay() {
     startHeroAutoplay();
 }
 </script>
+<script src="wadiz_ranking.js?v=3" defer></script>
 
 </body>
 </html>

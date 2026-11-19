@@ -4,6 +4,7 @@ import java.sql.*;
 import java.util.*;
 import wadiz.common.DBManager;
 import wadiz.product.dto.ProductDTO;
+import wadiz.product.dto.ProjectRankingDTO;
 
 public class ProductDAO {
     // 1. 카테고리 목록 조회
@@ -89,6 +90,38 @@ public class ProductDAO {
             e.printStackTrace();
         }
         return list;
+    }
+
+    public List<ProjectRankingDTO> getTopRankings(boolean byViews, int viewWindowMinutes) throws Exception {
+        String metric = byViews ? "v.view_count" : "COALESCE(p.achievement_rate, 0)";
+        String recentViews = byViews
+                ? "JOIN (SELECT product_id, COUNT(*) AS view_count FROM wadiz_view_log "
+                    + "WHERE viewed_at BETWEEN TIMESTAMPADD(MINUTE, ?, CURRENT_TIMESTAMP) AND CURRENT_TIMESTAMP "
+                    + "GROUP BY product_id) v ON v.product_id = p.id "
+                : "";
+        String sql = "SELECT p.id, p.title, " + metric + " AS ranking_value FROM wadiz_product p "
+                + "LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
+                + recentViews
+                + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' "
+                + "ORDER BY ranking_value DESC, p.id ASC LIMIT 5";
+
+        List<ProjectRankingDTO> rankings = new ArrayList<>();
+        try (Connection conn = DBManager.getConnection()) {
+            if (byViews) {
+                DBManager.ensureAdminLogColumns(conn);
+            }
+            try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+                if (byViews) {
+                    stmt.setInt(1, -viewWindowMinutes);
+                }
+                try (ResultSet rs = stmt.executeQuery()) {
+                    while (rs.next()) {
+                        rankings.add(new ProjectRankingDTO(rs.getInt("id"), rs.getString("title"), rs.getLong("ranking_value")));
+                    }
+                }
+            }
+        }
+        return rankings;
     }
 
     // 3. 단건 상품 상세 조회
