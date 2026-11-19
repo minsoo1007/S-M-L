@@ -34,6 +34,8 @@ public class ProductDAO {
 
     public List<ProductDTO> getProductList(String category, String keyword, String sort, String typeFilter) {
         List<ProductDTO> list = new ArrayList<ProductDTO>();
+        boolean filterByType = typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter);
+        boolean fundingOnly = "REWARD".equals(typeFilter);
         StringBuilder sql = new StringBuilder(
             "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
           + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
@@ -43,8 +45,9 @@ public class ProductDAO {
         if (category != null && !category.isEmpty() && !"ALL".equals(category)) {
             sql.append(" AND p.category = ? ");
         }
-        if (typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter)) {
-            sql.append(" AND p.product_type = ? ");
+        if (filterByType) {
+            // 목록 배지와 같은 기준으로 유형이 없는 기존 상품도 펀딩+에 포함한다.
+            sql.append(fundingOnly ? " AND COALESCE(p.product_type, 'REWARD') <> ? " : " AND p.product_type = ? ");
         }
         if (keyword != null && !keyword.trim().isEmpty()) {
             sql.append(" AND (p.title LIKE ? OR p.core_message LIKE ? OR p.maker LIKE ?) ");
@@ -67,8 +70,8 @@ public class ProductDAO {
             if (category != null && !category.isEmpty() && !"ALL".equals(category)) {
                 pstmt.setString(idx++, category);
             }
-            if (typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter)) {
-                pstmt.setString(idx++, typeFilter);
+            if (filterByType) {
+                pstmt.setString(idx++, fundingOnly ? "PREORDER" : typeFilter);
             }
             if (keyword != null && !keyword.trim().isEmpty()) {
                 String kw = "%" + keyword.trim() + "%";

@@ -67,7 +67,7 @@
         <div class="gnb-left">
             <a href="Main.wa" class="logo">S-M-L</a>
             <nav class="gnb-nav">
-                <a href="Main.wa?type=ALL" class="<%= !"PREORDER".equals(p.getProductType()) ? "active" : "" %>">펀딩+</a>
+                <a href="Main.wa?type=REWARD" class="<%= !"PREORDER".equals(p.getProductType()) ? "active" : "" %>">펀딩+</a>
                 <a href="Main.wa?type=PREORDER" class="<%= "PREORDER".equals(p.getProductType()) ? "active" : "" %>">프리오더</a>
             </nav>
         </div>

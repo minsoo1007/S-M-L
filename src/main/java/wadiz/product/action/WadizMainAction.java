@@ -20,14 +20,15 @@ public class WadizMainAction implements Action {
         String category = request.getParameter("category") != null ? request.getParameter("category") : "ALL";
         String keyword = request.getParameter("keyword") != null ? request.getParameter("keyword") : "";
         String sort = request.getParameter("sort") != null ? request.getParameter("sort") : "amount";
-        String typeFilter = request.getParameter("type") != null ? request.getParameter("type") : "ALL";
+        String typeFilter = request.getParameter("type");
+        if (typeFilter == null || typeFilter.isEmpty()) {
+            typeFilter = "REWARD";
+        }
         
         ProductDAO productDao = new ProductDAO();
         WishDAO wishDao = new WishDAO();
 
-        List<String> categoryList = productDao.getCategories();
         List<ProductDTO> productList = productDao.getProductList(category, keyword, sort, typeFilter);
-        List<ProductDTO> topRankList = productDao.getProductList("ALL", "", "amount", "ALL");
         
         Map<String, String> loginUser = (Map<String, String>) request.getSession().getAttribute("loginUser");
         String userId = (String) request.getSession().getAttribute("user_id");
@@ -40,17 +41,24 @@ public class WadizMainAction implements Action {
             wishedIds.add(wp.getId());
         }
 
-        request.setAttribute("category", category);
-        request.setAttribute("keyword", keyword);
-        request.setAttribute("sort", sort);
-        request.setAttribute("typeFilter", typeFilter);
-        request.setAttribute("categoryList", categoryList);
         request.setAttribute("productList", productList);
-        request.setAttribute("topRankList", topRankList);
         request.setAttribute("wishedIds", wishedIds);
 
         ActionForward forward = new ActionForward();
         forward.setRedirect(false);
+        if ("projects".equals(request.getParameter("partial"))) {
+            response.setHeader("Cache-Control", "no-store");
+            forward.setPath("/wadiz_project_grid.jsp");
+            return forward;
+        }
+
+        request.setAttribute("category", category);
+        request.setAttribute("keyword", keyword);
+        request.setAttribute("sort", sort);
+        request.setAttribute("typeFilter", typeFilter);
+        request.setAttribute("categoryList", productDao.getCategories());
+        request.setAttribute("topRankList", productDao.getProductList("ALL", "", "amount", "ALL"));
+
         forward.setPath("./wadiz_main.jsp");
         return forward;
     }
