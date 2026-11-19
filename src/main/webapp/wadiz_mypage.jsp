@@ -59,6 +59,7 @@
     String updated = request.getParameter("updated");
     String canceled = request.getParameter("canceled");
     String addrSaved = request.getParameter("addrSaved");
+    String projMsg = request.getParameter("projMsg");
 
     NumberFormat nf = NumberFormat.getInstance();
     long totalSpent = 0;
@@ -118,6 +119,13 @@
     <% } %>
     <% if ("1".equals(canceled)) { %>
         <div class="alert-toast">🔄 선택한 펀딩 참여 내역이 정상적으로 취소(환불) 처리되었으며 프로젝트 모금액에서 차감되었습니다.</div>
+    <% } %>
+    <% if ("cancel".equals(projMsg)) { %>
+        <div class="alert-toast">🚫 프로젝트 취소 신청이 정상적으로 접수되었습니다.</div>
+    <% } else if ("edit".equals(projMsg)) { %>
+        <div class="alert-toast">✏️ 프로젝트 수정 신청이 정상적으로 접수되었습니다.</div>
+    <% } else if ("expired".equals(projMsg)) { %>
+        <div class="alert-toast" style="background:#fff5f5; color:#e03131; border-color:#ffc9c9;">⚠️ 진행 기간이 종료된 프로젝트는 수정/취소 신청을 할 수 없습니다.</div>
     <% } %>
 
     <!-- 상단 프로필 요약 배너 (+ 서포터 등급 & 기본 배송지 설정 바로가기 버튼 탑재) -->
@@ -185,7 +193,7 @@
             📦 주문 · 펀딩 참여 내역 (<%= orders.size() %>)
         </button>
         <button type="button" class="mypage-tab-btn" id="btn-shipping" onclick="switchMyTab('shipping')">
-            📍 기본 배송지 · 쿠폰함
+            📍 기본 배송지 관리
         </button>
         <button type="button" class="mypage-tab-btn" id="btn-projects" onclick="switchMyTab('projects')">
             🛠️ 내가 만든 프로젝트 (<%= myProjects.size() %>)
@@ -271,7 +279,7 @@
          [신규 탭] 📍 기본 배송지 설정 (주문서 체크박스 100% 연동) & 쿠폰함
          =================================================================== -->
     <div class="mypage-tab-content" id="tab-shipping">
-        <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:22px; align-items:start;">
+       	<div style="max-width:650px; margin:0 auto;">
 
             <!-- 왼쪽: 기본 배송지 등록 및 수정 카드 -->
             <div class="panel" style="border:1.5px solid #00c4c4; margin-bottom:0;">
@@ -322,29 +330,6 @@
                     </button>
                 </form>
             </div>
-
-            <!-- 오른쪽: 내 보유 할인 쿠폰함 -->
-            <div class="panel" style="margin-bottom:0;">
-                <h3>🎟️ 내 보유 쿠폰함 (2장)</h3>
-                <div style="border:1.5px dashed #00c4c4; background:#f8fffe; border-radius:12px; padding:16px; margin-bottom:12px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span style="font-size:18px; font-weight:900; color:#00c4c4;">3,000원 할인</span>
-                        <span style="background:#e6fcf5; color:#0ca678; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px;">사용 가능</span>
-                    </div>
-                    <div style="font-size:14px; font-weight:800; color:#212529;">[신규 서포터 웰컴 쿠폰] 전 카테고리 즉시 할인</div>
-                    <div style="font-size:12px; color:#868e96; margin-top:4px;">최소 주문금액 제한 없음 · 유효기간: 2026.12.31까지</div>
-                </div>
-
-                <div style="border:1.5px dashed #ced4da; background:#fff; border-radius:12px; padding:16px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span style="font-size:18px; font-weight:900; color:#212529;">5,000원 할인</span>
-                        <span style="background:#fff3bf; color:#f08c00; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px;">사용 가능</span>
-                    </div>
-                    <div style="font-size:14px; font-weight:800; color:#212529;">[S-M-L 스페셜] 펀딩+ & 프리오더 응원 쿠폰</div>
-                    <div style="font-size:12px; color:#868e96; margin-top:4px;">30,000원 이상 펀딩 시 사용 가능 · 유효기간: 2026.12.31까지</div>
-                </div>
-            </div>
-
         </div>
     </div>
 
@@ -365,27 +350,55 @@
                 <a href="Maker.wa" style="color:#00c4c4; font-weight:800;">메이커 스튜디오 바로가기 →</a>
             </div>
         <% } else { 
-            for (ProductDTO mp : myProjects) { %>
+            for (ProductDTO mp : myProjects) { 
+                boolean isExpired = mp.getRemainingDay() <= 0;
+                String st = mp.getStatus();
+                String stLabel = "APPROVED".equalsIgnoreCase(st) ? "✅ 승인완료"
+                               : ("REJECTED".equalsIgnoreCase(st) ? "❌ 심사반려"
+                               : ("CANCEL_REQ".equalsIgnoreCase(st) ? "🚫 취소신청됨"
+                               : ("EDIT_REQ".equalsIgnoreCase(st) ? "✏️ 수정신청됨" : "⏳ 심사대기")));
+                String safeTitle = mp.getTitle() != null ? mp.getTitle().replace("'", "\\'").replace("\"", "&quot;") : "";
+                String safeCore = mp.getCoreMessage() != null ? mp.getCoreMessage().replace("'", "\\'").replace("\"", "&quot;").replace("\n", " ") : "";
+        %>
             <div class="order-card">
                 <a href="Detail.wa?id=<%= mp.getId() %>">
                     <img src="<%= mp.getThumbnailUrl() %>" alt="썸네일" onerror="this.src='https://placehold.co/200x150/f1f3f5/adb5bd?text=S-M-L';">
                 </a>
                 <div style="flex:1;">
                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                        <span class="status-badge <%= mp.getStatus() %>"><%= mp.getStatus() %></span>
-                        <span style="font-size:12px; color:#868e96;">프로젝트 #<%= mp.getId() %> · <%= mp.getCategory() %> · <%= "PREORDER".equals(mp.getProductType()) ? "프리오더" : "펀딩+" %></span>
+                        <span class="status-badge <%= st %>"><%= stLabel %></span>
+                        <span style="font-size:12px; color:#868e96;">
+                            프로젝트 #<%= mp.getId() %> · <%= mp.getCategory() %> · 
+                            <%= isExpired ? "<strong style='color:#e03131;'>기간 만료</strong>" : "남은 기간 " + mp.getRemainingDay() + "일" %>
+                        </span>
                     </div>
                     <h4 style="font-size:16px; margin:4px 0;">
                         <a href="Detail.wa?id=<%= mp.getId() %>"><%= mp.getTitle() %></a>
                     </h4>
                     <div style="font-size:13px; color:#868e96;">
-                        목표 금액: <%= nf.format(mp.getTargetAmount()) %>원 · 남은 기간: <%= mp.getRemainingDay() %>일
+                        목표 금액: <%= nf.format(mp.getTargetAmount()) %>원
                     </div>
                 </div>
-                <div style="text-align:right;">
-                    <div style="font-size:18px; font-weight:900; color:#00c4c4;"><%= nf.format(mp.getTotalAmount()) %>원</div>
-                    <div style="font-size:13px; font-weight:800; color:#495057; margin-top:2px;">
-                        달성률 <%= nf.format(mp.getAchievementRate()) %>% (서포터 <%= mp.getSupporters() %>명)
+                <div style="text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+                    <div>
+                        <div style="font-size:18px; font-weight:900; color:#00c4c4;"><%= nf.format(mp.getTotalAmount()) %>원</div>
+                        <div style="font-size:12.5px; font-weight:800; color:#495057;">
+                            달성률 <%= nf.format(mp.getAchievementRate()) %>% (서포터 <%= mp.getSupporters() %>명)
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <% if (isExpired) { %>
+                            <button type="button" disabled style="padding:7px 11px; border:1px solid #dee2e6; border-radius:6px; font-size:12px; font-weight:700; color:#adb5bd; background:#f1f3f5; cursor:not-allowed;">수정신청 (마감됨)</button>
+                            <button type="button" disabled style="padding:7px 11px; border:1px solid #dee2e6; border-radius:6px; font-size:12px; font-weight:700; color:#adb5bd; background:#f1f3f5; cursor:not-allowed;">취소신청 (마감됨)</button>
+                        <% } else { %>
+                            <button type="button" onclick="openEditProjectModal(<%= mp.getId() %>, '<%= safeTitle %>', '<%= safeCore %>')"
+                                    style="padding:7px 11px; border:1px solid #00c4c4; border-radius:6px; font-size:12px; font-weight:700; color:#00c4c4; background:#fff; cursor:pointer;">✏️ 프로젝트 수정신청</button>
+                            <form action="MyPage.wa" method="post" style="display:inline;" onsubmit="return confirm('정말 이 프로젝트의 취소를 신청하시겠습니까?');">
+                                <input type="hidden" name="mode" value="cancelProject">
+                                <input type="hidden" name="product_id" value="<%= mp.getId() %>">
+                                <button type="submit" style="padding:7px 11px; border:1px solid #ffc9c9; border-radius:6px; font-size:12px; font-weight:700; color:#e03131; background:#fff5f5; cursor:pointer;">🚫 프로젝트 취소신청</button>
+                            </form>
+                        <% } %>
                     </div>
                 </div>
             </div>
@@ -473,6 +486,21 @@
                 </form>
             </div>
         <% } %>
+    </div>
+</div>
+<div id="editProjectModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:460px;">
+        <button type="button" class="modal-close" onclick="closeEditProjectModal()">&times;</button>
+        <h3 style="font-size:18px; font-weight:900; margin-bottom:12px;">✏️ 프로젝트 수정 신청</h3>
+        <form action="MyPage.wa" method="post">
+            <input type="hidden" name="mode" value="editProject">
+            <input type="hidden" name="product_id" id="edit_proj_id">
+            <label class="input-label">프로젝트 제목 *</label>
+            <input type="text" name="edit_title" id="edit_proj_title" class="input-field" required style="margin-bottom:12px;">
+            <label class="input-label">핵심 스토리 요약 *</label>
+            <textarea name="edit_core_message" id="edit_proj_core" class="input-field" rows="4" required style="margin-bottom:14px;"></textarea>
+            <button type="submit" class="btn-pay" style="margin-top:0;">수정 신청 제출하기</button>
+        </form>
     </div>
 </div>
 
@@ -605,6 +633,16 @@ function validateProfileForm() {
     };
     localStorage.setItem('sml_default_shipping_addr', JSON.stringify(addrObj));
     return true;
+}
+
+function openEditProjectModal(id, title, coreMsg) {
+    document.getElementById('edit_proj_id').value = id;
+    document.getElementById('edit_proj_title').value = title;
+    document.getElementById('edit_proj_core').value = coreMsg;
+    document.getElementById('editProjectModal').classList.add('active');
+}
+function closeEditProjectModal() {
+    document.getElementById('editProjectModal').classList.remove('active');
 }
 </script>
 <%@ include file="wadiz_footer.jsp" %>
