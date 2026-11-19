@@ -50,9 +50,8 @@ public class DBManager {
         }
     }
 
-    public static void ensureAdminLogColumns(Connection conn) {
+    public static synchronized void ensureAdminLogColumns(Connection conn) {
         if (adminLogTableChecked) return;
-        adminLogTableChecked = true;
         try (Statement stmt = conn.createStatement()) {
             stmt.executeUpdate("ALTER TABLE wadiz_project_meta ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP");
         } catch (Exception ignored) {}
@@ -66,6 +65,7 @@ public class DBManager {
                 "product_id INT, " +
                 "viewed_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
             );
+            adminLogTableChecked = true;
         } catch (Exception ignored) {}
     }
 

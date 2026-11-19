@@ -1,5 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.product.dao.ProductDAO" %>
+<%@ page import="java.net.URLEncoder, java.nio.charset.StandardCharsets" %>
 <%
     request.setCharacterEncoding("UTF-8");
 
@@ -15,9 +16,12 @@
     String keyword = (String) request.getAttribute("keyword");
     String sort = (String) request.getAttribute("sort");
     String typeFilter = (String) request.getAttribute("typeFilter");
+    String projectFilterQuery = "&amp;category=" + URLEncoder.encode(category, StandardCharsets.UTF_8)
+        + "&amp;keyword=" + URLEncoder.encode(keyword, StandardCharsets.UTF_8)
+        + "&amp;sort=" + URLEncoder.encode(sort, StandardCharsets.UTF_8);
 
     List<String> categoryList = (List<String>) request.getAttribute("categoryList");
-    List<ProductDTO> topRankList = (List<ProductDTO>) request.getAttribute("topRankList");
+    String rankingTime = (String) request.getAttribute("rankingTime");
     NumberFormat nf = NumberFormat.getInstance();
 
     // 세션 로그인 정보 및 관리자 여부 판별
@@ -36,9 +40,6 @@
                    || "ADMIN".equalsIgnoreCase(sessionUserRole) 
                    || "관리자".equals(sessionUserName);
     
-    Set<Integer> wishedIds = (Set<Integer>) request.getAttribute("wishedIds");
-    if (wishedIds == null) wishedIds = new HashSet<Integer>();
-
     // 오픈예정(PENDING) 프로젝트 목록 조회 (히어로 슬라이더에 통합)
     ProductDAO comingDao = new ProductDAO();
     List<ProductDTO> dbComingList = comingDao.getComingSoonProjects();
@@ -119,6 +120,102 @@
             border-color: #00c4c4;
             color: #fff;
         }
+        .ranking-card .ranking-header {
+            margin-bottom: 10px;
+        }
+        .ranking-time,
+        .ranking-empty,
+        .ranking-status {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+        .ranking-filters {
+            display: inline-flex;
+            gap: 2px;
+            padding: 2px;
+            margin-bottom: 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-body);
+        }
+        .ranking-filters button {
+            padding: 3px 9px;
+            min-height: 26px;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-sub);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .ranking-filters button:hover {
+            background: var(--bg-card);
+        }
+        .ranking-filters button[aria-pressed="true"] {
+            border-color: #96f2d7;
+            background: #e6fcf5;
+            color: #006b63;
+        }
+        .ranking-filters button:focus-visible {
+            outline: 2px solid #006b63;
+            outline-offset: 1px;
+        }
+        .ranking-list {
+            min-height: 270px;
+        }
+        .ranking-list .rank-item {
+            min-height: 53px;
+            padding: 6px 0;
+        }
+        .ranking-empty {
+            padding: 22px 0;
+            text-align: center;
+        }
+        .project-list-header,
+        .project-list-header .section-title {
+            flex-wrap: wrap;
+        }
+        .project-list-header {
+            gap: 12px;
+        }
+        .project-type-nav {
+            display: inline-flex;
+            gap: 3px;
+            margin-inline-start: 6px;
+            padding: 3px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-card);
+        }
+        .project-type-nav a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 74px;
+            min-height: 34px;
+            padding: 0 12px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            color: var(--text-sub);
+            font-size: 14px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .project-type-nav a:hover {
+            background: var(--bg-body);
+            color: var(--text-main);
+        }
+        .project-type-nav a.active {
+            border-color: #96f2d7;
+            background: #e6fcf5;
+            color: #006b63;
+            font-weight: 800;
+        }
+        .project-type-nav a:focus-visible {
+            outline: 2px solid #006b63;
+            outline-offset: 1px;
+        }
     </style>
 </head>
 <body>
@@ -128,10 +225,6 @@
     <div class="gnb-top">
         <div class="gnb-left">
             <a href="Main.wa" class="logo">S-M-L</a>
-            <nav class="gnb-nav">
-                <a href="Main.wa?type=ALL" class="<%= "ALL".equals(typeFilter) ? "active" : "" %>">펀딩+</a>
-                <a href="Main.wa?type=PREORDER" class="<%= "PREORDER".equals(typeFilter) ? "active" : "" %>">프리오더</a>
-            </nav>
         </div>
 
         <!-- 스마트 검색창 -->
@@ -347,28 +440,18 @@
     </div>
 
     <!-- 우측 실시간 랭킹 카드 -->
-    <div class="ranking-card">
+    <div id="projectRanking" class="ranking-card" data-refresh-seconds="<%= request.getAttribute("rankingRefreshSeconds") %>">
         <div class="ranking-header">
             <h3>실시간 랭킹 <span class="live-badge">LIVE</span></h3>
-            <span style="font-size: 11px; color: var(--text-muted);"><%= new java.text.SimpleDateFormat("HH:mm 기준").format(new java.util.Date()) %></span>
+            <span class="ranking-time"><%= rankingTime.isEmpty() ? "" : rankingTime + " 기준" %></span>
         </div>
-        <div>
-            <% 
-            if (topRankList != null) {
-                for (int i = 0; i < Math.min(5, topRankList.size()); i++) { 
-                    ProductDTO rp = topRankList.get(i);
-            %>
-                <a href="Detail.wa?id=<%= rp.getId() %>" class="rank-item">
-                    <span class="rank-num"><%= i + 1 %></span>
-                    <div class="rank-info">
-                        <div class="rank-title"><%= rp.getTitle() %></div>
-                        <div class="rank-meta"><%= nf.format(rp.getAchievementRate()) %>% 달성</div>
-                    </div>
-                </a>
-            <%  
-                }
-            } 
-            %>
+        <div class="ranking-filters" role="group" aria-label="랭킹 기준">
+            <button type="button" data-metric="views" aria-controls="rankingList" aria-pressed="true">조회수</button>
+            <button type="button" data-metric="rate" aria-controls="rankingList" aria-pressed="false">달성률</button>
+        </div>
+        <p class="ranking-status" role="status" hidden></p>
+        <div id="rankingList" class="ranking-list">
+            <jsp:include page="/wadiz_ranking_list.jsp" />
         </div>
     </div>
 </div>
@@ -401,65 +484,32 @@
      4. 프로젝트 리스트 그리드 & 하단 배너 컨테이너
      ======================================================================= -->
 <div class="container">
-    <div class="section-header">
+    <div class="section-header project-list-header">
         <div class="section-title">
             <span>프로젝트 둘러보기</span>
-            <span class="section-count"><%= productList.size() %></span>
+            <span id="projectCount" class="section-count" aria-live="polite"><%= productList.size() %></span>
+            <nav id="projectTypeNav" class="project-type-nav" aria-label="프로젝트 유형">
+                <a href="Main.wa?type=REWARD<%= projectFilterQuery %>" class="<%= "REWARD".equals(typeFilter) ? "active" : "" %>" aria-current="<%= "REWARD".equals(typeFilter) %>">펀딩+</a>
+                <a href="Main.wa?type=PREORDER<%= projectFilterQuery %>" class="<%= "PREORDER".equals(typeFilter) ? "active" : "" %>" aria-current="<%= "PREORDER".equals(typeFilter) %>">프리오더</a>
+            </nav>
         </div>
         
         <form id="sortForm" action="Main.wa" method="get">
             <input type="hidden" name="category" value="<%= category %>">
             <input type="hidden" name="type" value="<%= typeFilter %>">
             <input type="hidden" name="keyword" value="<%= keyword %>">
-            <select name="sort" class="sort-select" onchange="document.getElementById('sortForm').submit();">
+            <select name="sort" class="sort-select" aria-label="프로젝트 정렬">
                 <option value="amount" <%= "amount".equals(sort) ? "selected" : "" %>>추천순 / 펀딩액순</option>
                 <option value="rate" <%= "rate".equals(sort) ? "selected" : "" %>>달성률 높은순</option>
                 <option value="closing" <%= "closing".equals(sort) ? "selected" : "" %>>마감 임박순</option>
                 <option value="supporters" <%= "supporters".equals(sort) ? "selected" : "" %>>서포터 많은순</option>
             </select>
+            <noscript><button type="submit">정렬 적용</button></noscript>
         </form>
     </div>
 
-    <div class="grid">
-        <% for (ProductDTO p : productList) { 
-            int barWidth = (int) Math.min(p.getAchievementRate(), 100);
-            boolean isWished = wishedIds.contains(p.getId());
-        %>
-            <div class="card">
-                <div class="thumb-box">
-                    <span class="badge-type"><%= "PREORDER".equals(p.getProductType()) ? "프리오더" : "펀딩+" %></span>
-                    <button type="button" class="btn-wish <%= isWished ? "active" : "" %>" onclick="toggleWish(event, this, <%= p.getId() %>)">
-                        <i class="<%= isWished ? "fa-solid" : "fa-regular" %> fa-heart"></i>
-                    </button>
-                    <a href="Detail.wa?id=<%= p.getId() %>">
-                        <img src="<%= p.getThumbnailUrl() %>" 
-                             alt="<%= p.getTitle() %>" 
-                             loading="lazy" 
-                             decoding="async"
-                             onerror="this.src='https://placehold.co/400x300/f1f3f5/adb5bd?text=No+Image';">
-                    </a>
-                </div>
-
-                <a href="Detail.wa?id=<%= p.getId() %>" class="card-body" style="text-decoration: none;">
-                    <div class="maker-name"><%= p.getMaker() %> · <%= p.getCategory() %></div>
-                    <div class="card-title"><%= p.getTitle() %></div>
-
-                    <div class="card-stats">
-                        <div class="progress-bar">
-                            <div class="progress-fill" style="width: <%= barWidth %>%;"></div>
-                        </div>
-                        <div class="stat-details">
-                            <div>
-                                <span class="rate"><%= nf.format(p.getAchievementRate()) %>%</span>
-                                <span class="amount"><%= nf.format(p.getTotalAmount()) %>원</span>
-                            </div>
-                            <span class="d-day"><%= p.getRemainingDay() %>일 남음</span>
-                        </div>
-                    </div>
-                </a>
-            </div>
-        <% } %>
-    </div>
+    <p id="projectListError" role="status" hidden>프로젝트 목록을 불러오지 못했습니다. 다시 시도해 주세요.</p>
+    <jsp:include page="/wadiz_project_grid.jsp" />
 
     <!-- 메인 하단 메이커 도전 CTA 배너 -->
     <div class="bottom-banner-wrap">
@@ -520,6 +570,104 @@
 <script>
 const RECENT_KW_KEY = 'sml_recent_keywords';
 const ALARM_STORAGE_KEY = 'sml_coming_soon_alarms';
+
+const projectTypeNav = document.getElementById('projectTypeNav');
+const projectSortForm = document.getElementById('sortForm');
+const projectSort = projectSortForm.elements.namedItem('sort');
+const projectSortType = projectSortForm.elements.namedItem('type');
+const projectListError = document.getElementById('projectListError');
+let appliedProjectSort = projectSort.value;
+let pendingProjectRequest;
+
+projectTypeNav.addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+        return;
+    }
+
+    event.preventDefault();
+    const pageUrl = new URL(link.href);
+    pageUrl.searchParams.set('sort', projectSort.value);
+    updateProjectList(pageUrl);
+});
+
+projectSort.addEventListener('change', () => projectSortForm.requestSubmit());
+projectSortForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const pageUrl = new URL(projectSortForm.action);
+    const filters = new URLSearchParams(new FormData(projectSortForm));
+    if (pendingProjectRequest) {
+        filters.set('type', pendingProjectRequest.type);
+    }
+    pageUrl.search = filters.toString();
+    updateProjectList(pageUrl);
+});
+
+async function updateProjectList(pageUrl) {
+    const type = pageUrl.searchParams.get('type');
+    const sort = pageUrl.searchParams.get('sort');
+    pendingProjectRequest?.controller.abort();
+    pendingProjectRequest = undefined;
+    projectListError.hidden = true;
+    if (type === projectSortType.value && sort === appliedProjectSort) {
+        return;
+    }
+
+    const controller = new AbortController();
+    pendingProjectRequest = { controller, type };
+    const listUrl = new URL(pageUrl);
+    listUrl.searchParams.set('partial', 'projects');
+
+    try {
+        const response = await fetch(listUrl, { signal: controller.signal });
+        if (!response.ok) {
+            throw new Error('Project list request failed');
+        }
+
+        const template = document.createElement('template');
+        template.innerHTML = await response.text();
+        if (controller.signal.aborted) {
+            return;
+        }
+
+        const grid = template.content.firstElementChild;
+        if (!grid?.matches('#projectGrid[data-count]')) {
+            throw new Error('Project list response is missing the grid');
+        }
+
+        document.getElementById('projectGrid').replaceWith(grid);
+        document.getElementById('projectCount').textContent = grid.dataset.count;
+        projectTypeNav.querySelectorAll('a').forEach((tab) => {
+            const tabUrl = new URL(tab.href);
+            const isActive = tabUrl.searchParams.get('type') === type;
+            tab.classList.toggle('active', isActive);
+            tab.setAttribute('aria-current', isActive);
+            tabUrl.searchParams.set('sort', sort);
+            tab.href = tabUrl.href;
+        });
+
+        document.querySelector('#mainSearchForm input[name="type"]').value = type;
+        document.querySelector('#mainSearchForm input[name="sort"]').value = sort;
+        projectSortType.value = type;
+        appliedProjectSort = sort;
+        document.querySelectorAll('.quick-category a.qc-item').forEach((item) => {
+            const categoryUrl = new URL(item.href);
+            categoryUrl.searchParams.set('type', type);
+            categoryUrl.searchParams.set('sort', sort);
+            item.href = categoryUrl.href;
+        });
+        history.replaceState(history.state, '', pageUrl);
+    } catch (error) {
+        if (!controller.signal.aborted) {
+            projectSort.value = appliedProjectSort;
+            projectListError.hidden = false;
+        }
+    } finally {
+        if (pendingProjectRequest?.controller === controller) {
+            pendingProjectRequest = undefined;
+        }
+    }
+}
 
 window.addEventListener('DOMContentLoaded', () => {
     const currentKw = "<%= keyword != null ? keyword.replace("\"", "\\\"").trim() : "" %>";
@@ -741,6 +889,7 @@ function resetHeroAutoplay() {
     startHeroAutoplay();
 }
 </script>
+<script src="wadiz_ranking.js?v=3" defer></script>
 
 </body>
 </html>
