@@ -55,6 +55,28 @@ public class WadizMyPageAction implements Action {
             cancelForward.setPath("MyPage.wa?tab=orders&canceled=" + (canceled ? "1" : "0"));
             return cancelForward;
         }
+        
+        if ("cancelProject".equals(mode)) {
+            int productId = Integer.parseInt(request.getParameter("product_id"));
+            boolean ok = makerDao.requestCancelProject(productId, userId);
+
+            ActionForward pf = new ActionForward();
+            pf.setRedirect(true);
+            pf.setPath("MyPage.wa?tab=projects&projMsg=" + (ok ? "cancel" : "expired"));
+            return pf;
+        }
+
+        if ("editProject".equals(mode)) {
+            int productId = Integer.parseInt(request.getParameter("product_id"));
+            String newTitle = request.getParameter("edit_title");
+            String newCore = request.getParameter("edit_core_message");
+            boolean ok = makerDao.requestEditProject(productId, userId, newTitle, newCore);
+
+            ActionForward pf = new ActionForward();
+            pf.setRedirect(true);
+            pf.setPath("MyPage.wa?tab=projects&projMsg=" + (ok ? "edit" : "expired"));
+            return pf;
+        }
 
         if ("verifyPassword".equals(mode)) {
             String checkPw = request.getParameter("check_password");
