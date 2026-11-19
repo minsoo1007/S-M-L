@@ -15,6 +15,7 @@ public class DBManager {
     private static boolean ratingColumnChecked = false;
     private static boolean adminLogTableChecked = false;
     private static boolean qnaTableChecked = false;
+    private static boolean adminEnterpriseChecked = false;
 
     public static Connection getConnection() throws Exception {
         Class.forName("com.mysql.cj.jdbc.Driver");
@@ -96,6 +97,113 @@ public class DBManager {
                     );
                 }
             }
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * [관리자 8대 분류 · 32개 기능용 스키마 자동 보정]
+     * 기존 테이블에 필요한 컬럼을 개별 try-catch로 안전하게 추가하고,
+     * 감사 로그 / 히어로 배너 / 공지·FAQ / 알림 발송 테이블을 자동 생성합니다.
+     */
+    public static void ensureAdminEnterpriseSchema(Connection conn) {
+        if (adminEnterpriseChecked) return;
+        adminEnterpriseChecked = true;
+
+        ensureRatingColumn(conn);
+        ensureAdminLogColumns(conn);
+        ensureQnaTable(conn);
+
+        // 1. wadiz_project_meta 확장 컬럼 (반려사유, 제작공정 STEP1~STEP4, 정산상태, 정산일시)
+        String[] alterSqls = {
+            "ALTER TABLE wadiz_project_meta ADD COLUMN reject_reason VARCHAR(500) DEFAULT ''",
+            "ALTER TABLE wadiz_project_meta ADD COLUMN prod_step VARCHAR(20) DEFAULT 'STEP1'",
+            "ALTER TABLE wadiz_project_meta ADD COLUMN settle_status VARCHAR(20) DEFAULT 'READY'",
+            "ALTER TABLE wadiz_project_meta ADD COLUMN settled_at DATETIME NULL",
+            // 2. wadiz_user CRM 확장 컬럼 (계정상태, 포인트, 쿠폰, 권한, 가입일)
+            "ALTER TABLE wadiz_user ADD COLUMN user_status VARCHAR(20) DEFAULT 'ACTIVE'",
+            "ALTER TABLE wadiz_user ADD COLUMN point INT DEFAULT 0",
+            "ALTER TABLE wadiz_user ADD COLUMN coupon_count INT DEFAULT 0",
+            "ALTER TABLE wadiz_user ADD COLUMN role VARCHAR(20) DEFAULT 'USER'",
+            "ALTER TABLE wadiz_user ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP"
+        };
+
+        for (String sql : alterSqls) {
+            try (Statement stmt = conn.createStatement()) {
+                stmt.executeUpdate(sql);
+            } catch (Exception ignored) {}
+        }
+
+        // 3. 작업 감사 로그 테이블 (8-3 작업 감사 로그)
+        try (Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS wadiz_admin_audit_log (" +
+                "audit_id INT AUTO_INCREMENT PRIMARY KEY, " +
+                "admin_id VARCHAR(50) DEFAULT 'admin', " +
+                "action_type VARCHAR(40), " +
+                "target_type VARCHAR(30), " +
+                "target_id VARCHAR(50), " +
+                "detail VARCHAR(500), " +
+                "created_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+            );
+        } catch (Exception ignored) {}
+
+        // 4. 스토어 히어로 배너 테이블 (7-1 히어로 배너)
+        try (Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS wadiz_banner (" +
+                "banner_id INT AUTO_INCREMENT PRIMARY KEY, " +
+                "title VARCHAR(150), " +
+                "subtitle VARCHAR(255), " +
+                "image_url VARCHAR(500), " +
+                "link_url VARCHAR(255), " +
+                "display_order INT DEFAULT 1, " +
+                "is_active INT DEFAULT 1, " +
+                "created_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+            );
+            try (ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM wadiz_banner")) {
+                if (rs.next() && rs.getInt(1) == 0) {
+                    stmt.executeUpdate(
+                        "INSERT INTO wadiz_banner (title, subtitle, image_url, link_url, display_order, is_active) VALUES " +
+                        "('가을 얼리버드 테크 기획전', '최대 40% 슈퍼 얼리버드 리워드 단독 오픈', 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1200', './Main.wa?category=테크·가전', 1, 1), " +
+                        "('오늘의 베스트 펀딩 TOP 10', '서포터들이 지금 가장 주목하는 프로젝트', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1200', './Main.wa', 2, 1)"
+                    );
+                }
+            }
+        } catch (Exception ignored) {}
+
+        // 5. 공지사항 / FAQ 테이블 (6-3 공지/FAQ 관리)
+        try (Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS wadiz_notice (" +
+                "notice_id INT AUTO_INCREMENT PRIMARY KEY, " +
+                "notice_type VARCHAR(20) DEFAULT 'NOTICE', " +
+                "title VARCHAR(200), " +
+                "content TEXT, " +
+                "is_pinned INT DEFAULT 0, " +
+                "created_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+            );
+            try (ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM wadiz_notice")) {
+                if (rs.next() && rs.getInt(1) == 0) {
+                    stmt.executeUpdate(
+                        "INSERT INTO wadiz_notice (notice_type, title, content, is_pinned) VALUES " +
+                        "('NOTICE', '[안내] 메이커 정산 수수료(20%) 및 정산 일정 안내', '펀딩 종료 후 결제 확정 금액 기준 플랫폼 수수료 20%를 제외한 80%가 메이커 정산 계좌로 지급됩니다.', 1), " +
+                        "('FAQ', '[FAQ] 목표 금액 미달성 시 자동 환불 처리 기준', '마감 시점 목표 달성률 100% 미만 프로젝트는 관리자 일괄 환불 승인을 통해 전액 취소 처리됩니다.', 0)"
+                    );
+                }
+            }
+        } catch (Exception ignored) {}
+
+        // 6. 관리자 알림(푸시) 발송 이력 테이블 (7-4 알림 발송)
+        try (Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS wadiz_admin_push (" +
+                "push_id INT AUTO_INCREMENT PRIMARY KEY, " +
+                "target_group VARCHAR(40) DEFAULT 'ALL', " +
+                "title VARCHAR(150), " +
+                "message TEXT, " +
+                "sent_by VARCHAR(50) DEFAULT 'admin', " +
+                "sent_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+            );
         } catch (Exception ignored) {}
     }
 }
