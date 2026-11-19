@@ -1,12 +1,17 @@
 package wadiz.admin.action;
 
-import java.util.List;
-import java.util.Map;
+import java.io.PrintWriter;
+import java.net.URLEncoder;
+import java.util.*;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+import com.google.gson.Gson;
+import wadiz.admin.dao.AdminAutoPilotDAO;
+import wadiz.admin.dao.AdminDAO;
+import wadiz.admin.dto.AdminStatDTO;
 import wadiz.common.Action;
 import wadiz.common.ActionForward;
-import wadiz.admin.dao.AdminDAO;
 import wadiz.product.dao.CommentDAO;
 import wadiz.product.dto.ProductDTO;
 
@@ -14,41 +19,228 @@ public class WadizAdminAction implements Action {
     @Override
     public ActionForward execute(HttpServletRequest request, HttpServletResponse response) throws Exception {
         request.setCharacterEncoding("UTF-8");
+
         AdminDAO adminDao = new AdminDAO();
+        AdminAutoPilotDAO autoDao = new AdminAutoPilotDAO();
         CommentDAO commentDao = new CommentDAO();
+        Gson gson = new Gson();
 
         String mode = request.getParameter("mode");
-        if ("deleteComment".equals(mode)) {
-            int commentId = Integer.parseInt(request.getParameter("comment_id"));
-            commentDao.deleteReview(commentId, "admin", true);
 
+        // [기존 호환] 댓글 삭제 모드 유지
+        if ("deleteComment".equals(mode)) {
+            int commentId = parseIntSafe(request.getParameter("comment_id"), 0);
+            if (commentId > 0) {
+                commentDao.deleteReview(commentId, "admin", true);
+                adminDao.recordAuditLog(resolveAdminId(request), "COMMENT_DELETE", "CS", String.valueOf(commentId), "리뷰 삭제");
+            }
             ActionForward delForward = new ActionForward();
             delForward.setRedirect(true);
-            delForward.setPath("Admin.wa?tab=inquiries");
+            delForward.setPath("Admin.wa?tab=cs");
             return delForward;
         }
 
-        String filter = request.getParameter("filter");
-        if (filter == null || filter.isEmpty()) {
-            filter = "ALL";
+        // [AJAX 1] 비개발자용 AI 자연어 비서 질문 응답 (JSON)
+        if ("aiAsk".equals(mode)) {
+            String question = request.getParameter("q");
+            Map<String, Object> answerMap = autoDao.askAiAssistant(question);
+            writeJson(response, gson.toJson(answerMap));
+            return null;
         }
 
-        List<ProductDTO> adminList = adminDao.getAdminProjects(filter);
-        Map<Integer, String> createdDates = adminDao.getProjectCreatedDates();
-        List<String[]> orderLogs = adminDao.getAllOrderLogs();
-        List<String[]> viewLogs = adminDao.getAllViewLogs();
-        List<String[]> commentLogs = adminDao.getAllCommentLogs();
+        // [AJAX 2] 1:1 문의 AI 답변 초안 즉시 생성 (JSON)
+        if ("aiCsDraft".equals(mode)) {
+            String category = request.getParameter("category");
+            String title = request.getParameter("title");
+            String content = request.getParameter("content");
+            String draft = autoDao.generateCsAnswerDraft(category, title, content);
 
+            Map<String, String> map = new HashMap<String, String>();
+            map.put("draft", draft);
+            writeJson(response, gson.toJson(map));
+            return null;
+        }
+
+        // [다운로드] 8-2 데이터 센터: 원클릭 엑셀(CSV) 내보내기 (한글 깨짐 방지 UTF-8 BOM 포함)
+        if ("exportCsv".equals(mode)) {
+            String target = request.getParameter("target");
+            exportCsv(response, adminDao, target != null ? target : "orders");
+            return null;
+        }
+
+        // === [관리자 대시보드 8대 분류 · 32개 기능 + AI 자동화 데이터 통합 로드] ===
+        String filter = request.getParameter("filter");
+        if (filter == null || filter.isEmpty()) filter = "ALL";
+
+        String activeTab = request.getParameter("tab");
+        if (activeTab == null || activeTab.isEmpty()) activeTab = "dashboard";
+
+        String activeSub = request.getParameter("sub");
+        if (activeSub == null) activeSub = "";
+
+        // 1. 대시보드 & 통계
+        AdminStatDTO stat = adminDao.getAdminStatSummary();
+        Map<String, Integer> lifecycleStats = adminDao.getLifecycleStats();
+        List<String[]> dailyTrend = adminDao.getDailyOrderTrend();
+        List<String[]> categoryStats = adminDao.getCategoryStats();
+        List<String[]> payMethodStats = adminDao.getPaymentMethodStats();
+        List<String[]> conversionReport = adminDao.getConversionReport();
+
+        // 2. 프로젝트 심사 + AI 적합도 자동 채점
+        List<ProductDTO> adminList = adminDao.getAdminProjects(filter);
+        List<ProductDTO> allProjects = "ALL".equals(filter) ? adminList : adminDao.getAdminProjects("ALL");
+        Map<Integer, String> createdDates = adminDao.getProjectCreatedDates();
+        Map<Integer, String[]> projectMetaMap = adminDao.getProjectMetaMap();
+        Map<Integer, String[]> aiProjectScores = autoDao.evaluateAllProjects(allProjects);
+
+        // 3. 정산 관리
+        List<String[]> settlementList = adminDao.getSettlementProjects();
+
+        // 4. 주문 및 결제 관제
+        List<String[]> orderLogs = adminDao.getAllOrderLogs();
+        List<String[]> anomalyOrders = adminDao.getAnomalyOrders();
+
+        // 5. 회원 및 메이커 CRM
+        List<String[]> memberList = adminDao.getAllMembers();
+        List<String[]> makerList = adminDao.getMakerSummaryList();
+
+        // 6. CS 커뮤니티
+        List<String[]> qnaLogs = adminDao.getAllQnaLogs();
+        List<String[]> commentLogs = adminDao.getAllCommentLogs();
+        List<String[]> noticeList = adminDao.getAllNotices();
+        List<String[]> disputeList = adminDao.getDisputeCases();
+
+        // 7. 스토어 전시
+        List<String[]> bannerList = adminDao.getAllBanners();
+        List<ProductDTO> topRankingList = adminDao.getTopRankingProjects();
+        List<String[]> pushHistory = adminDao.getPushHistory();
+
+        // 8. 시스템 로그
+        List<String[]> viewLogs = adminDao.getAllViewLogs();
+        Map<String, Integer> tableRowCounts = adminDao.getTableRowCounts();
+        List<String[]> auditLogs = adminDao.getAuditLogs();
+        Map<String, String> serverDiag = adminDao.getServerDiagnostics();
+
+        // [AI · 오토파일럿] 자동화 스위치 상태 & 일일 자연어 브리핑
+        Map<String, String[]> autoConfigs = autoDao.getAutoConfigs();
+        List<String> aiBriefing = autoDao.buildDailyBriefing(stat, allProjects, aiProjectScores, settlementList, anomalyOrders);
+
+        // 세션 알림(토스트 메시지) 꺼내고 비우기
+        HttpSession session = request.getSession(false);
+        if (session != null && session.getAttribute("adminToast") != null) {
+            request.setAttribute("adminToast", session.getAttribute("adminToast"));
+            session.removeAttribute("adminToast");
+        }
+
+        // 기존 속성명 100% 유지
         request.setAttribute("adminList", adminList);
+        request.setAttribute("allProjects", allProjects);
         request.setAttribute("createdDates", createdDates);
         request.setAttribute("orderLogs", orderLogs);
         request.setAttribute("viewLogs", viewLogs);
         request.setAttribute("commentLogs", commentLogs);
         request.setAttribute("filter", filter);
 
+        // 8대 분류 확장 속성
+        request.setAttribute("activeTab", activeTab);
+        request.setAttribute("activeSub", activeSub);
+        request.setAttribute("stat", stat);
+        request.setAttribute("lifecycleStats", lifecycleStats);
+        request.setAttribute("dailyTrend", dailyTrend);
+        request.setAttribute("categoryStats", categoryStats);
+        request.setAttribute("payMethodStats", payMethodStats);
+        request.setAttribute("conversionReport", conversionReport);
+        request.setAttribute("projectMetaMap", projectMetaMap);
+        request.setAttribute("aiProjectScores", aiProjectScores);
+        request.setAttribute("settlementList", settlementList);
+        request.setAttribute("anomalyOrders", anomalyOrders);
+        request.setAttribute("memberList", memberList);
+        request.setAttribute("makerList", makerList);
+        request.setAttribute("qnaLogs", qnaLogs);
+        request.setAttribute("noticeList", noticeList);
+        request.setAttribute("disputeList", disputeList);
+        request.setAttribute("bannerList", bannerList);
+        request.setAttribute("topRankingList", topRankingList);
+        request.setAttribute("pushHistory", pushHistory);
+        request.setAttribute("tableRowCounts", tableRowCounts);
+        request.setAttribute("auditLogs", auditLogs);
+        request.setAttribute("serverDiag", serverDiag);
+
+        // AI · 자동화 속성
+        request.setAttribute("autoConfigs", autoConfigs);
+        request.setAttribute("aiBriefing", aiBriefing);
+
+        // Chart.js 렌더링용 JSON 문자열
+        request.setAttribute("lifecycleJson", gson.toJson(lifecycleStats));
+        request.setAttribute("dailyTrendJson", gson.toJson(dailyTrend));
+        request.setAttribute("categoryStatsJson", gson.toJson(categoryStats));
+        request.setAttribute("payMethodJson", gson.toJson(payMethodStats));
+
         ActionForward forward = new ActionForward();
         forward.setRedirect(false);
         forward.setPath("./wadiz_admin.jsp");
         return forward;
+    }
+
+    private void writeJson(HttpServletResponse response, String json) throws Exception {
+        response.setContentType("application/json; charset=UTF-8");
+        PrintWriter out = response.getWriter();
+        out.print(json);
+        out.flush();
+    }
+
+    private void exportCsv(HttpServletResponse response, AdminDAO adminDao, String target) throws Exception {
+        String fileName = "wadiz_" + target + "_export.csv";
+        response.setContentType("text/csv; charset=UTF-8");
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + URLEncoder.encode(fileName, "UTF-8") + "\"");
+
+        PrintWriter out = response.getWriter();
+        out.write('\uFEFF'); // 엑셀 한글 깨짐 방지 BOM
+
+        if ("settlement".equals(target)) {
+            out.println("프로젝트ID,프로젝트명,메이커,목표금액,펀딩액,달성률(%),수수료(20%),메이커정산액(80%),공정단계,정산상태,정산일시");
+            for (String[] r : adminDao.getSettlementProjects()) {
+                out.println(csvJoin(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[9], r[10], r[11]));
+            }
+        } else if ("members".equals(target)) {
+            out.println("회원ID,이름,권한,계정상태,포인트,쿠폰수,주문건수,누적결제액,가입일");
+            for (String[] r : adminDao.getAllMembers()) {
+                out.println(csvJoin(r));
+            }
+        } else if ("audit".equals(target)) {
+            out.println("로그ID,관리자,작업유형,대상유형,대상ID,상세내용,처리일시");
+            for (String[] r : adminDao.getAuditLogs()) {
+                out.println(csvJoin(r));
+            }
+        } else {
+            out.println("주문번호,회원ID,서포터명,프로젝트ID,프로젝트명,리워드명,수량,결제금액,결제수단,결제상태,결제일시,배송지");
+            for (String[] r : adminDao.getAllOrderLogs()) {
+                out.println(csvJoin(r));
+            }
+        }
+        out.flush();
+    }
+
+    private String csvJoin(String... cols) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < cols.length; i++) {
+            if (i > 0) sb.append(",");
+            String val = cols[i] != null ? cols[i].replace("\"", "\"\"").replace("\r", " ").replace("\n", " ") : "";
+            sb.append("\"").append(val).append("\"");
+        }
+        return sb.toString();
+    }
+
+    private String resolveAdminId(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            Object uid = session.getAttribute("userId");
+            if (uid != null && !uid.toString().isEmpty()) return uid.toString();
+        }
+        return "admin";
+    }
+
+    private int parseIntSafe(String s, int def) {
+        try { return Integer.parseInt(s); } catch (Exception e) { return def; }
     }
 }
