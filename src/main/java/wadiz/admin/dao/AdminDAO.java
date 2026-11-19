@@ -13,21 +13,25 @@ public class AdminDAO {
     // =========================================================================
 
     // 1. 관리자 프로젝트 심사 목록 조회
-    public List<ProductDTO> getAdminProjects(String statusFilter) {
+	public List<ProductDTO> getAdminProjects(String statusFilter) {
         List<ProductDTO> list = new ArrayList<ProductDTO>();
         StringBuilder sql = new StringBuilder(
             "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
           + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id WHERE 1=1 "
         );
-        if (statusFilter != null && !"ALL".equals(statusFilter)) {
+        boolean bindParam = false;
+        if ("CHANGE_REQ".equals(statusFilter)) {
+            sql.append(" AND COALESCE(m.status, 'APPROVED') IN ('EDIT_REQ', 'CANCEL_REQ') ");
+        } else if (statusFilter != null && !"ALL".equals(statusFilter)) {
             sql.append(" AND COALESCE(m.status, 'APPROVED') = ? ");
+            bindParam = true;
         }
-        sql.append(" ORDER BY FIELD(COALESCE(m.status, 'APPROVED'), 'PENDING', 'REJECTED', 'APPROVED'), p.id DESC LIMIT 200");
+        sql.append(" ORDER BY FIELD(COALESCE(m.status, 'APPROVED'), 'CANCEL_REQ', 'EDIT_REQ', 'EDIT_ALLOWED', 'PENDING', 'REJECTED', 'APPROVED', 'CANCELED'), p.id DESC LIMIT 200");
 
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);
             try (PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
-                if (statusFilter != null && !"ALL".equals(statusFilter)) {
+                if (bindParam) {
                     pstmt.setString(1, statusFilter);
                 }
                 try (ResultSet rs = pstmt.executeQuery()) {
@@ -198,11 +202,13 @@ public class AdminDAO {
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);
 
-            // 프로젝트 상태별 집계
+         // 프로젝트 상태별 집계 (수정신청 · 취소신청 포함)
             String pSql = "SELECT COUNT(*) AS total, "
                         + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'PENDING' THEN 1 ELSE 0 END) AS pending_cnt, "
                         + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'APPROVED' THEN 1 ELSE 0 END) AS approved_cnt, "
                         + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'REJECTED' THEN 1 ELSE 0 END) AS rejected_cnt, "
+                        + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'EDIT_REQ' THEN 1 ELSE 0 END) AS edit_req_cnt, "
+                        + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'CANCEL_REQ' THEN 1 ELSE 0 END) AS cancel_req_cnt, "
                         + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'APPROVED' AND p.remaining_day <= 0 THEN 1 ELSE 0 END) AS closed_cnt "
                         + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id";
             try (PreparedStatement ps = conn.prepareStatement(pSql); ResultSet rs = ps.executeQuery()) {
@@ -211,6 +217,8 @@ public class AdminDAO {
                     dto.setPendingProjects(rs.getInt("pending_cnt"));
                     dto.setApprovedProjects(rs.getInt("approved_cnt"));
                     dto.setRejectedProjects(rs.getInt("rejected_cnt"));
+                    dto.setEditReqProjects(rs.getInt("edit_req_cnt"));
+                    dto.setCancelReqProjects(rs.getInt("cancel_req_cnt"));
                     dto.setClosedProjects(rs.getInt("closed_cnt"));
                 }
             }
@@ -493,6 +501,74 @@ public class AdminDAO {
         }
     }
 
+ // 2-5A. 판매자 수정 신청 승인 -> 수정 권한 부여(EDIT_ALLOWED) + DB 이력 기록
+    public void approveEditRequest(int productId, String adminId) {
+        String sql = "UPDATE wadiz_project_meta SET status = 'EDIT_ALLOWED', reject_reason = '', updated_at = NOW() WHERE product_id = ?";
+        try (Connection conn = DBManager.getConnection()) {
+            DBManager.ensureAdminEnterpriseSchema(conn);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, productId);
+                ps.executeUpdate();
+            }
+            recordProjectHistory(conn, productId, "EDIT_ALLOWED", adminId, "관리자 수정 권한 승인 완료 (판매자 마이페이지에서 수정 가능)");
+            writeAuditLog(conn, adminId, "EDIT_ALLOWED", "PROJECT", String.valueOf(productId), "판매자 프로젝트 수정 권한 승인");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+ // 2-5B. 판매자 취소 신청 승인 -> 소프트 삭제(CANCELED, 행·기록 영구 보존) + 기존 결제 자동 환불
+    public int approveCancelRequest(int productId, String adminId) {
+        int refundedOrders = 0;
+        try (Connection conn = DBManager.getConnection()) {
+            DBManager.ensureAdminEnterpriseSchema(conn);
+
+            // 1. 기존 정상 결제 서포터 자동 환불
+            try (PreparedStatement ps0 = conn.prepareStatement(
+                    "UPDATE wadiz_orders SET payment_status = 'REFUNDED' WHERE product_id = ? AND COALESCE(payment_status, 'SUCCESS') = 'SUCCESS'")) {
+                ps0.setInt(1, productId);
+                refundedOrders = ps0.executeUpdate();
+            } catch (Exception ignored) {}
+
+            // 2. DB 삭제 대신 소프트 삭제(remaining_day=0, status='CANCELED')로 기록 보존
+            try (PreparedStatement p1 = conn.prepareStatement("UPDATE wadiz_product SET remaining_day = 0 WHERE id = ?")) {
+                p1.setInt(1, productId);
+                p1.executeUpdate();
+            }
+            try (PreparedStatement p2 = conn.prepareStatement(
+                    "INSERT INTO wadiz_project_meta (product_id, maker_id, status, reject_reason, updated_at) "
+                  + "VALUES (?, 'admin', 'CANCELED', '판매자 취소 신청 관리자 승인', NOW()) "
+                  + "ON DUPLICATE KEY UPDATE status = 'CANCELED', reject_reason = '판매자 취소 신청 관리자 승인', updated_at = NOW()")) {
+                p2.setInt(1, productId);
+                p2.executeUpdate();
+            }
+
+            String note = "관리자 취소 승인 (소프트 삭제 · 기록 보존, 서포터 자동 환불 " + refundedOrders + "건)";
+            recordProjectHistory(conn, productId, "CANCEL_APPROVED", adminId, note);
+            writeAuditLog(conn, adminId, "CANCEL_APPROVE", "PROJECT", String.valueOf(productId), note);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return refundedOrders;
+    }
+
+ // 2-5C. 판매자 취소 신청 거절 (기존 승인 상태 유지 + 이력 기록)
+    public void rejectCancelRequest(int productId, String reason, String adminId) {
+        String msg = (reason != null && !reason.trim().isEmpty()) ? reason.trim() : "관리자 검토 결과 취소 신청이 거절되어 기존 펀딩이 유지됩니다.";
+        String sql = "UPDATE wadiz_project_meta SET status = 'APPROVED', reject_reason = ?, updated_at = NOW() WHERE product_id = ?";
+        try (Connection conn = DBManager.getConnection()) {
+            DBManager.ensureAdminEnterpriseSchema(conn);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, msg);
+                ps.setInt(2, productId);
+                ps.executeUpdate();
+            }
+            recordProjectHistory(conn, productId, "CANCEL_REJECTED", adminId, "취소 신청 거절: " + msg);
+            writeAuditLog(conn, adminId, "CANCEL_REJECT", "PROJECT", String.valueOf(productId), "판매자 취소 신청 거절 (사유: " + msg + ")");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 
     // =========================================================================
     // [3. 정산 관리] (3-1 수수료 20% 장부 / 3-2 정산 승인 80% / 3-3 명세서 / 3-4 미달성 일괄 환불)
@@ -1088,6 +1164,50 @@ public class AdminDAO {
         }
         return list;
     }
+    
+ // 2-5D. DB에 보존된 프로젝트 수정 · 취소 전체 변경 이력 조회 (최근 100건)
+    // 인덱스: [0]historyId, [1]productId, [2]actionType, [3]actorId, [4]prevTitle, [5]newTitle,
+    //        [6]prevTarget, [7]newTarget, [8]prevTotal, [9]newTotal, [10]prevRemDay, [11]newRemDay,
+    //        [12]prevEndDate, [13]newEndDate, [14]note, [15]createdAt
+    public List<String[]> getProjectChangeHistories() {
+        List<String[]> list = new ArrayList<String[]>();
+        String sql = "SELECT history_id, product_id, action_type, COALESCE(actor_id, '-') AS actor_id, "
+                   + "COALESCE(prev_title, '') AS pt, COALESCE(new_title, '') AS nt, "
+                   + "COALESCE(prev_target_amount, 0) AS pta, COALESCE(new_target_amount, 0) AS nta, "
+                   + "COALESCE(prev_total_amount, 0) AS ptot, COALESCE(new_total_amount, 0) AS ntot, "
+                   + "COALESCE(prev_remaining_day, 0) AS prd, COALESCE(new_remaining_day, 0) AS nrd, "
+                   + "COALESCE(prev_end_date, '-') AS ped, COALESCE(new_end_date, '-') AS ned, "
+                   + "COALESCE(note, '') AS note, DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') AS c_dt "
+                   + "FROM wadiz_project_history ORDER BY history_id DESC LIMIT 100";
+        try (Connection conn = DBManager.getConnection()) {
+            DBManager.ensureAdminEnterpriseSchema(conn);
+            try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new String[] {
+                        String.valueOf(rs.getInt("history_id")),
+                        String.valueOf(rs.getInt("product_id")),
+                        rs.getString("action_type"),
+                        rs.getString("actor_id"),
+                        rs.getString("pt"),
+                        rs.getString("nt"),
+                        String.valueOf(rs.getLong("pta")),
+                        String.valueOf(rs.getLong("nta")),
+                        String.valueOf(rs.getLong("ptot")),
+                        String.valueOf(rs.getLong("ntot")),
+                        String.valueOf(rs.getInt("prd")),
+                        String.valueOf(rs.getInt("nrd")),
+                        rs.getString("ped"),
+                        rs.getString("ned"),
+                        rs.getString("note"),
+                        rs.getString("c_dt")
+                    });
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
 
 
     // =========================================================================
@@ -1203,5 +1323,42 @@ public class AdminDAO {
             if (rs.next()) return rs.getInt(1);
         } catch (Exception ignored) {}
         return 0;
+    }
+    
+    private void recordProjectHistory(Connection conn, int productId, String actionType, String actorId, String note) {
+        String sel = "SELECT p.title, p.total_amount, p.remaining_day, COALESCE(m.target_amount, 1000000) AS target_amt, "
+                   + "COALESCE(DATE_FORMAT(m.end_date, '%Y-%m-%d'), DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL GREATEST(p.remaining_day, 0) DAY), '%Y-%m-%d')) AS end_dt "
+                   + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id WHERE p.id = ?";
+        String ins = "INSERT INTO wadiz_project_history "
+                   + "(product_id, action_type, actor_id, prev_title, new_title, "
+                   + "prev_target_amount, new_target_amount, prev_total_amount, new_total_amount, "
+                   + "prev_remaining_day, new_remaining_day, prev_end_date, new_end_date, note) "
+                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sel)) {
+            ps.setInt(1, productId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    try (PreparedStatement pi = conn.prepareStatement(ins)) {
+                        pi.setInt(1, productId);
+                        pi.setString(2, actionType);
+                        pi.setString(3, (actorId != null && !actorId.isEmpty()) ? actorId : "admin");
+                        pi.setString(4, rs.getString("title"));
+                        pi.setString(5, rs.getString("title"));
+                        pi.setLong(6, rs.getLong("target_amt"));
+                        pi.setLong(7, rs.getLong("target_amt"));
+                        pi.setLong(8, rs.getLong("total_amount"));
+                        pi.setLong(9, rs.getLong("total_amount"));
+                        pi.setInt(10, rs.getInt("remaining_day"));
+                        pi.setInt(11, rs.getInt("remaining_day"));
+                        pi.setString(12, rs.getString("end_dt"));
+                        pi.setString(13, rs.getString("end_dt"));
+                        pi.setString(14, note);
+                        pi.executeUpdate();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }

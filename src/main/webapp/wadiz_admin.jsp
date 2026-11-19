@@ -23,6 +23,10 @@
     }
     private String statusKo(String st) {
         if ("PENDING".equalsIgnoreCase(st)) return "심사 대기";
+        if ("EDIT_REQ".equalsIgnoreCase(st)) return "✏️ 수정 신청";
+        if ("EDIT_ALLOWED".equalsIgnoreCase(st)) return "🔓 수정 권한 부여됨";
+        if ("CANCEL_REQ".equalsIgnoreCase(st)) return "🚫 취소 신청";
+        if ("CANCELED".equalsIgnoreCase(st)) return "🚫 취소 완료";
         if ("REJECTED".equalsIgnoreCase(st)) return "보완 반려";
         return "승인 완료";
     }
@@ -108,6 +112,9 @@
 
     List<String[]> auditLogs = (List<String[]>) request.getAttribute("auditLogs");
     if (auditLogs == null) auditLogs = new ArrayList<String[]>();
+    
+    List<String[]> projectHistories = (List<String[]>) request.getAttribute("projectHistories");
+    if (projectHistories == null) projectHistories = new ArrayList<String[]>();
 
     Map<String, String> serverDiag = (Map<String, String>) request.getAttribute("serverDiag");
     if (serverDiag == null) serverDiag = new LinkedHashMap<String, String>();
@@ -147,6 +154,8 @@
         }
     }
 
+    int totalReviewTodo = stat.getPendingProjects() + stat.getChangeReqProjects();
+
     // Gemini API 키 연결 여부
     String savedApiKey = autoConfigs.containsKey("GEMINI_API_KEY") ? autoConfigs.get("GEMINI_API_KEY")[0] : "";
     boolean hasGeminiKey = savedApiKey != null && !savedApiKey.trim().isEmpty();
@@ -161,7 +170,7 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="wadiz_style.css?v=12">
-    <link rel="stylesheet" href="css/admin_autopilot.css?v=1">
+    <link rel="stylesheet" href="css/admin_autopilot.css?v=2">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="adm-body">
@@ -192,9 +201,9 @@
             <span class="adm-nav-badge">4</span>
         </button>
 
-        <button type="button" class="adm-nav-btn" id="nav-projects" onclick="switchTab('projects', 'proj-1')">
+        <button type="button" class="adm-nav-btn" id="nav-projects" onclick="switchTab('projects', '<%= (stat.getChangeReqProjects() > 0 && stat.getPendingProjects() == 0) ? "proj-5" : "proj-1" %>')">
             <span class="adm-nav-left"><i class="fa-solid fa-clipboard-check"></i>2. 프로젝트 심사</span>
-            <span class="adm-nav-badge <%= stat.getPendingProjects() > 0 ? "warn" : "" %>"><%= stat.getPendingProjects() %></span>
+            <span class="adm-nav-badge <%= totalReviewTodo > 0 ? "warn" : "" %>"><%= totalReviewTodo %></span>
         </button>
 
         <button type="button" class="adm-nav-btn" id="nav-settlement" onclick="switchTab('settlement', 'settle-1')">
@@ -230,7 +239,7 @@
         <!-- 사이드바 하단: 원클릭 오토파일럿 박스 -->
         <div class="adm-side-autopilot">
             <h4><i class="fa-solid fa-wand-magic-sparkles" style="color:#00c4c4;"></i> 원클릭 AI 오토파일럿</h4>
-            <p>켜져 있는 자동화 규칙(안전 승인·마감 정산·미달성 환불·VIP 보상)을 버튼 한 번으로 일괄 실행합니다.</p>
+            <p>켜져 있는 자동화 규칙(안전 승인·수정 승인·마감 정산·미달성 환불·VIP 보상)을 버튼 한 번으로 일괄 실행합니다.</p>
             <form action="AdminStatusAction.wa" method="post" onsubmit="return confirm('켜져 있는 AI 자동화 규칙을 지금 한 번에 실행할까요?');">
                 <input type="hidden" name="cmd" value="RUN_AUTOPILOT_ALL">
                 <input type="hidden" name="tab" value="dashboard">
@@ -279,7 +288,7 @@
                     <i class="fa-solid fa-microphone"></i> <span id="aiMicLabel">음성 명령</span>
                 </button>
                 <input type="text" id="aiQuestionInput" class="adm-ai-input"
-                       placeholder="예: 심사 대기 중인 안전한 프로젝트 승인해줘 / 미답변 문의 다 답장해줘 / 오늘 매출 얼마야?"
+                       placeholder="예: 심사 대기 상품 승인해줘 / 수정 신청 승인해줘 / 미답변 문의 답장해줘 / 오늘 매출 얼마야?"
                        onkeydown="if(event.key==='Enter') askAiAssistant()">
                 <button type="button" class="adm-btn adm-btn-blue" onclick="askAiAssistant()">
                     <i class="fa-solid fa-paper-plane"></i> 지시 / 질문
@@ -291,7 +300,7 @@
                     <input type="checkbox" id="ttsEnabledChk" checked>
                     <span>🔊 AI 답변 목소리로 듣기</span>
                 </label>
-                <label class="adm-voice-toggle" title="켜두면 승인·답변·정산·VIP 지급 같은 명령을 말하자마자 즉시 실행합니다(환불 제외)">
+                <label class="adm-voice-toggle" title="켜두면 승인·답변·정산·VIP 지급 같은 명령을 말하자마자 즉시 실행합니다(환불·취소 삭제 제외)">
                     <input type="checkbox" id="autoExecChk">
                     <span>⚡ 말로 바로 실행 (안전 작업 자동 처리)</span>
                 </label>
@@ -301,6 +310,7 @@
 
             <div class="adm-ai-chips">
                 <button type="button" class="adm-ai-chip" onclick="quickAsk('심사 대기 중인 안전한 프로젝트 전부 승인해줘')">✅ 안전 프로젝트 일괄 승인</button>
+                <button type="button" class="adm-ai-chip" onclick="quickAsk('판매자 수정 신청 안전 건 전부 승인해줘')">✏️ 수정 신청 일괄 승인</button>
                 <button type="button" class="adm-ai-chip" onclick="quickAsk('미답변 고객 문의 AI가 다 답장해줘')">💬 미답변 문의 일괄 답변</button>
                 <button type="button" class="adm-ai-chip" onclick="quickAsk('마감된 프로젝트 정산 승인 돌려줘')">💰 마감 프로젝트 일괄 정산</button>
                 <button type="button" class="adm-ai-chip" onclick="quickAsk('결제 내역 엑셀로 다운로드해줘')">📥 매출 엑셀 다운로드</button>
@@ -341,10 +351,10 @@
                         <div class="adm-kpi-val" style="color:#3182f6;"><%= nf.format(stat.getPlatformFee()) %>원</div>
                         <div class="adm-kpi-sub">메이커 정산(80%): <%= nf.format(stat.getMakerSettlement()) %>원</div>
                     </div>
-                    <div class="adm-kpi" onclick="switchTab('projects','proj-1')">
-                        <div class="adm-kpi-label">심사 대기 프로젝트</div>
-                        <div class="adm-kpi-val" style="color:#f08c00;"><%= stat.getPendingProjects() %>건</div>
-                        <div class="adm-kpi-sub">AI 즉시 승인 가능 <%= aiSafePendingCount %>건</div>
+                    <div class="adm-kpi" onclick="switchTab('projects','<%= stat.getChangeReqProjects() > 0 ? "proj-5" : "proj-1" %>')">
+                        <div class="adm-kpi-label">심사 대기 / 수정·취소 신청</div>
+                        <div class="adm-kpi-val" style="color:#f08c00;"><%= totalReviewTodo %>건</div>
+                        <div class="adm-kpi-sub">신규 <%= stat.getPendingProjects() %>건 · 수정 <%= stat.getEditReqProjects() %> · 취소 <%= stat.getCancelReqProjects() %></div>
                     </div>
                     <div class="adm-kpi" onclick="switchTab('cs','cs-1')">
                         <div class="adm-kpi-label">미답변 고객 문의</div>
@@ -496,7 +506,7 @@
 
 
         <!-- =================================================================
-             [2. 프로젝트 심사] (4개 세부 기능)
+             [2. 프로젝트 심사] (신규 심사 · 진행 중 · 공정 · 반려 · 수정/취소 신청)
              ================================================================= -->
         <section class="adm-section" id="sec-projects">
             <div class="adm-sec-header">
@@ -515,6 +525,12 @@
                 <button type="button" class="adm-sub-btn" id="subbtn-proj-2" onclick="switchSub('projects','proj-2')">2-2. 진행 중 모니터링</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-proj-3" onclick="switchSub('projects','proj-3')">2-3. 마감 · 제작 공정</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-proj-4" onclick="switchSub('projects','proj-4')">2-4. 반려 이력 관리</button>
+                <button type="button" class="adm-sub-btn" id="subbtn-proj-5" onclick="switchSub('projects','proj-5')">
+                    2-5. 수정 · 취소 신청 승인
+                    <% if (stat.getChangeReqProjects() > 0) { %>
+                        <span class="adm-pill pill-bad" style="margin-left:4px;"><%= stat.getChangeReqProjects() %></span>
+                    <% } %>
+                </button>
             </div>
 
             <!-- 2-1. 신규 개설 심사 -->
@@ -523,7 +539,9 @@
                     <div class="adm-toolbar">
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
                             <a href="Admin.wa?tab=projects&sub=proj-1&filter=ALL" class="adm-btn adm-btn-sm <%= "ALL".equals(filter) ? "adm-btn-dark" : "adm-btn-outline" %>">전체</a>
-                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=PENDING" class="adm-btn adm-btn-sm <%= "PENDING".equals(filter) ? "adm-btn-amber" : "adm-btn-outline" %>">심사 대기</a>
+                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=PENDING" class="adm-btn adm-btn-sm <%= "PENDING".equals(filter) ? "adm-btn-amber" : "adm-btn-outline" %>">심사 대기 (<%= stat.getPendingProjects() %>)</a>
+                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=EDIT_REQ" class="adm-btn adm-btn-sm <%= "EDIT_REQ".equals(filter) ? "adm-btn-purple" : "adm-btn-outline" %>">✏️ 수정신청 (<%= stat.getEditReqProjects() %>)</a>
+                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=CANCEL_REQ" class="adm-btn adm-btn-sm <%= "CANCEL_REQ".equals(filter) ? "adm-btn-red" : "adm-btn-outline" %>">🚫 취소신청 (<%= stat.getCancelReqProjects() %>)</a>
                             <a href="Admin.wa?tab=projects&sub=proj-1&filter=APPROVED" class="adm-btn adm-btn-sm <%= "APPROVED".equals(filter) ? "adm-btn-green" : "adm-btn-outline" %>">승인 완료</a>
                             <a href="Admin.wa?tab=projects&sub=proj-1&filter=REJECTED" class="adm-btn adm-btn-sm <%= "REJECTED".equals(filter) ? "adm-btn-red" : "adm-btn-outline" %>">반려됨</a>
                         </div>
@@ -546,7 +564,9 @@
                                     String regDate = createdDates.get(p.getId());
                                     if (regDate == null) regDate = "-";
                                     String scorePill = score >= 85 ? "pill-ok" : (score >= 65 ? "pill-warn" : "pill-bad");
-                                    String stPill = "APPROVED".equalsIgnoreCase(p.getStatus()) ? "pill-ok" : ("PENDING".equalsIgnoreCase(p.getStatus()) ? "pill-warn" : "pill-bad");
+                                    String stPill = "APPROVED".equalsIgnoreCase(p.getStatus()) ? "pill-ok"
+                                                  : ("PENDING".equalsIgnoreCase(p.getStatus()) ? "pill-warn"
+                                                  : ("EDIT_REQ".equalsIgnoreCase(p.getStatus()) ? "pill-purple" : "pill-bad"));
                                 %>
                                     <tr>
                                         <td>#<%= p.getId() %></td>
@@ -559,19 +579,24 @@
                                         <td><%= esc(p.getMaker()) %></td>
                                         <td style="font-size:12px; color:#6b7684; white-space:nowrap;"><%= esc(regDate) %></td>
                                         <td style="white-space:nowrap;">
-                                            <form action="AdminStatusAction.wa" method="post" style="display:inline;">
-                                                <input type="hidden" name="cmd" value="PROJECT_STATUS">
-                                                <input type="hidden" name="tab" value="projects">
-                                                <input type="hidden" name="sub" value="proj-1">
-                                                <input type="hidden" name="filter" value="<%= esc(filter) %>">
-                                                <input type="hidden" name="productId" value="<%= p.getId() %>">
-                                                <button type="submit" name="action" value="APPROVED" class="adm-btn adm-btn-sm adm-btn-green">승인</button>
-                                            </form>
-                                            <button type="button" class="adm-btn adm-btn-sm adm-btn-amber"
-                                                    data-pid="<%= p.getId() %>"
-                                                    data-title="<%= esc(p.getTitle()) %>"
-                                                    data-draft="<%= esc(rejectDraft) %>"
-                                                    onclick="openRejectModal(this)">반려</button>
+                                            <% if ("CANCEL_REQ".equalsIgnoreCase(p.getStatus()) || "EDIT_REQ".equalsIgnoreCase(p.getStatus())) { %>
+                                                <button type="button" class="adm-btn adm-btn-sm adm-btn-purple" onclick="switchSub('projects','proj-5')">신청 처리 →</button>
+                                            <% } else { %>
+                                                <form action="AdminStatusAction.wa" method="post" style="display:inline;">
+                                                    <input type="hidden" name="cmd" value="PROJECT_STATUS">
+                                                    <input type="hidden" name="tab" value="projects">
+                                                    <input type="hidden" name="sub" value="proj-1">
+                                                    <input type="hidden" name="filter" value="<%= esc(filter) %>">
+                                                    <input type="hidden" name="productId" value="<%= p.getId() %>">
+                                                    <button type="submit" name="action" value="APPROVED" class="adm-btn adm-btn-sm adm-btn-green">승인</button>
+                                                </form>
+                                                <button type="button" class="adm-btn adm-btn-sm adm-btn-amber"
+                                                        data-pid="<%= p.getId() %>"
+                                                        data-title="<%= esc(p.getTitle()) %>"
+                                                        data-draft="<%= esc(rejectDraft) %>"
+                                                        data-sub="proj-1"
+                                                        onclick="openRejectModal(this)">반려</button>
+                                            <% } %>
                                             <form action="AdminStatusAction.wa" method="post" style="display:inline;" onsubmit="return confirm('영구 삭제하시겠습니까?');">
                                                 <input type="hidden" name="cmd" value="PROJECT_DELETE">
                                                 <input type="hidden" name="tab" value="projects">
@@ -701,6 +726,172 @@
                                    if (rejCnt == 0) { %>
                                     <tr><td colspan="5" style="text-align:center; padding:28px; color:#868e96;">현재 반려된 프로젝트가 없습니다.</td></tr>
                                 <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2-5. 판매자 프로젝트 수정 · 취소(삭제) 신청 승인 + DB 변경 기록 -->
+            <div class="adm-sub-panel" id="sub-proj-5">
+                <!-- [기존 카드 유지] 수정 · 취소 신청 심사 -->
+                <div class="adm-card">
+                    <div class="adm-card-head">
+                        <h3 class="adm-card-title">🛠️ 판매자 프로젝트 수정 · 취소 신청 심사</h3>
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                            <span class="adm-pill pill-purple">수정 신청 <%= stat.getEditReqProjects() %>건</span>
+                            <span class="adm-pill pill-bad">취소 신청 <%= stat.getCancelReqProjects() %>건</span>
+                            <form action="AdminStatusAction.wa" method="post" onsubmit="return confirm('AI 점수 85점 이상인 안전한 수정 신청 건의 수정 권한을 일괄 승인할까요?');">
+                                <input type="hidden" name="cmd" value="AUTO_APPROVE_EDIT">
+                                <input type="hidden" name="tab" value="projects">
+                                <input type="hidden" name="sub" value="proj-5">
+                                <button type="submit" class="adm-btn adm-btn-sm adm-btn-mint">
+                                    <i class="fa-solid fa-robot"></i> AI 안전 수정신청 일괄 승인
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="adm-table-wrap">
+                        <table class="adm-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>신청 유형</th>
+                                    <th>AI 검토 점수</th>
+                                    <th>프로젝트 제목 · 핵심 스토리</th>
+                                    <th>메이커</th>
+                                    <th>모금 · 서포터 현황</th>
+                                    <th style="text-align:center;">관리자 승인 처리</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% int chgCnt = 0;
+                                   for (ProductDTO p : allProjects) {
+                                       boolean isEditReq = "EDIT_REQ".equalsIgnoreCase(p.getStatus());
+                                       boolean isCancelReq = "CANCEL_REQ".equalsIgnoreCase(p.getStatus());
+                                       if (!isEditReq && !isCancelReq) continue;
+                                       chgCnt++;
+                                       String[] ai = aiProjectScores.get(p.getId());
+                                       int score = ai != null ? parseIntSafe(ai[0]) : 85;
+                                       String grade = ai != null ? ai[1] : "안전";
+                                       String rejectDraft = ai != null ? ai[3] : "";
+                                       String scorePill = score >= 85 ? "pill-ok" : (score >= 65 ? "pill-warn" : "pill-bad");
+                                %>
+                                    <tr>
+                                        <td>#<%= p.getId() %></td>
+                                        <td>
+                                            <% if (isEditReq) { %>
+                                                <span class="adm-pill pill-purple">✏️ 수정 권한 신청</span>
+                                            <% } else { %>
+                                                <span class="adm-pill pill-bad">🚫 취소 신청</span>
+                                            <% } %>
+                                        </td>
+                                        <td><span class="adm-pill <%= scorePill %>"><%= score %>점 (<%= grade %>)</span></td>
+                                        <td>
+                                            <a href="Detail.wa?id=<%= p.getId() %>" style="font-weight:800; color:#191f28; text-decoration:none;"><%= esc(p.getTitle()) %></a>
+                                            <div style="font-size:12px; color:#495057; margin-top:4px; max-width:360px; line-height:1.4;">
+                                                스토리: <%= esc(p.getCoreMessage()) %>
+                                            </div>
+                                        </td>
+                                        <td><%= esc(p.getMaker()) %></td>
+                                        <td style="white-space:nowrap;">
+                                            <strong><%= nf.format(p.getTotalAmount()) %>원</strong>
+                                            <div style="font-size:11.5px; color:#6b7684;">서포터 <%= p.getSupporters() %>명 · D-<%= p.getRemainingDay() %>일</div>
+                                        </td>
+                                        <td style="white-space:nowrap; text-align:center;">
+                                            <% if (isEditReq) { %>
+                                                <form action="AdminStatusAction.wa" method="post" style="display:inline;">
+                                                    <input type="hidden" name="cmd" value="EDIT_APPROVE">
+                                                    <input type="hidden" name="tab" value="projects">
+                                                    <input type="hidden" name="sub" value="proj-5">
+                                                    <input type="hidden" name="productId" value="<%= p.getId() %>">
+                                                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-green">🔓 수정 권한 승인</button>
+                                                </form>
+                                                <button type="button" class="adm-btn adm-btn-sm adm-btn-amber"
+                                                        data-pid="<%= p.getId() %>"
+                                                        data-title="<%= esc(p.getTitle()) %>"
+                                                        data-draft="<%= esc(rejectDraft.isEmpty() ? "수정 요청하신 내용 보완 후 다시 신청해 주세요." : rejectDraft) %>"
+                                                        data-sub="proj-5"
+                                                        onclick="openRejectModal(this)">❌ 수정 반려</button>
+                                            <% } else { %>
+                                                <form action="AdminStatusAction.wa" method="post" style="display:inline;"
+                                                      onsubmit="return confirm('이 프로젝트의 취소 신청을 승인할까요?\n기존 서포터 결제 건이 자동 환불되며, 취소 기록은 DB와 마이페이지에 보존됩니다.');">
+                                                    <input type="hidden" name="cmd" value="CANCEL_APPROVE">
+                                                    <input type="hidden" name="tab" value="projects">
+                                                    <input type="hidden" name="sub" value="proj-5">
+                                                    <input type="hidden" name="productId" value="<%= p.getId() %>">
+                                                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-red">🚫 취소 승인(기록보존)</button>
+                                                </form>
+                                                <form action="AdminStatusAction.wa" method="post" style="display:inline;">
+                                                    <input type="hidden" name="cmd" value="CANCEL_REJECT">
+                                                    <input type="hidden" name="tab" value="projects">
+                                                    <input type="hidden" name="sub" value="proj-5">
+                                                    <input type="hidden" name="productId" value="<%= p.getId() %>">
+                                                    <input type="hidden" name="rejectReason" value="진행 중인 서포터 보호를 위해 취소 신청이 거절되었습니다.">
+                                                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-outline">↩️ 취소 거절(유지)</button>
+                                                </form>
+                                            <% } %>
+                                        </td>
+                                    </tr>
+                                <% }
+                                   if (chgCnt == 0) { %>
+                                    <tr>
+                                        <td colspan="7" style="text-align:center; padding:32px; color:#868e96;">
+                                            현재 접수된 판매자 프로젝트 수정 · 취소 신청이 없습니다.
+                                        </td>
+                                    </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- [신규 카드 추가] DB 영구 보존: 프로젝트 수정 · 취소 전체 기록 -->
+                <div class="adm-card">
+                    <div class="adm-card-head">
+                        <h3 class="adm-card-title">🗂️ 프로젝트 수정 · 취소 DB 변경 기록 (영구 보존)</h3>
+                        <span class="adm-pill pill-info">금액 · 종료일 변경 전/후 자동 기록</span>
+                    </div>
+                    <div class="adm-table-wrap">
+                        <table class="adm-table">
+                            <thead>
+                                <tr>
+                                    <th>기록ID</th>
+                                    <th>프로젝트</th>
+                                    <th>구분</th>
+                                    <th>처리자</th>
+                                    <th>목표액 / 펀딩액 변경</th>
+                                    <th>종료일 / 남은기간 변경</th>
+                                    <th>상세 메모</th>
+                                    <th>일시</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (projectHistories.isEmpty()) { %>
+                                    <tr><td colspan="8" style="text-align:center; padding:24px; color:#868e96;">아직 기록된 수정·취소 이력이 없습니다.</td></tr>
+                                <% } else { for (String[] h : projectHistories) {
+                                    String act = h[2];
+                                    String actPill = "EDIT_APPLIED".equals(act) ? "pill-ok"
+                                                   : ("EDIT_ALLOWED".equals(act) ? "pill-info"
+                                                   : ("CANCEL_APPROVED".equals(act) ? "pill-bad" : "pill-warn"));
+                                %>
+                                    <tr>
+                                        <td>#<%= h[0] %></td>
+                                        <td><strong>#<%= h[1] %></strong> <%= esc(h[5]) %></td>
+                                        <td><span class="adm-pill <%= actPill %>"><%= esc(act) %></span></td>
+                                        <td><%= esc(h[3]) %></td>
+                                        <td style="font-size:12px;">
+                                            목표: <%= nf.format(parseLongSafe(h[6])) %> → <strong><%= nf.format(parseLongSafe(h[7])) %>원</strong><br>
+                                            모금: <%= nf.format(parseLongSafe(h[8])) %> → <strong style="color:#00a2a2;"><%= nf.format(parseLongSafe(h[9])) %>원</strong>
+                                        </td>
+                                        <td style="font-size:12px; white-space:nowrap;">
+                                            <%= esc(h[12]) %>(D-<%= h[10] %>) → <strong><%= esc(h[13]) %>(D-<%= h[11] %>)</strong>
+                                        </td>
+                                        <td style="font-size:12px; color:#495057;"><%= esc(h[14]) %></td>
+                                        <td style="font-size:12px; color:#6b7684; white-space:nowrap;"><%= esc(h[15]) %></td>
+                                    </tr>
+                                <% }} %>
                             </tbody>
                         </table>
                     </div>
@@ -1707,7 +1898,7 @@
             <input type="hidden" name="cmd" value="PROJECT_STATUS">
             <input type="hidden" name="action" value="REJECTED">
             <input type="hidden" name="tab" value="projects">
-            <input type="hidden" name="sub" value="proj-1">
+            <input type="hidden" name="sub" id="rejectModalSub" value="proj-1">
             <input type="hidden" name="filter" value="<%= esc(filter) %>">
             <input type="hidden" name="productId" id="rejectProductId">
             <textarea name="rejectReason" id="rejectReasonInput" class="adm-textarea" placeholder="메이커에게 전달할 보완·반려 사유를 입력하세요." required></textarea>
@@ -1809,7 +2000,15 @@ function filterTable(tableId, keyword) {
     });
 }
 
-// AI 자연어 비서 질문 (AJAX)
+function escapeHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 // =========================================================================
 // [1. 음성 인식(STT) + 음성 브리핑(TTS) + 2. 명령 실행형 AI 에이전트]
 // =========================================================================
@@ -1883,7 +2082,7 @@ function toggleVoiceInput() {
         isListening = true;
         btn.classList.add('listening');
         lbl.textContent = '듣는 중...';
-        statusEl.textContent = '🎙️ 지금 말씀해 주세요 (예: 심사 대기 상품 승인해줘)';
+        statusEl.textContent = '🎙️ 지금 말씀해 주세요 (예: 심사 대기 상품 승인해줘 / 수정 신청 승인해줘)';
     };
 
     speechRecognition.onresult = (event) => {
@@ -1928,7 +2127,20 @@ function askAiAssistant(fromVoice) {
     box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI 에이전트가 데이터를 분석하고 실행 계획을 확인 중입니다...';
 
     fetch('Admin.wa?mode=aiAsk&q=' + encodeURIComponent(q))
-        .then(res => res.json())
+        .then(async res => {
+            const rawText = await res.text();
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status + ' 서버 오류');
+            }
+            if (!rawText || !rawText.trim()) {
+                throw new Error('서버 응답이 비어 있습니다 (Tomcat 재시작 및 Console 확인 필요)');
+            }
+            try {
+                return JSON.parse(rawText);
+            } catch (e) {
+                throw new Error('JSON 응답 형식 오류 (WadizAdminAction의 aiAsk 분기 확인 필요)');
+            }
+        })
         .then(data => {
             const tab = data.suggestedTab || 'dashboard';
             const sub = data.suggestedSub || '';
@@ -1945,7 +2157,6 @@ function askAiAssistant(fromVoice) {
             const actionLabel = data.actionLabel || '';
             const isDanger = !!data.actionDanger;
 
-            // 브리핑 읽기 명령은 즉시 재생
             if (cmd === 'READ_BRIEFING') {
                 readDailyBriefing();
                 return;
@@ -1962,7 +2173,7 @@ function askAiAssistant(fromVoice) {
 
             const moveBtnHtml =
                 '<button type="button" class="adm-btn adm-btn-sm adm-btn-mint" ' +
-                'onclick="switchTab(\'' + tab + '\', \'' + sub + '\')">해당 화면으로 이동 →</button>';
+                'onclick="switchTab(\'' + escapeHtml(tab) + '\', \'' + escapeHtml(sub) + '\')">해당 화면으로 이동 →</button>';
 
             box.innerHTML =
                 '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">' +
@@ -1970,16 +2181,20 @@ function askAiAssistant(fromVoice) {
                 '<div style="display:flex; gap:8px; flex-wrap:wrap;">' + actionBtnHtml + moveBtnHtml + '</div>' +
                 '</div>';
 
-            // "⚡ 말로 바로 실행" 토글이 켜져 있고, 안전한 작업(환불 제외)이라면 자동 즉시 실행
-            const autoExec = document.getElementById('autoExecChk') && document.getElementById('autoExecChk').checked;
-            if (cmd && autoExec && !isDanger) {
-                executeAiCommand(cmd, false, null);
-            } else {
-                speakText(data.answer || '');
+            try {
+                const autoExec = document.getElementById('autoExecChk') && document.getElementById('autoExecChk').checked;
+                if (cmd && autoExec && !isDanger) {
+                    executeAiCommand(cmd, false, null);
+                } else {
+                    speakText(data.answer || '');
+                }
+            } catch (ttsErr) {
+                console.warn('음성 출력 건너뜀:', ttsErr);
             }
         })
-        .catch(() => {
-            box.innerHTML = '응답을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        .catch(err => {
+            console.error('AI 요청 오류:', err);
+            box.textContent = '⚠️ 응답 오류: ' + (err && err.message ? err.message : err);
         });
 }
 
@@ -2013,7 +2228,6 @@ function executeAiCommand(cmd, isDanger, btnEl) {
                 '</div>';
             speakText(msg);
 
-            // 음성이 먼저 들릴 수 있도록 2.5초 후 화면 자동 갱신
             if (res.ok && res.reload) {
                 setTimeout(() => { location.reload(); }, 2600);
             }
@@ -2048,9 +2262,10 @@ function requestAiCsDraft(btn) {
         });
 }
 
-// 반려 모달 (AI 초안 자동 채우기)
+// 반려 모달 (AI 초안 자동 채우기 + 원래 보던 서브탭 유지)
 function openRejectModal(btn) {
     document.getElementById('rejectProductId').value = btn.getAttribute('data-pid');
+    document.getElementById('rejectModalSub').value = btn.getAttribute('data-sub') || 'proj-1';
     document.getElementById('rejectModalTitle').textContent = '대상 프로젝트: ' + btn.getAttribute('data-title');
     const draft = btn.getAttribute('data-draft') || '프로젝트 세부 소개 및 리워드 구성 보완 후 재심사를 요청드립니다.';
     document.getElementById('rejectReasonInput').value = draft;
@@ -2072,13 +2287,8 @@ function closeModal(id) {
     document.getElementById(id).classList.remove('open');
 }
 
-function escapeHtml(str) {
-    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
 // Chart.js 시각화 초기화
 function initDashboardCharts() {
-    // 1. 라이프사이클 3단계
     const c1 = document.getElementById('chartLifecycle');
     if (c1) {
         new Chart(c1, {
@@ -2099,7 +2309,6 @@ function initDashboardCharts() {
         });
     }
 
-    // 2. 일별 매출/수수료 추이
     const c2 = document.getElementById('chartDailyTrend');
     if (c2) {
         const labels = DAILY_TREND_DATA.map(r => r[0]);
@@ -2118,7 +2327,6 @@ function initDashboardCharts() {
         });
     }
 
-    // 3. 플랫폼 20% vs 메이커 80%
     const c3 = document.getElementById('chartRevenueSplit');
     if (c3) {
         new Chart(c3, {
@@ -2134,7 +2342,6 @@ function initDashboardCharts() {
         });
     }
 
-    // 4. 카테고리별 모금액
     const c4 = document.getElementById('chartCategory');
     if (c4) {
         new Chart(c4, {
@@ -2152,7 +2359,6 @@ function initDashboardCharts() {
         });
     }
 
-    // 5. 결제수단별 비중
     const c5 = document.getElementById('chartPayMethod');
     if (c5) {
         new Chart(c5, {

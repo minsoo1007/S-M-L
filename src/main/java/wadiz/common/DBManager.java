@@ -16,6 +16,7 @@ public class DBManager {
     private static boolean adminLogTableChecked = false;
     private static boolean qnaTableChecked = false;
     private static boolean adminEnterpriseChecked = false;
+    private static boolean projectChangeSchemaChecked = false;
 
     public static Connection getConnection() throws Exception {
         Class.forName("com.mysql.cj.jdbc.Driver");
@@ -106,9 +107,11 @@ public class DBManager {
      * 감사 로그 / 히어로 배너 / 공지·FAQ / 알림 발송 테이블을 자동 생성합니다.
      */
     public static void ensureAdminEnterpriseSchema(Connection conn) {
+    	
         if (adminEnterpriseChecked) return;
         adminEnterpriseChecked = true;
-
+        
+        ensureProjectChangeSchema(conn);
         ensureRatingColumn(conn);
         ensureAdminLogColumns(conn);
         ensureQnaTable(conn);
@@ -203,6 +206,49 @@ public class DBManager {
                 "message TEXT, " +
                 "sent_by VARCHAR(50) DEFAULT 'admin', " +
                 "sent_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+            );
+        } catch (Exception ignored) {}
+    }
+    
+    /**
+     * [프로젝트 수정·취소 권한 및 변경 이력 보존용 스키마 자동 보정]
+     * - wadiz_project_meta: 종료일(end_date), 신청사유(change_reason), 수정일시(updated_at) 추가
+     * - wadiz_project_history: 수정/취소 신청·승인·변경 전/후 금액·기간 이력 영구 보존 테이블 생성
+     */
+    public static void ensureProjectChangeSchema(Connection conn) {
+        if (projectChangeSchemaChecked) return;
+        projectChangeSchemaChecked = true;
+
+        String[] alters = {
+            "ALTER TABLE wadiz_project_meta ADD COLUMN end_date DATE NULL",
+            "ALTER TABLE wadiz_project_meta ADD COLUMN change_reason VARCHAR(500) DEFAULT ''",
+            "ALTER TABLE wadiz_project_meta ADD COLUMN updated_at DATETIME NULL"
+        };
+        for (String sql : alters) {
+            try (Statement stmt = conn.createStatement()) {
+                stmt.executeUpdate(sql);
+            } catch (Exception ignored) {}
+        }
+
+        try (Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS wadiz_project_history (" +
+                "history_id INT AUTO_INCREMENT PRIMARY KEY, " +
+                "product_id INT NOT NULL, " +
+                "action_type VARCHAR(30) NOT NULL, " +
+                "actor_id VARCHAR(50), " +
+                "prev_title VARCHAR(255), " +
+                "new_title VARCHAR(255), " +
+                "prev_target_amount BIGINT DEFAULT 0, " +
+                "new_target_amount BIGINT DEFAULT 0, " +
+                "prev_total_amount BIGINT DEFAULT 0, " +
+                "new_total_amount BIGINT DEFAULT 0, " +
+                "prev_remaining_day INT DEFAULT 0, " +
+                "new_remaining_day INT DEFAULT 0, " +
+                "prev_end_date VARCHAR(20), " +
+                "new_end_date VARCHAR(20), " +
+                "note VARCHAR(500), " +
+                "created_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
             );
         } catch (Exception ignored) {}
     }

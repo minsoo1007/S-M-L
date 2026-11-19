@@ -93,6 +93,7 @@ public class WadizAdminAction implements Action {
         List<String[]> categoryStats = adminDao.getCategoryStats();
         List<String[]> payMethodStats = adminDao.getPaymentMethodStats();
         List<String[]> conversionReport = adminDao.getConversionReport();
+        List<String[]> projectHistories = adminDao.getProjectChangeHistories();
 
         // 2. 프로젝트 심사 + AI 적합도 자동 채점
         List<ProductDTO> adminList = adminDao.getAdminProjects(filter);
@@ -183,6 +184,7 @@ public class WadizAdminAction implements Action {
         request.setAttribute("dailyTrendJson", gson.toJson(dailyTrend));
         request.setAttribute("categoryStatsJson", gson.toJson(categoryStats));
         request.setAttribute("payMethodJson", gson.toJson(payMethodStats));
+        request.setAttribute("projectHistories", projectHistories);
 
         ActionForward forward = new ActionForward();
         forward.setRedirect(false);
