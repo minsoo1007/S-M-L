@@ -64,7 +64,6 @@ public class AdminAutoPilotDAO {
         }
     }
 
-    // 전체 자동화 설정 조회 (key -> [val, label, description])
     public Map<String, String[]> getAutoConfigs() {
         Map<String, String[]> map = new LinkedHashMap<String, String[]>();
         try (Connection conn = DBManager.getConnection()) {
@@ -85,7 +84,6 @@ public class AdminAutoPilotDAO {
         return map;
     }
 
-    // 스위치 ON/OFF 또는 API 키 저장
     public void saveAutoConfig(String key, String value, String adminId) {
         String sql = "UPDATE wadiz_admin_auto_config SET config_val = ? WHERE config_key = ?";
         try (Connection conn = DBManager.getConnection()) {
@@ -114,7 +112,6 @@ public class AdminAutoPilotDAO {
 
     // =========================================================================
     // [2. AI 프로젝트 심사 자동 채점 엔진 (0~100점)]
-    // 반환 배열: [0]score, [1]grade(안전/검토필요/위험), [2]summary, [3]suggestedRejectReason
     // =========================================================================
     public Map<Integer, String[]> evaluateAllProjects(List<ProductDTO> projects) {
         Map<Integer, String[]> result = new HashMap<Integer, String[]>();
@@ -191,7 +188,7 @@ public class AdminAutoPilotDAO {
     }
 
     // =========================================================================
-    // [3. 비개발자용 AI 경영 브리핑 & 추천 할 일 자동 생성]
+    // [3. 비개발자용 AI 경영 브리핑 자동 생성]
     // =========================================================================
     public List<String> buildDailyBriefing(
             AdminStatDTO stat,
@@ -206,9 +203,9 @@ public class AdminAutoPilotDAO {
         int riskPending = 0;
         if (allProjects != null) {
             for (ProductDTO p : allProjects) {
-                if ("PENDING".equals(p.getStatus())) {
-                    String[] sc = aiScores.get(p.getId());
-                    int score = (sc != null) ? Integer.parseInt(sc[0]) : 80;
+                if ("PENDING".equalsIgnoreCase(p.getStatus())) {
+                    String[] sc = aiScores != null ? aiScores.get(p.getId()) : null;
+                    int score = (sc != null) ? parseIntSafe(sc[0], 80) : 80;
                     if (score >= 85) safePending++;
                     else riskPending++;
                 }
@@ -246,14 +243,14 @@ public class AdminAutoPilotDAO {
 
         if (readySettle > 0 || readyRefund > 0) {
             lines.add(String.format(
-                "마감된 프로젝트 중 정산 승인 대기 %d건, 목표 미달성 환불 대상 %d건이 대기 중입니다. 상단 [AI 원클릭 자동 처리]로 한 번에 정리할 수 있습니다.",
+                "마감된 프로젝트 중 정산 승인 대기 %d건, 목표 미달성 환불 대상 %d건이 대기 중입니다. 상단 [AI 추천 작업 한 번에 처리]로 정리할 수 있습니다.",
                 readySettle, readyRefund
             ));
         }
 
         if (stat.getWaitingQnaCount() > 0) {
             lines.add(String.format(
-                "답변을 기다리는 고객 1:1 문의가 %d건 있습니다. CS 메뉴에서 AI가 미리 써둔 답변 초안을 확인하고 버튼만 눌러 등록하세요.",
+                "답변을 기다리는 고객 1:1 문의가 %d건 있습니다. CS 메뉴에서 AI 답변 초안을 확인하고 버튼만 눌러 등록하세요.",
                 stat.getWaitingQnaCount()
             ));
         }
@@ -269,7 +266,7 @@ public class AdminAutoPilotDAO {
     }
 
     // =========================================================================
-    // [4. AI 1:1 문의 답변 자동 생성 (자체 엔진 + Gemini API 선택 연동)]
+    // [4. AI 1:1 문의 답변 자동 생성]
     // =========================================================================
     public String generateCsAnswerDraft(String category, String title, String content) {
         String apiKey = getConfigValue("GEMINI_API_KEY");
@@ -283,7 +280,6 @@ public class AdminAutoPilotDAO {
             }
         }
 
-        // API 키 미설정 시 0.1초 즉시 동작하는 규칙 기반 AI 초안 생성기
         String text = ((category != null ? category : "") + " " + (title != null ? title : "") + " " + (content != null ? content : "")).toLowerCase();
 
         if (text.contains("환불") || text.contains("취소") || text.contains("카드") || text.contains("결제")) {
@@ -307,77 +303,282 @@ public class AdminAutoPilotDAO {
     }
 
     // =========================================================================
-    // [5. 비개발자용 AI 자연어 질문 비서 (JSON 응답)]
+    // [5. 비개발자용 AI 음성 · 자연어 질문 + 명령 실행형 에이전트]
     // =========================================================================
- // [5. 비개발자용 AI 자연어 질문 비서] 메서드 교체
     public Map<String, Object> askAiAssistant(String question) {
         Map<String, Object> res = new LinkedHashMap<String, Object>();
         String q = question != null ? question.trim() : "";
 
         AdminStatDTO stat = adminDao.getAdminStatSummary();
         List<ProductDTO> allProjects = adminDao.getAdminProjects("ALL");
+        Map<Integer, String[]> aiScores = evaluateAllProjects(allProjects);
+        List<String[]> settlementList = adminDao.getSettlementProjects();
         List<String[]> anomalyOrders = adminDao.getAnomalyOrders();
 
         int validOrderCnt = Math.max(0, stat.getTotalOrders() - stat.getRefundCount());
         long avgOrderAmt = validOrderCnt > 0 ? (stat.getTotalGmv() / validOrderCnt) : 0L;
 
+        // 1) 실행 명령 감지
+        attachAgentActionPlan(res, q, stat, allProjects, aiScores, settlementList);
+
+        String actionCmd = res.get("actionCmd") != null ? String.valueOf(res.get("actionCmd")) : "";
+        String actionSummary = res.get("actionSummary") != null ? String.valueOf(res.get("actionSummary")) : "";
+
+        // 2) Gemini API 호출
         String apiKey = getConfigValue("GEMINI_API_KEY");
-        if (!apiKey.isEmpty() && !q.isEmpty()) {
+        if (!apiKey.isEmpty() && !q.isEmpty() && !"READ_BRIEFING".equals(actionCmd)) {
             String context = String.format(
                 "현재 플랫폼 실시간 DB 지표: 총 프로젝트 %d건(심사대기 %d건), 총 주문 %d건(정상 결제 %d건), "
               + "누적매출 %,d원, 평균 결제금액(객단가) %,d원, 수수료수익(20%%) %,d원, 메이커정산(80%%) %,d원, "
-              + "환불 %d건(%,d원), 총 회원 %d명, 상세조회 %d회, 전환율 %.2f%%, 미답변 문의 %d건, 이상거래 의심 %d건.",
+              + "환불 %d건(%,d원), 총 회원 %d명, 상세조회 %d회, 전환율 %.2f%%, 미답변 문의 %d건, 이상거래 의심 %d건. %s",
                 stat.getTotalProjects(), stat.getPendingProjects(), stat.getTotalOrders(), validOrderCnt,
                 stat.getTotalGmv(), avgOrderAmt, stat.getPlatformFee(), stat.getMakerSettlement(),
                 stat.getRefundCount(), stat.getRefundedAmount(), stat.getTotalMembers(),
-                stat.getTotalViews(), stat.getConversionRate(), stat.getWaitingQnaCount(), anomalyOrders.size()
+                stat.getTotalViews(), stat.getConversionRate(), stat.getWaitingQnaCount(), anomalyOrders.size(),
+                actionSummary.isEmpty() ? "" : ("감지된 실행 작업: " + actionSummary)
             );
-            String prompt = "너는 개발을 모르는 크라우드펀딩 사이트 운영자를 돕는 친절하고 실전적인 AI 운영 컨설턴트야. "
-                          + "아래 실시간 운영 수치를 직접 근거로 삼아서, 운영자의 질문에 구체적이고 도움이 되는 답변을 한국어 3~4문장으로 작성해줘.\n"
-                          + context + "\n운영자 질문: " + q;
+            String prompt = "너는 개발을 모르는 크라우드펀딩 사이트 운영자를 돕는 친절하고 실전적인 AI 음성 비서야. "
+                          + "아래 실시간 운영 수치를 근거로 운영자의 질문이나 지시에 한국어 2~3문장으로 자연스럽게 답해줘. "
+                          + "음성으로 읽어줄 것이므로 마크다운 기호(*, # 등)는 쓰지 마.\n"
+                          + context + "\n운영자 말: " + q;
 
             String aiReply = callGeminiApi(apiKey, prompt);
             if (aiReply != null && !aiReply.isEmpty()) {
-                res.put("answer", aiReply);
+                res.put("answer", aiReply.replaceAll("[*#`]", ""));
                 res.put("source", "GEMINI_AI");
-                res.put("suggestedTab", detectTabByQuestion(q));
+                if (!res.containsKey("suggestedTab")) res.put("suggestedTab", detectTabByQuestion(q));
                 return res;
             }
             res.put("debugError", lastApiError);
         }
 
-        // 자체 스마트 인텐트 엔진 (일시 혼잡 시에도 자연스럽게 응답)
+        // 3) 로컬 스마트 AI 응답 (폴백)
         String answer;
-        String tab = detectTabByQuestion(q);
-
-        if (q.contains("규모") || q.contains("객단가") || q.contains("평균") || q.contains("보통")) {
+        if (!actionSummary.isEmpty()) {
+            answer = actionSummary;
+        } else if (q.contains("규모") || q.contains("객단가") || q.contains("평균") || q.contains("보통")) {
             answer = String.format(
-                "현재 정상 결제 %d건 기준 고객 1건당 평균 결제 금액은 %,d원(누적 매출 %,d원)입니다. [주문 및 결제 관제] 탭에서 건별 결제 내역을 확인하실 수 있습니다.",
+                "현재 정상 결제 %d건 기준 고객 1건당 평균 결제 금액은 %,d원이며, 누적 매출은 %,d원입니다.",
                 validOrderCnt, avgOrderAmt, stat.getTotalGmv()
             );
         } else if (q.contains("매출") || q.contains("수익") || q.contains("얼마") || q.contains("수수료") || q.contains("정산")) {
             answer = String.format(
-                "현재 누적 결제 매출은 %,d원(평균 결제액 %,d원)입니다. 이 중 플랫폼 수익(수수료 20%%)은 %,d원, 메이커 정산 금액(80%%)은 %,d원입니다.",
+                "현재 누적 결제 매출은 %,d원(평균 결제액 %,d원)입니다. 플랫폼 수수료 수익은 %,d원, 메이커 정산 금액은 %,d원입니다.",
                 stat.getTotalGmv(), avgOrderAmt, stat.getPlatformFee(), stat.getMakerSettlement()
             );
         } else if (q.contains("심사") || q.contains("대기") || q.contains("승인") || q.contains("프로젝트")) {
-            answer = String.format("현재 전체 프로젝트는 %d건이며, 심사 대기는 %d건입니다.", stat.getTotalProjects(), stat.getPendingProjects());
+            answer = String.format("현재 전체 프로젝트는 %d건이며, 심사 대기 중인 프로젝트는 %d건입니다.", stat.getTotalProjects(), stat.getPendingProjects());
         } else if (q.contains("환불") || q.contains("취소") || q.contains("이상") || q.contains("결제")) {
-            answer = String.format("전체 주문 %d건(평균 %,d원) 중 환불/취소는 %d건(%,d원), 이상 거래 의심은 %d건입니다.",
-                stat.getTotalOrders(), avgOrderAmt, stat.getRefundCount(), stat.getRefundedAmount(), anomalyOrders.size());
+            answer = String.format("전체 주문 %d건 중 환불 및 취소는 %d건, 이상 거래 의심 건은 %d건입니다.",
+                stat.getTotalOrders(), stat.getRefundCount(), anomalyOrders.size());
         } else if (q.contains("문의") || q.contains("고객") || q.contains("리뷰") || q.contains("cs") || q.contains("CS")) {
-            answer = String.format("답변 대기 중인 1:1 문의가 %d건, 등록된 리뷰가 %d건 있습니다.", stat.getWaitingQnaCount(), stat.getTotalComments());
+            answer = String.format("답변을 기다리는 고객 1대1 문의는 %d건, 등록된 리뷰는 %d건입니다.", stat.getWaitingQnaCount(), stat.getTotalComments());
+        } else if (q.contains("서버") || q.contains("상태") || q.contains("오류")) {
+            Map<String, String> diag = adminDao.getServerDiagnostics();
+            answer = "현재 서버와 데이터베이스 상태는 " + diag.get("dbStatus") + "로 정상 작동 중입니다.";
         } else {
             answer = String.format(
-                "현재 운영 요약입니다 — 매출 %,d원(평균 결제액 %,d원, 수수료 %,d원) / 심사대기 %d건 / 미답변 문의 %d건 / 이상거래 주의 %d건.",
-                stat.getTotalGmv(), avgOrderAmt, stat.getPlatformFee(), stat.getPendingProjects(), stat.getWaitingQnaCount(), anomalyOrders.size()
+                "현재 누적 매출은 %,d원(평균 %,d원), 수수료 수익은 %,d원이며 심사 대기 %d건과 미답변 문의 %d건이 있습니다.",
+                stat.getTotalGmv(), avgOrderAmt, stat.getPlatformFee(), stat.getPendingProjects(), stat.getWaitingQnaCount()
             );
         }
 
         res.put("answer", answer);
         res.put("source", "LOCAL_AI");
-        res.put("suggestedTab", tab);
+        if (!res.containsKey("suggestedTab")) res.put("suggestedTab", detectTabByQuestion(q));
         return res;
+    }
+
+    private void attachAgentActionPlan(
+            Map<String, Object> res,
+            String q,
+            AdminStatDTO stat,
+            List<ProductDTO> allProjects,
+            Map<Integer, String[]> aiScores,
+            List<String[]> settlementList) {
+
+        String low = q.toLowerCase();
+        boolean isExecIntent = low.contains("해줘") || low.contains("해 줘") || low.contains("처리")
+                || low.contains("실행") || low.contains("돌려") || low.contains("승인해")
+                || low.contains("답장") || low.contains("답변해") || low.contains("뿌려")
+                || low.contains("지급") || low.contains("보내") || low.contains("받아")
+                || low.contains("다운") || low.contains("저장") || low.contains("읽어")
+                || low.contains("일괄") || low.contains("전부") || low.contains("모두") || low.contains("자동");
+
+        if (!isExecIntent) return;
+
+        if (low.contains("브리핑") && (low.contains("읽어") || low.contains("들려") || low.contains("말해"))) {
+            res.put("actionCmd", "READ_BRIEFING");
+            res.put("actionLabel", "📢 오늘의 브리핑 음성 재생");
+            res.put("actionDanger", false);
+            res.put("suggestedTab", "dashboard");
+            res.put("suggestedSub", "dash-1");
+            res.put("actionSummary", "오늘의 운영 브리핑을 바로 읽어드리겠습니다.");
+            return;
+        }
+
+        if (low.contains("오토파일럿") || low.contains("자동 운영") || low.contains("알아서 다") || low.contains("전체 자동")) {
+            res.put("actionCmd", "RUN_AUTOPILOT_ALL");
+            res.put("actionLabel", "⚡ AI 전체 오토파일럿 실행");
+            res.put("actionDanger", false);
+            res.put("suggestedTab", "dashboard");
+            res.put("suggestedSub", "dash-1");
+            res.put("actionSummary", "켜져 있는 모든 AI 자동 운영 규칙을 한 번에 실행할 준비가 되었습니다.");
+            return;
+        }
+
+        if ((low.contains("심사") || low.contains("프로젝트") || low.contains("상품")) && low.contains("승인")) {
+            int safeCnt = 0;
+            if (allProjects != null) {
+                for (ProductDTO p : allProjects) {
+                    if ("PENDING".equalsIgnoreCase(p.getStatus())) {
+                        String[] sc = aiScores != null ? aiScores.get(p.getId()) : null;
+                        if (sc != null && parseIntSafe(sc[0], 0) >= 85) safeCnt++;
+                    }
+                }
+            }
+            res.put("suggestedTab", "projects");
+            res.put("suggestedSub", "proj-1");
+            if (safeCnt > 0) {
+                res.put("actionCmd", "AUTO_APPROVE_SAFE");
+                res.put("actionLabel", "✅ 안전 프로젝트 " + safeCnt + "건 일괄 승인");
+                res.put("actionTargetCount", safeCnt);
+                res.put("actionDanger", false);
+                res.put("actionSummary", "AI 검증 85점 이상을 통과한 심사 대기 프로젝트 " + safeCnt + "건을 일괄 승인할 수 있습니다.");
+            } else {
+                res.put("actionSummary", "현재 AI 자동 승인 기준(85점 이상)을 충족하는 심사 대기 프로젝트가 없습니다.");
+            }
+            return;
+        }
+
+        if ((low.contains("문의") || low.contains("고객") || low.contains("cs") || low.contains("질문")) && (low.contains("답변") || low.contains("답장") || low.contains("처리"))) {
+            int waiting = stat.getWaitingQnaCount();
+            res.put("suggestedTab", "cs");
+            res.put("suggestedSub", "cs-1");
+            if (waiting > 0) {
+                res.put("actionCmd", "AUTO_CS_ANSWER_ALL");
+                res.put("actionLabel", "💬 미답변 문의 " + waiting + "건 AI 일괄 답변");
+                res.put("actionTargetCount", waiting);
+                res.put("actionDanger", false);
+                res.put("actionSummary", "답변을 기다리는 고객 1대1 문의 " + waiting + "건에 AI 맞춤 답변을 일괄 등록할 수 있습니다.");
+            } else {
+                res.put("actionSummary", "현재 답변 대기 중인 고객 문의가 모두 처리되어 있습니다.");
+            }
+            return;
+        }
+
+        if (low.contains("정산") && (low.contains("승인") || low.contains("처리") || low.contains("실행") || low.contains("돌려") || low.contains("일괄"))) {
+            int settleCnt = 0;
+            if (settlementList != null) {
+                for (String[] row : settlementList) {
+                    if ("READY".equals(row[10]) && parseIntSafe(row[8], 1) <= 0 && parseIntSafe(row[5], 0) >= 100) settleCnt++;
+                }
+            }
+            res.put("suggestedTab", "settlement");
+            res.put("suggestedSub", "settle-2");
+            res.put("actionCmd", "AUTO_SETTLE_ALL");
+            res.put("actionLabel", "💰 마감 정산 " + settleCnt + "건 일괄 승인");
+            res.put("actionTargetCount", settleCnt);
+            res.put("actionDanger", false);
+            res.put("actionSummary", settleCnt > 0
+                ? "마감 및 목표 달성이 완료된 프로젝트 " + settleCnt + "건의 메이커 정산(80%)을 일괄 승인할 수 있습니다."
+                : "현재 즉시 정산 가능한 마감·달성 완료 프로젝트가 없습니다.");
+            return;
+        }
+
+        if (low.contains("환불") && (low.contains("일괄") || low.contains("처리") || low.contains("실행") || low.contains("미달성"))) {
+            int refundCnt = 0;
+            if (settlementList != null) {
+                for (String[] row : settlementList) {
+                    if ("READY".equals(row[10]) && parseIntSafe(row[8], 1) <= 0 && parseIntSafe(row[5], 0) < 100) refundCnt++;
+                }
+            }
+            res.put("suggestedTab", "settlement");
+            res.put("suggestedSub", "settle-4");
+            res.put("actionCmd", "AUTO_REFUND_ALL");
+            res.put("actionLabel", "🚨 미달성 마감 " + refundCnt + "건 일괄 환불");
+            res.put("actionTargetCount", refundCnt);
+            res.put("actionDanger", true);
+            res.put("actionSummary", refundCnt > 0
+                ? "목표 미달성 마감 프로젝트 " + refundCnt + "건의 일괄 환불이 가능합니다. 아래 실행 버튼을 직접 눌러 확정해 주세요."
+                : "현재 미달성 일괄 환불 대상 프로젝트가 없습니다.");
+            return;
+        }
+
+        if ((low.contains("vip") || low.contains("우수") || low.contains("쿠폰") || low.contains("포인트")) && (low.contains("지급") || low.contains("뿌려") || low.contains("보상") || low.contains("줘"))) {
+            res.put("suggestedTab", "crm");
+            res.put("suggestedSub", "crm-3");
+            res.put("actionCmd", "AUTO_VIP_REWARD");
+            res.put("actionLabel", "🎁 VIP 감사 포인트·쿠폰 일괄 지급");
+            res.put("actionDanger", false);
+            res.put("actionSummary", "누적 결제 10만 원 이상 우수 VIP 서포터에게 감사 포인트 3,000점과 쿠폰 1장을 일괄 지급할 수 있습니다.");
+            return;
+        }
+
+        if (low.contains("엑셀") || low.contains("csv") || low.contains("백업") || low.contains("다운로드")) {
+            String target = "orders";
+            String label = "📥 주문/매출 엑셀(CSV) 다운로드";
+            if (low.contains("정산")) { target = "settlement"; label = "📥 정산 원장 엑셀(CSV) 다운로드"; }
+            else if (low.contains("회원") || low.contains("서포터")) { target = "members"; label = "📥 회원 CRM 엑셀(CSV) 다운로드"; }
+            else if (low.contains("감사") || low.contains("로그")) { target = "audit"; label = "📥 작업 감사 로그 엑셀(CSV) 다운로드"; }
+
+            res.put("actionCmd", "EXPORT_CSV:" + target);
+            res.put("actionLabel", label);
+            res.put("actionDanger", false);
+            res.put("suggestedTab", "system");
+            res.put("suggestedSub", "sys-2");
+            res.put("actionSummary", label.replace("📥 ", "") + " 준비가 완료되었습니다.");
+        }
+    }
+
+    public Map<String, Object> executeAgentCommand(String cmd, String adminId) {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        if (cmd == null || cmd.isEmpty()) {
+            out.put("ok", false);
+            out.put("message", "실행할 명령이 지정되지 않았습니다.");
+            return out;
+        }
+
+        String msg;
+        switch (cmd) {
+            case "RUN_AUTOPILOT_ALL":
+                msg = runFullAutoPilot(adminId);
+                break;
+            case "AUTO_APPROVE_SAFE": {
+                int cnt = autoApproveSafeProjects(adminId);
+                msg = cnt > 0 ? "AI 검증 통과 프로젝트 " + cnt + "건의 승인이 완료되었습니다." : "승인할 안전 대기 프로젝트가 없습니다.";
+                break;
+            }
+            case "AUTO_CS_ANSWER_ALL": {
+                int cnt = autoAnswerAllWaitingQna(adminId);
+                msg = cnt > 0 ? "미답변 고객 문의 " + cnt + "건에 AI 답변을 모두 등록했습니다." : "처리할 미답변 문의가 없습니다.";
+                break;
+            }
+            case "AUTO_SETTLE_ALL": {
+                int cnt = autoSettleClosedProjects(adminId);
+                msg = cnt > 0 ? "마감 달성 프로젝트 " + cnt + "건의 메이커 정산 승인을 완료했습니다." : "정산 승인할 마감 프로젝트가 없습니다.";
+                break;
+            }
+            case "AUTO_REFUND_ALL": {
+                int cnt = autoRefundFailedProjects(adminId);
+                msg = cnt > 0 ? "목표 미달성 프로젝트 " + cnt + "건의 일괄 환불을 완료했습니다." : "일괄 환불 대상 프로젝트가 없습니다.";
+                break;
+            }
+            case "AUTO_VIP_REWARD": {
+                int cnt = autoRewardVipUsers(adminId);
+                msg = cnt > 0 ? "우수 VIP 서포터 " + cnt + "명에게 감사 포인트와 쿠폰을 지급했습니다." : "현재 조건에 해당하는 VIP 서포터가 없습니다.";
+                break;
+            }
+            default:
+                out.put("ok", false);
+                out.put("message", "지원하지 않는 실행 명령입니다.");
+                return out;
+        }
+
+        out.put("ok", true);
+        out.put("message", msg);
+        out.put("reload", true);
+        return out;
     }
 
     private String detectTabByQuestion(String q) {
@@ -392,10 +593,8 @@ public class AdminAutoPilotDAO {
     }
 
     // =========================================================================
-    // [6. 원클릭 오토파일럿 실행 메서드 모음 (비개발자용 자동 처리)]
+    // [6. 원클릭 오토파일럿 실행 메서드 모음]
     // =========================================================================
-
-    // [전체 오토파일럿] ON 상태인 자동화 규칙을 한 번에 일괄 실행
     public String runFullAutoPilot(String adminId) {
         Map<String, String[]> cfgs = getAutoConfigs();
         int approved = 0;
@@ -416,7 +615,6 @@ public class AdminAutoPilotDAO {
         return summary;
     }
 
-    // [개별 자동화 1] AI 적합도 85점 이상 심사대기 프로젝트 일괄 승인
     public int autoApproveSafeProjects(String adminId) {
         List<ProductDTO> pending = adminDao.getAdminProjects("PENDING");
         Map<Integer, String[]> scores = evaluateAllProjects(pending);
@@ -431,7 +629,6 @@ public class AdminAutoPilotDAO {
         return count;
     }
 
-    // [개별 자동화 2] 마감 + 100% 이상 달성 프로젝트 일괄 정산 승인 (수수료 20% / 메이커 80%)
     public int autoSettleClosedProjects(String adminId) {
         List<String[]> list = adminDao.getSettlementProjects();
         int count = 0;
@@ -448,7 +645,6 @@ public class AdminAutoPilotDAO {
         return count;
     }
 
-    // [개별 자동화 3] 마감 + 100% 미달성 프로젝트 일괄 환불
     public int autoRefundFailedProjects(String adminId) {
         List<String[]> list = adminDao.getSettlementProjects();
         int count = 0;
@@ -465,7 +661,6 @@ public class AdminAutoPilotDAO {
         return count;
     }
 
-    // [개별 자동화 4] VIP 상위 서포터(누적 결제 10만 원 이상 또는 상위 5명) 감사 보상 지급
     public int autoRewardVipUsers(String adminId) {
         List<String[]> members = adminDao.getAllMembers();
         int count = 0;
@@ -482,7 +677,6 @@ public class AdminAutoPilotDAO {
         return count;
     }
 
-    // [개별 자동화 5] 미답변 1:1 문의 AI 일괄 답변 등록
     public int autoAnswerAllWaitingQna(String adminId) {
         List<String[]> qnas = adminDao.getAllQnaLogs();
         int count = 0;
@@ -498,9 +692,8 @@ public class AdminAutoPilotDAO {
     }
 
     // =========================================================================
-    // [내부 유틸리티: Gemini API 선택 호출 및 파싱 헬퍼]
+    // [7. Gemini API 호출 (지원 모델 순회 + 503 일시 혼잡 자동 재시도)]
     // =========================================================================
- // [Gemini API 호출] 503/429 일시 혼잡 시 자동 재시도 포함
     private String callGeminiApi(String apiKey, String prompt) {
         lastApiError = "";
         String[] models = {
@@ -518,8 +711,8 @@ public class AdminAutoPilotDAO {
                     conn.setRequestMethod("POST");
                     conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
                     conn.setRequestProperty("x-goog-api-key", apiKey.trim());
-                    conn.setConnectTimeout(8000);
-                    conn.setReadTimeout(25000);
+                    conn.setConnectTimeout(6000);
+                    conn.setReadTimeout(18000);
                     conn.setDoOutput(true);
 
                     JsonObject textPart = new JsonObject();
@@ -545,21 +738,20 @@ public class AdminAutoPilotDAO {
                             while ((line = br.readLine()) != null) sb.append(line);
                         }
                         JsonObject json = JsonParser.parseString(sb.toString()).getAsJsonObject();
-                        JsonArray resParts = json.getAsJsonArray("candidates")
-                                                 .get(0).getAsJsonObject()
-                                                 .getAsJsonObject("content")
-                                                 .getAsJsonArray("parts");
-
-                        String finalText = "";
-                        for (int i = 0; i < resParts.size(); i++) {
-                            JsonObject partObj = resParts.get(i).getAsJsonObject();
-                            boolean isThought = partObj.has("thought") && partObj.get("thought").getAsBoolean();
-                            if (!isThought && partObj.has("text")) {
-                                finalText = partObj.get("text").getAsString().trim();
+                        if (json.has("candidates") && json.getAsJsonArray("candidates").size() > 0) {
+                            JsonArray resParts = json.getAsJsonArray("candidates")
+                                                     .get(0).getAsJsonObject()
+                                                     .getAsJsonObject("content")
+                                                     .getAsJsonArray("parts");
+                            String finalText = "";
+                            for (int i = 0; i < resParts.size(); i++) {
+                                JsonObject partObj = resParts.get(i).getAsJsonObject();
+                                boolean isThought = partObj.has("thought") && partObj.get("thought").getAsBoolean();
+                                if (!isThought && partObj.has("text")) {
+                                    finalText = partObj.get("text").getAsString().trim();
+                                }
                             }
-                        }
-                        if (!finalText.isEmpty()) {
-                            return finalText;
+                            if (!finalText.isEmpty()) return finalText;
                         }
                     } else {
                         StringBuilder err = new StringBuilder();
@@ -572,7 +764,6 @@ public class AdminAutoPilotDAO {
                         lastApiError = "[" + model + " HTTP " + code + "]";
                         System.out.println("[Gemini API 오류 " + attempt + "회차] " + lastApiError + " " + err.toString());
 
-                        // 503(일시 혼잡) 또는 429(요청 과다)면 1초 대기 후 1회 재시도, 그 외(404 등)는 바로 다음 모델로 이동
                         if ((code == 503 || code == 429) && attempt == 1) {
                             Thread.sleep(1000);
                             continue;

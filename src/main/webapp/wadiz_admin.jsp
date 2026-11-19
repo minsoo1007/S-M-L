@@ -251,17 +251,20 @@
             </div>
         <% } %>
 
-        <!-- 비개발자용 AI 자연어 비서 바 -->
+        <!-- 비개발자용 AI 음성 + 명령 실행형 비서 바 -->
         <section class="adm-ai-hero">
             <div class="adm-ai-hero-top">
                 <div class="adm-ai-title">
                     <i class="fa-solid fa-sparkles" style="color:#00c4c4;"></i>
-                    <span>AI 운영 비서에게 편하게 물어보세요</span>
+                    <span>AI 음성 · 실행 비서에게 말하거나 입력해 보세요</span>
                     <span class="adm-ai-badge"><%= hasGeminiKey ? "Gemini AI 연결됨" : "자체 AI 엔진 가동 중" %></span>
                 </div>
                 <form action="AdminStatusAction.wa" method="post" style="display:flex; gap:8px; flex-wrap:wrap;">
                     <input type="hidden" name="cmd" value="RUN_AUTOPILOT_ALL">
                     <input type="hidden" name="tab" value="<%= esc(activeTab) %>">
+                    <button type="button" class="adm-btn adm-btn-purple" onclick="readDailyBriefing()">
+                        <i class="fa-solid fa-volume-high"></i> 오늘 브리핑 듣기
+                    </button>
                     <button type="submit" class="adm-btn adm-btn-mint">
                         <i class="fa-solid fa-wand-magic-sparkles"></i> AI 추천 작업 한 번에 처리
                     </button>
@@ -272,20 +275,36 @@
             </div>
 
             <div class="adm-ai-ask-row">
+                <button type="button" id="aiMicBtn" class="adm-btn adm-btn-mic" onclick="toggleVoiceInput()" title="클릭 후 한국어로 명령하세요">
+                    <i class="fa-solid fa-microphone"></i> <span id="aiMicLabel">음성 명령</span>
+                </button>
                 <input type="text" id="aiQuestionInput" class="adm-ai-input"
-                       placeholder="예: 오늘 수수료 수익 얼마야? / 심사 대기 몇 건 있어? / 환불 내역 보여줘"
+                       placeholder="예: 심사 대기 중인 안전한 프로젝트 승인해줘 / 미답변 문의 다 답장해줘 / 오늘 매출 얼마야?"
                        onkeydown="if(event.key==='Enter') askAiAssistant()">
                 <button type="button" class="adm-btn adm-btn-blue" onclick="askAiAssistant()">
-                    <i class="fa-solid fa-paper-plane"></i> 물어보기
+                    <i class="fa-solid fa-paper-plane"></i> 지시 / 질문
                 </button>
             </div>
 
+            <div class="adm-voice-controls">
+                <label class="adm-voice-toggle">
+                    <input type="checkbox" id="ttsEnabledChk" checked>
+                    <span>🔊 AI 답변 목소리로 듣기</span>
+                </label>
+                <label class="adm-voice-toggle" title="켜두면 승인·답변·정산·VIP 지급 같은 명령을 말하자마자 즉시 실행합니다(환불 제외)">
+                    <input type="checkbox" id="autoExecChk">
+                    <span>⚡ 말로 바로 실행 (안전 작업 자동 처리)</span>
+                </label>
+                <button type="button" class="adm-ai-chip" onclick="stopSpeaking()">🔇 말하기 중지</button>
+                <span id="voiceStatusText" style="color:#63e6be; font-weight:700;"></span>
+            </div>
+
             <div class="adm-ai-chips">
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('오늘 매출이랑 수수료 수익 알려줘')">💰 오늘 매출·수수료</button>
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('심사 대기 중인 프로젝트 몇 건이야?')">📋 심사 대기 현황</button>
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('환불이랑 이상 거래 의심 건 알려줘')">🚨 환불·이상결제</button>
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('미답변 고객 문의 몇 건 있어?')">💬 미답변 문의</button>
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('서버 상태 괜찮아?')">🚦 서버 상태 진단</button>
+                <button type="button" class="adm-ai-chip" onclick="quickAsk('심사 대기 중인 안전한 프로젝트 전부 승인해줘')">✅ 안전 프로젝트 일괄 승인</button>
+                <button type="button" class="adm-ai-chip" onclick="quickAsk('미답변 고객 문의 AI가 다 답장해줘')">💬 미답변 문의 일괄 답변</button>
+                <button type="button" class="adm-ai-chip" onclick="quickAsk('마감된 프로젝트 정산 승인 돌려줘')">💰 마감 프로젝트 일괄 정산</button>
+                <button type="button" class="adm-ai-chip" onclick="quickAsk('결제 내역 엑셀로 다운로드해줘')">📥 매출 엑셀 다운로드</button>
+                <button type="button" class="adm-ai-chip" onclick="quickAsk('오늘 매출이랑 평균 결제 금액 알려줘')">📊 오늘 매출·객단가</button>
             </div>
 
             <div id="aiReplyBox" class="adm-ai-reply"></div>
@@ -350,7 +369,7 @@
                         <h3 class="adm-card-title"><i class="fa-solid fa-newspaper" style="color:#00c4c4;"></i> AI 오늘의 운영 브리핑 (쉬운 요약)</h3>
                         <span class="adm-pill pill-ok">실시간 DB 자동 분석</span>
                     </div>
-                    <ul class="adm-brief-list">
+                    <ul class="adm-brief-list" id="aiBriefingList">
                         <% for (String line : aiBriefing) { %>
                             <li><%= esc(line) %></li>
                         <% } %>
@@ -1791,24 +1810,128 @@ function filterTable(tableId, keyword) {
 }
 
 // AI 자연어 비서 질문 (AJAX)
-function quickAsk(text) {
-    document.getElementById('aiQuestionInput').value = text;
-    askAiAssistant();
+// =========================================================================
+// [1. 음성 인식(STT) + 음성 브리핑(TTS) + 2. 명령 실행형 AI 에이전트]
+// =========================================================================
+let speechRecognition = null;
+let isListening = false;
+
+function speakText(text) {
+    const ttsChk = document.getElementById('ttsEnabledChk');
+    if (!ttsChk || !ttsChk.checked) return;
+    if (!('speechSynthesis' in window) || !text) return;
+
+    window.speechSynthesis.cancel();
+    const clean = String(text).replace(/[\*#`_~]/g, ' ').replace(/\s+/g, ' ').trim();
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = 'ko-KR';
+    utter.rate = 1.05;
+    utter.pitch = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+    const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('ko'));
+    if (koVoice) utter.voice = koVoice;
+
+    window.speechSynthesis.speak(utter);
 }
 
-function askAiAssistant() {
+function stopSpeaking() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+function readDailyBriefing() {
+    const items = document.querySelectorAll('#aiBriefingList li');
+    if (!items.length) {
+        speakText('현재 읽어드릴 운영 브리핑 내용이 없습니다.');
+        return;
+    }
+    const lines = Array.from(items).map(li => li.textContent.trim());
+    const fullText = '오늘의 운영 브리핑을 말씀드리겠습니다. ' + lines.join(' ');
+    const box = document.getElementById('aiReplyBox');
+    box.style.display = 'block';
+    box.innerHTML = '<span class="adm-pill pill-purple" style="margin-right:6px;">📢 음성 브리핑 재생 중</span>' + escapeHtml(fullText);
+
+    const ttsChk = document.getElementById('ttsEnabledChk');
+    if (ttsChk) ttsChk.checked = true;
+    speakText(fullText);
+}
+
+function toggleVoiceInput() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+        alert('현재 브라우저는 음성 인식을 지원하지 않습니다. 크롬(Chrome) 또는 엣지(Edge) 브라우저를 사용해 주세요.');
+        return;
+    }
+
+    const btn = document.getElementById('aiMicBtn');
+    const lbl = document.getElementById('aiMicLabel');
+    const statusEl = document.getElementById('voiceStatusText');
+    const input = document.getElementById('aiQuestionInput');
+
+    if (isListening && speechRecognition) {
+        speechRecognition.stop();
+        return;
+    }
+
+    stopSpeaking();
+    speechRecognition = new SpeechRec();
+    speechRecognition.lang = 'ko-KR';
+    speechRecognition.interimResults = true;
+    speechRecognition.continuous = false;
+
+    speechRecognition.onstart = () => {
+        isListening = true;
+        btn.classList.add('listening');
+        lbl.textContent = '듣는 중...';
+        statusEl.textContent = '🎙️ 지금 말씀해 주세요 (예: 심사 대기 상품 승인해줘)';
+    };
+
+    speechRecognition.onresult = (event) => {
+        let transcript = '';
+        let isFinal = false;
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+            if (event.results[i].isFinal) isFinal = true;
+        }
+        input.value = transcript.trim();
+        if (isFinal && input.value) {
+            statusEl.textContent = '✅ 인식 완료: "' + input.value + '"';
+            askAiAssistant(true);
+        }
+    };
+
+    speechRecognition.onerror = (e) => {
+        statusEl.textContent = '⚠️ 음성 인식 오류 (' + e.error + ') — 마이크 권한을 확인해 주세요.';
+    };
+
+    speechRecognition.onend = () => {
+        isListening = false;
+        btn.classList.remove('listening');
+        lbl.textContent = '음성 명령';
+    };
+
+    speechRecognition.start();
+}
+
+function quickAsk(text) {
+    document.getElementById('aiQuestionInput').value = text;
+    askAiAssistant(false);
+}
+
+function askAiAssistant(fromVoice) {
     const input = document.getElementById('aiQuestionInput');
     const box = document.getElementById('aiReplyBox');
     const q = input.value.trim();
     if (!q) return;
 
     box.style.display = 'block';
-    box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 실시간 데이터를 분석하고 있습니다...';
+    box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI 에이전트가 데이터를 분석하고 실행 계획을 확인 중입니다...';
 
     fetch('Admin.wa?mode=aiAsk&q=' + encodeURIComponent(q))
         .then(res => res.json())
         .then(data => {
             const tab = data.suggestedTab || 'dashboard';
+            const sub = data.suggestedSub || '';
             const isGemini = (data.source === 'GEMINI_AI');
             if (!isGemini && data.debugError) {
                 console.warn('Gemini 일시 혼잡으로 로컬 엔진 전환:', data.debugError);
@@ -1818,14 +1941,86 @@ function askAiAssistant() {
                 ? '<span class="adm-pill pill-ok" style="margin-right:6px;">✨ 실제 Gemini AI</span>'
                 : '<span class="adm-pill pill-info" style="margin-right:6px;">⚡ 빠른 로컬 AI</span>';
 
+            const cmd = data.actionCmd || '';
+            const actionLabel = data.actionLabel || '';
+            const isDanger = !!data.actionDanger;
+
+            // 브리핑 읽기 명령은 즉시 재생
+            if (cmd === 'READ_BRIEFING') {
+                readDailyBriefing();
+                return;
+            }
+
+            let actionBtnHtml = '';
+            if (cmd) {
+                const btnClass = isDanger ? 'adm-btn-red' : 'adm-btn-green';
+                actionBtnHtml =
+                    '<button type="button" class="adm-btn adm-btn-sm ' + btnClass + '" ' +
+                    'onclick="executeAiCommand(\'' + escapeHtml(cmd) + '\', ' + isDanger + ', this)">' +
+                    escapeHtml(actionLabel) + '</button>';
+            }
+
+            const moveBtnHtml =
+                '<button type="button" class="adm-btn adm-btn-sm adm-btn-mint" ' +
+                'onclick="switchTab(\'' + tab + '\', \'' + sub + '\')">해당 화면으로 이동 →</button>';
+
             box.innerHTML =
                 '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">' +
-                '<div style="flex:1;">' + badgeHtml + escapeHtml(data.answer || '') + '</div>' +
-                '<button type="button" class="adm-btn adm-btn-sm adm-btn-mint" onclick="switchTab(\'' + tab + '\')">해당 화면으로 이동 →</button>' +
+                '<div style="flex:1; min-width:240px;">' + badgeHtml + escapeHtml(data.answer || '') + '</div>' +
+                '<div style="display:flex; gap:8px; flex-wrap:wrap;">' + actionBtnHtml + moveBtnHtml + '</div>' +
                 '</div>';
+
+            // "⚡ 말로 바로 실행" 토글이 켜져 있고, 안전한 작업(환불 제외)이라면 자동 즉시 실행
+            const autoExec = document.getElementById('autoExecChk') && document.getElementById('autoExecChk').checked;
+            if (cmd && autoExec && !isDanger) {
+                executeAiCommand(cmd, false, null);
+            } else {
+                speakText(data.answer || '');
+            }
         })
         .catch(() => {
             box.innerHTML = '응답을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        });
+}
+
+// AI 에이전트 실제 명령 실행 (AJAX -> DB 반영 -> 감사로그 적재 -> 음성 보고 -> 화면 갱신)
+function executeAiCommand(cmd, isDanger, btnEl) {
+    if (cmd.startsWith('EXPORT_CSV:')) {
+        const target = cmd.split(':')[1] || 'orders';
+        speakText('요청하신 엑셀 파일 다운로드를 시작합니다.');
+        window.location.href = 'Admin.wa?mode=exportCsv&target=' + encodeURIComponent(target);
+        return;
+    }
+
+    if (isDanger && !confirm('환불은 서포터 결제 상태가 즉시 변경되는 중요 작업입니다. 정말 실행할까요?')) {
+        return;
+    }
+
+    const box = document.getElementById('aiReplyBox');
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 처리 중...';
+    }
+
+    fetch('Admin.wa?mode=aiExec&cmd=' + encodeURIComponent(cmd), { method: 'POST' })
+        .then(res => res.json())
+        .then(res => {
+            const msg = res.message || '처리가 완료되었습니다.';
+            box.innerHTML =
+                '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">' +
+                '<div><span class="adm-pill pill-ok" style="margin-right:6px;">🤖 AI 실행 완료</span>' + escapeHtml(msg) + '</div>' +
+                '<button type="button" class="adm-btn adm-btn-sm adm-btn-blue" onclick="location.reload()">최신 현황 새로고침</button>' +
+                '</div>';
+            speakText(msg);
+
+            // 음성이 먼저 들릴 수 있도록 2.5초 후 화면 자동 갱신
+            if (res.ok && res.reload) {
+                setTimeout(() => { location.reload(); }, 2600);
+            }
+        })
+        .catch(() => {
+            alert('명령 실행 중 오류가 발생했습니다.');
+            if (btnEl) btnEl.disabled = false;
         });
 }
 
