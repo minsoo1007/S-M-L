@@ -1809,9 +1809,18 @@ function askAiAssistant() {
         .then(res => res.json())
         .then(data => {
             const tab = data.suggestedTab || 'dashboard';
+            const isGemini = (data.source === 'GEMINI_AI');
+            if (!isGemini && data.debugError) {
+                console.warn('Gemini 일시 혼잡으로 로컬 엔진 전환:', data.debugError);
+            }
+
+            const badgeHtml = isGemini
+                ? '<span class="adm-pill pill-ok" style="margin-right:6px;">✨ 실제 Gemini AI</span>'
+                : '<span class="adm-pill pill-info" style="margin-right:6px;">⚡ 빠른 로컬 AI</span>';
+
             box.innerHTML =
                 '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">' +
-                '<div><strong>🤖 AI 비서:</strong> ' + escapeHtml(data.answer || '') + '</div>' +
+                '<div style="flex:1;">' + badgeHtml + escapeHtml(data.answer || '') + '</div>' +
                 '<button type="button" class="adm-btn adm-btn-sm adm-btn-mint" onclick="switchTab(\'' + tab + '\')">해당 화면으로 이동 →</button>' +
                 '</div>';
         })

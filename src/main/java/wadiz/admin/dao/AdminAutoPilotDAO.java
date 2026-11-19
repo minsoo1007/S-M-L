@@ -22,6 +22,7 @@ public class AdminAutoPilotDAO {
 
     private static boolean autoConfigChecked = false;
     private final AdminDAO adminDao = new AdminDAO();
+    private String lastApiError = "";
 
     // =========================================================================
     // [1. 자동화 스위치 테이블 자동 생성 및 설정 관리]
@@ -308,28 +309,33 @@ public class AdminAutoPilotDAO {
     // =========================================================================
     // [5. 비개발자용 AI 자연어 질문 비서 (JSON 응답)]
     // =========================================================================
+ // [5. 비개발자용 AI 자연어 질문 비서] 메서드 교체
     public Map<String, Object> askAiAssistant(String question) {
         Map<String, Object> res = new LinkedHashMap<String, Object>();
         String q = question != null ? question.trim() : "";
 
         AdminStatDTO stat = adminDao.getAdminStatSummary();
         List<ProductDTO> allProjects = adminDao.getAdminProjects("ALL");
-        Map<Integer, String[]> aiScores = evaluateAllProjects(allProjects);
         List<String[]> anomalyOrders = adminDao.getAnomalyOrders();
 
-        // Gemini API 키가 설정된 경우 실시간 DB 컨텍스트를 함께 넘겨 답변 생성
+        int validOrderCnt = Math.max(0, stat.getTotalOrders() - stat.getRefundCount());
+        long avgOrderAmt = validOrderCnt > 0 ? (stat.getTotalGmv() / validOrderCnt) : 0L;
+
         String apiKey = getConfigValue("GEMINI_API_KEY");
         if (!apiKey.isEmpty() && !q.isEmpty()) {
             String context = String.format(
-                "현재 플랫폼 실시간 DB 지표: 총 프로젝트 %d건(심사대기 %d건), 누적매출 %,d원, 수수료수익(20%%) %,d원, "
-              + "메이커정산(80%%) %,d원, 환불 %d건(%,d원), 총 회원 %d명, 미답변 문의 %d건, 이상거래 의심 %d건, 전환율 %.2f%%.",
-                stat.getTotalProjects(), stat.getPendingProjects(), stat.getTotalGmv(), stat.getPlatformFee(),
-                stat.getMakerSettlement(), stat.getRefundCount(), stat.getRefundedAmount(),
-                stat.getTotalMembers(), stat.getWaitingQnaCount(), anomalyOrders.size(), stat.getConversionRate()
+                "현재 플랫폼 실시간 DB 지표: 총 프로젝트 %d건(심사대기 %d건), 총 주문 %d건(정상 결제 %d건), "
+              + "누적매출 %,d원, 평균 결제금액(객단가) %,d원, 수수료수익(20%%) %,d원, 메이커정산(80%%) %,d원, "
+              + "환불 %d건(%,d원), 총 회원 %d명, 상세조회 %d회, 전환율 %.2f%%, 미답변 문의 %d건, 이상거래 의심 %d건.",
+                stat.getTotalProjects(), stat.getPendingProjects(), stat.getTotalOrders(), validOrderCnt,
+                stat.getTotalGmv(), avgOrderAmt, stat.getPlatformFee(), stat.getMakerSettlement(),
+                stat.getRefundCount(), stat.getRefundedAmount(), stat.getTotalMembers(),
+                stat.getTotalViews(), stat.getConversionRate(), stat.getWaitingQnaCount(), anomalyOrders.size()
             );
-            String prompt = "너는 개발을 전혀 모르는 사이트 운영자를 돕는 친절한 AI 운영 비서야. "
-                          + "아래 실시간 데이터를 바탕으로 질문에 쉽고 간결하게(3문장 이내) 답해줘.\n"
-                          + context + "\n질문: " + q;
+            String prompt = "너는 개발을 모르는 크라우드펀딩 사이트 운영자를 돕는 친절하고 실전적인 AI 운영 컨설턴트야. "
+                          + "아래 실시간 운영 수치를 직접 근거로 삼아서, 운영자의 질문에 구체적이고 도움이 되는 답변을 한국어 3~4문장으로 작성해줘.\n"
+                          + context + "\n운영자 질문: " + q;
+
             String aiReply = callGeminiApi(apiKey, prompt);
             if (aiReply != null && !aiReply.isEmpty()) {
                 res.put("answer", aiReply);
@@ -337,53 +343,34 @@ public class AdminAutoPilotDAO {
                 res.put("suggestedTab", detectTabByQuestion(q));
                 return res;
             }
+            res.put("debugError", lastApiError);
         }
 
-        // 자체 스마트 인텐트 엔진 (API 키 없이도 완벽 작동)
+        // 자체 스마트 인텐트 엔진 (일시 혼잡 시에도 자연스럽게 응답)
         String answer;
         String tab = detectTabByQuestion(q);
 
-        if (q.contains("매출") || q.contains("수익") || q.contains("얼마") || q.contains("수수료") || q.contains("정산")) {
+        if (q.contains("규모") || q.contains("객단가") || q.contains("평균") || q.contains("보통")) {
             answer = String.format(
-                "현재 누적 결제 매출은 %,d원입니다. 이 중 플랫폼 순수익(수수료 20%%)은 %,d원, 메이커 정산 금액(80%%)은 %,d원입니다. [정산 관리] 탭에서 원클릭으로 정산 승인할 수 있습니다.",
-                stat.getTotalGmv(), stat.getPlatformFee(), stat.getMakerSettlement()
+                "현재 정상 결제 %d건 기준 고객 1건당 평균 결제 금액은 %,d원(누적 매출 %,d원)입니다. [주문 및 결제 관제] 탭에서 건별 결제 내역을 확인하실 수 있습니다.",
+                validOrderCnt, avgOrderAmt, stat.getTotalGmv()
+            );
+        } else if (q.contains("매출") || q.contains("수익") || q.contains("얼마") || q.contains("수수료") || q.contains("정산")) {
+            answer = String.format(
+                "현재 누적 결제 매출은 %,d원(평균 결제액 %,d원)입니다. 이 중 플랫폼 수익(수수료 20%%)은 %,d원, 메이커 정산 금액(80%%)은 %,d원입니다.",
+                stat.getTotalGmv(), avgOrderAmt, stat.getPlatformFee(), stat.getMakerSettlement()
             );
         } else if (q.contains("심사") || q.contains("대기") || q.contains("승인") || q.contains("프로젝트")) {
-            int safeCnt = 0;
-            for (ProductDTO p : allProjects) {
-                if ("PENDING".equals(p.getStatus())) {
-                    String[] sc = aiScores.get(p.getId());
-                    if (sc != null && Integer.parseInt(sc[0]) >= 85) safeCnt++;
-                }
-            }
-            answer = String.format(
-                "현재 전체 프로젝트는 %d건이며, 심사 대기는 %d건입니다. 그중 %d건은 AI 점수 85점 이상의 안전 프로젝트라 바로 일괄 승인하실 수 있습니다.",
-                stat.getTotalProjects(), stat.getPendingProjects(), safeCnt
-            );
+            answer = String.format("현재 전체 프로젝트는 %d건이며, 심사 대기는 %d건입니다.", stat.getTotalProjects(), stat.getPendingProjects());
         } else if (q.contains("환불") || q.contains("취소") || q.contains("이상") || q.contains("결제")) {
-            answer = String.format(
-                "전체 주문 %d건 중 환불/취소는 %d건(총 %,d원)이며, AI가 감지한 이상 거래 의심 건은 %d건입니다. [주문·결제 관제] 탭으로 이동해 확인해 보세요.",
-                stat.getTotalOrders(), stat.getRefundCount(), stat.getRefundedAmount(), anomalyOrders.size()
-            );
+            answer = String.format("전체 주문 %d건(평균 %,d원) 중 환불/취소는 %d건(%,d원), 이상 거래 의심은 %d건입니다.",
+                stat.getTotalOrders(), avgOrderAmt, stat.getRefundCount(), stat.getRefundedAmount(), anomalyOrders.size());
         } else if (q.contains("문의") || q.contains("고객") || q.contains("리뷰") || q.contains("cs") || q.contains("CS")) {
-            answer = String.format(
-                "답변 대기 중인 1:1 문의가 %d건, 등록된 서포터 리뷰가 %d건 있습니다. [CS 커뮤니티] 탭에서 AI 답변 초안 버튼으로 1초 만에 응답할 수 있습니다.",
-                stat.getWaitingQnaCount(), stat.getTotalComments()
-            );
-        } else if (q.contains("회원") || q.contains("유저") || q.contains("서포터") || q.contains("메이커")) {
-            answer = String.format(
-                "현재 가입된 회원은 총 %d명이며, 상세페이지 조회수 %d회 기준 결제 전환율은 %.2f%%입니다. [회원·메이커 CRM] 탭에서 VIP 보상이나 제재를 관리할 수 있습니다.",
-                stat.getTotalMembers(), stat.getTotalViews(), stat.getConversionRate()
-            );
-        } else if (q.contains("서버") || q.contains("상태") || q.contains("오류") || q.contains("백업")) {
-            Map<String, String> diag = adminDao.getServerDiagnostics();
-            answer = "현재 서버와 데이터베이스 상태는 [" + diag.get("dbStatus") + "]로 정상 작동 중입니다. "
-                   + "메모리 사용량은 " + diag.get("memoryUsed") + "이며, [시스템 로그] 탭에서 엑셀(CSV) 원클릭 백업이 가능합니다.";
+            answer = String.format("답변 대기 중인 1:1 문의가 %d건, 등록된 리뷰가 %d건 있습니다.", stat.getWaitingQnaCount(), stat.getTotalComments());
         } else {
             answer = String.format(
-                "현재 운영 요약입니다 — 매출 %,d원(수수료 %,d원) / 심사대기 %d건 / 미답변 문의 %d건 / 이상거래 주의 %d건. "
-              + "\"매출 알려줘\", \"심사 대기 몇 건?\", \"환불 현황\", \"미답변 문의\"처럼 편하게 물어보세요!",
-                stat.getTotalGmv(), stat.getPlatformFee(), stat.getPendingProjects(), stat.getWaitingQnaCount(), anomalyOrders.size()
+                "현재 운영 요약입니다 — 매출 %,d원(평균 결제액 %,d원, 수수료 %,d원) / 심사대기 %d건 / 미답변 문의 %d건 / 이상거래 주의 %d건.",
+                stat.getTotalGmv(), avgOrderAmt, stat.getPlatformFee(), stat.getPendingProjects(), stat.getWaitingQnaCount(), anomalyOrders.size()
             );
         }
 
@@ -513,50 +500,93 @@ public class AdminAutoPilotDAO {
     // =========================================================================
     // [내부 유틸리티: Gemini API 선택 호출 및 파싱 헬퍼]
     // =========================================================================
+ // [Gemini API 호출] 503/429 일시 혼잡 시 자동 재시도 포함
     private String callGeminiApi(String apiKey, String prompt) {
-        HttpURLConnection conn = null;
-        try {
-            URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + apiKey);
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("POST");
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            conn.setConnectTimeout(4000);
-            conn.setReadTimeout(6000);
-            conn.setDoOutput(true);
+        lastApiError = "";
+        String[] models = {
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
+            "gemini-4-hydrogen"
+        };
 
-            JsonObject textPart = new JsonObject();
-            textPart.addProperty("text", prompt);
-            JsonArray parts = new JsonArray();
-            parts.add(textPart);
-            JsonObject contentObj = new JsonObject();
-            contentObj.add("parts", parts);
-            JsonArray contents = new JsonArray();
-            contents.add(contentObj);
-            JsonObject body = new JsonObject();
-            body.add("contents", contents);
+        for (String model : models) {
+            for (int attempt = 1; attempt <= 2; attempt++) {
+                HttpURLConnection conn = null;
+                try {
+                    URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent");
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    conn.setRequestProperty("x-goog-api-key", apiKey.trim());
+                    conn.setConnectTimeout(8000);
+                    conn.setReadTimeout(25000);
+                    conn.setDoOutput(true);
 
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
-            }
+                    JsonObject textPart = new JsonObject();
+                    textPart.addProperty("text", prompt);
+                    JsonArray parts = new JsonArray();
+                    parts.add(textPart);
+                    JsonObject contentObj = new JsonObject();
+                    contentObj.add("parts", parts);
+                    JsonArray contents = new JsonArray();
+                    contents.add(contentObj);
+                    JsonObject body = new JsonObject();
+                    body.add("contents", contents);
 
-            if (conn.getResponseCode() == 200) {
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
+                    try (OutputStream os = conn.getOutputStream()) {
+                        os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                    }
+
+                    int code = conn.getResponseCode();
+                    if (code == 200) {
+                        StringBuilder sb = new StringBuilder();
+                        try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                            String line;
+                            while ((line = br.readLine()) != null) sb.append(line);
+                        }
+                        JsonObject json = JsonParser.parseString(sb.toString()).getAsJsonObject();
+                        JsonArray resParts = json.getAsJsonArray("candidates")
+                                                 .get(0).getAsJsonObject()
+                                                 .getAsJsonObject("content")
+                                                 .getAsJsonArray("parts");
+
+                        String finalText = "";
+                        for (int i = 0; i < resParts.size(); i++) {
+                            JsonObject partObj = resParts.get(i).getAsJsonObject();
+                            boolean isThought = partObj.has("thought") && partObj.get("thought").getAsBoolean();
+                            if (!isThought && partObj.has("text")) {
+                                finalText = partObj.get("text").getAsString().trim();
+                            }
+                        }
+                        if (!finalText.isEmpty()) {
+                            return finalText;
+                        }
+                    } else {
+                        StringBuilder err = new StringBuilder();
+                        if (conn.getErrorStream() != null) {
+                            try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getErrorStream(), StandardCharsets.UTF_8))) {
+                                String line;
+                                while ((line = br.readLine()) != null) err.append(line);
+                            }
+                        }
+                        lastApiError = "[" + model + " HTTP " + code + "]";
+                        System.out.println("[Gemini API 오류 " + attempt + "회차] " + lastApiError + " " + err.toString());
+
+                        // 503(일시 혼잡) 또는 429(요청 과다)면 1초 대기 후 1회 재시도, 그 외(404 등)는 바로 다음 모델로 이동
+                        if ((code == 503 || code == 429) && attempt == 1) {
+                            Thread.sleep(1000);
+                            continue;
+                        }
+                        break;
+                    }
+                } catch (Exception e) {
+                    lastApiError = "[" + model + " 예외] " + e.getMessage();
+                    System.out.println("[Gemini API 예외] " + lastApiError);
+                    break;
+                } finally {
+                    if (conn != null) conn.disconnect();
                 }
-                JsonObject json = JsonParser.parseString(sb.toString()).getAsJsonObject();
-                return json.getAsJsonArray("candidates")
-                           .get(0).getAsJsonObject()
-                           .getAsJsonObject("content")
-                           .getAsJsonArray("parts")
-                           .get(0).getAsJsonObject()
-                           .get("text").getAsString().trim();
             }
-        } catch (Exception ignored) {
-            // 네트워크/키 오류 시 호출부에서 자동으로 자체 AI 엔진으로 폴백
-        } finally {
-            if (conn != null) conn.disconnect();
         }
         return null;
     }
