@@ -48,6 +48,18 @@ String sessionUname=(String)session.getAttribute("user_name");
     <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 <script src="https://cdn.portone.io/v2/browser-sdk.js"></script>
 </head>
+<style>
+    .reservation-error {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border: 1px solid #ffc9c9;
+        border-radius: 8px;
+        background: #fff5f5;
+        color: #c92a2a;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+</style>
 <body>
 
 <!-- 상단 헤더 + 진행 단계 표시 바 (Step Indicator) -->
@@ -248,7 +260,8 @@ String sessionUname=(String)session.getAttribute("user_name");
                     <!-- 메인 결제 실행 버튼 -->
                     <button type="submit" id="reserveButton" class="btn-pay" style="margin-top:16px;" >
 💳 <%=nf.format(amount)%>원 펀딩 예약하기
-                    </button><p id="message" role="status"></p>
+                    </button>
+                    <div id="message" class="reservation-error" role="alert" hidden></div>
                 </div>
 
                 <!-- 우측 하단 안심 펀딩 안내 배지 -->
@@ -396,6 +409,9 @@ document.getElementById('orderForm').addEventListener('submit',async function(ev
     document.getElementById('finalAddress').value=address;
     registering=true;document.getElementById('reserveButton').disabled=true;
     const form=this;
+    const errorBox = form.querySelector('#message');
+    errorBox.hidden = true;
+    errorBox.textContent = '';
     try {
         const method=form.elements.method;
         const redirect=new URL('wadiz_billing_return.jsp',location.href);
@@ -408,13 +424,26 @@ document.getElementById('orderForm').addEventListener('submit',async function(ev
             customer:{customerId,fullName:form.receiver_name.value,phoneNumber:form.receiver_phone.value,
                 email:document.getElementById('customerEmail').value},redirectUrl:redirect.href
         });
-        if (!result || result.code || !result.billingKey) throw Error(result && result.message || '결제수단 등록을 완료하지 못했습니다.');
+        if (!result || result.code || !result.billingKey) {
+            const error = new Error(result?.message || '결제수단 등록에 실패했습니다.');
+            error.code = result?.code;
+            throw error;
+        }
         form.elements.billingKey.value=result.billingKey;
         sessionStorage.removeItem('funding:'+customerId);
         form.submit();
-    } catch(error) {
-        form.querySelector('#message').textContent=error.message;
-        registering=false;document.getElementById('reserveButton').disabled=false;
+    } catch (error) {
+        const invalidCardNumber =
+            error?.code === 'INVALID_CARD_NUMBER' ||
+            /\bINVALID_CARD_NUMBER\b/i.test(error?.message || '');
+
+        errorBox.textContent = invalidCardNumber
+            ? '카드번호를 다시 확인해 주세요.'
+            : '결제수단을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        errorBox.hidden = false;
+
+        registering = false;
+        document.getElementById('reserveButton').disabled = false;
     }
 });
 </script></body></html>
