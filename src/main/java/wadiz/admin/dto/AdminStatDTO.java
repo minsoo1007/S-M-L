@@ -24,6 +24,9 @@ public class AdminStatDTO {
     private double conversionRate;  // 조회 대비 결제 전환율 (%)
     private int waitingQnaCount;
     private int totalComments;
+    
+    private int editReqProjects;
+    private int cancelReqProjects;
 
     public AdminStatDTO() {}
 
@@ -74,4 +77,12 @@ public class AdminStatDTO {
 
     public int getTotalComments() { return totalComments; }
     public void setTotalComments(int totalComments) { this.totalComments = totalComments; }
+    
+    public int getEditReqProjects() { return editReqProjects; }
+    public void setEditReqProjects(int editReqProjects) { this.editReqProjects = editReqProjects; }
+
+    public int getCancelReqProjects() { return cancelReqProjects; }
+    public void setCancelReqProjects(int cancelReqProjects) { this.cancelReqProjects = cancelReqProjects; }
+
+    public int getChangeReqProjects() { return editReqProjects + cancelReqProjects; }
 }

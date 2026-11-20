@@ -40,11 +40,19 @@ public class WadizAdminAction implements Action {
             return delForward;
         }
 
-        // [AJAX 1] 비개발자용 AI 자연어 비서 질문 응답 (JSON)
+        // [AJAX 1] 비개발자용 AI 음성 · 자연어 비서 질문 응답 (JSON)
         if ("aiAsk".equals(mode)) {
             String question = request.getParameter("q");
             Map<String, Object> answerMap = autoDao.askAiAssistant(question);
             writeJson(response, gson.toJson(answerMap));
+            return null;
+        }
+
+        // [AJAX 1-2] AI 에이전트 실제 DB 명령 실행 (JSON)
+        if ("aiExec".equals(mode)) {
+            String cmd = request.getParameter("cmd");
+            Map<String, Object> execResult = autoDao.executeAgentCommand(cmd, resolveAdminId(request));
+            writeJson(response, gson.toJson(execResult));
             return null;
         }
 
@@ -61,7 +69,7 @@ public class WadizAdminAction implements Action {
             return null;
         }
 
-        // [다운로드] 8-2 데이터 센터: 원클릭 엑셀(CSV) 내보내기 (한글 깨짐 방지 UTF-8 BOM 포함)
+        // [다운로드] 8-2 데이터 센터: 원클릭 엑셀(CSV) 내보내기
         if ("exportCsv".equals(mode)) {
             String target = request.getParameter("target");
             exportCsv(response, adminDao, target != null ? target : "orders");
@@ -85,6 +93,7 @@ public class WadizAdminAction implements Action {
         List<String[]> categoryStats = adminDao.getCategoryStats();
         List<String[]> payMethodStats = adminDao.getPaymentMethodStats();
         List<String[]> conversionReport = adminDao.getConversionReport();
+        List<String[]> projectHistories = adminDao.getProjectChangeHistories();
 
         // 2. 프로젝트 심사 + AI 적합도 자동 채점
         List<ProductDTO> adminList = adminDao.getAdminProjects(filter);
@@ -132,7 +141,7 @@ public class WadizAdminAction implements Action {
             session.removeAttribute("adminToast");
         }
 
-        // 기존 속성명 100% 유지
+        // 기존 속성명 유지
         request.setAttribute("adminList", adminList);
         request.setAttribute("allProjects", allProjects);
         request.setAttribute("createdDates", createdDates);
@@ -175,6 +184,7 @@ public class WadizAdminAction implements Action {
         request.setAttribute("dailyTrendJson", gson.toJson(dailyTrend));
         request.setAttribute("categoryStatsJson", gson.toJson(categoryStats));
         request.setAttribute("payMethodJson", gson.toJson(payMethodStats));
+        request.setAttribute("projectHistories", projectHistories);
 
         ActionForward forward = new ActionForward();
         forward.setRedirect(false);
@@ -195,7 +205,7 @@ public class WadizAdminAction implements Action {
         response.setHeader("Content-Disposition", "attachment; filename=\"" + URLEncoder.encode(fileName, "UTF-8") + "\"");
 
         PrintWriter out = response.getWriter();
-        out.write('\uFEFF'); // 엑셀 한글 깨짐 방지 BOM
+        out.write('\uFEFF');
 
         if ("settlement".equals(target)) {
             out.println("프로젝트ID,프로젝트명,메이커,목표금액,펀딩액,달성률(%),수수료(20%),메이커정산액(80%),공정단계,정산상태,정산일시");

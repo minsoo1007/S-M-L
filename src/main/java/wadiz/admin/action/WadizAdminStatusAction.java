@@ -34,7 +34,50 @@ public class WadizAdminStatusAction implements Action {
             // =================================================================
             // [AI · 오토파일럿 자동화 제어]
             // =================================================================
-            case "RUN_AUTOPILOT_ALL": {
+        case "UNDO_AI_PROJECT": {
+            int productId = parseIntSafe(request.getParameter("productId"), 0);
+            String undoStatus = request.getParameter("undoStatus");
+            if (undoStatus == null || undoStatus.isEmpty()) undoStatus = "PENDING";
+            if (productId > 0) {
+                adminDao.updateProjectStatusWithReason(productId, undoStatus, "관리자 1클릭 원복 처리", adminId);
+                toastMsg = "프로젝트 #" + productId + "의 AI 처리가 취소되어 [" + undoStatus + "] 상태로 원복되었습니다.";
+            }
+            break;
+        }
+        case "AUTO_APPROVE_EDIT": {
+            int cnt = autoDao.autoApproveSafeEditRequests(adminId);
+            toastMsg = "AI 검증 통과 판매자 수정 신청 " + cnt + "건을 일괄 승인했습니다.";
+            break;
+        }
+        case "EDIT_APPROVE": {
+            int productId = parseIntSafe(request.getParameter("productId"), 0);
+            if (productId > 0) {
+                adminDao.approveEditRequest(productId, adminId);
+                toastMsg = "프로젝트 #" + productId + "의 수정 권한이 승인되었습니다. 이제 판매자 마이페이지에서 직접 수정할 수 있습니다.";
+            }
+            break;
+        }
+        case "CANCEL_APPROVE": {
+            int productId = parseIntSafe(request.getParameter("productId"), 0);
+            if (productId > 0) {
+                int refCnt = adminDao.approveCancelRequest(productId, adminId);
+                toastMsg = "프로젝트 #" + productId + "의 취소가 승인되어 DB 기록이 보존되었습니다."
+                         + (refCnt > 0 ? " (기존 결제 " + refCnt + "건 자동 환불 완료)" : "");
+            }
+            break;
+        }
+        case "CANCEL_REJECT": {
+            int productId = parseIntSafe(request.getParameter("productId"), 0);
+            String reason = request.getParameter("rejectReason");
+            if (productId > 0) {
+                adminDao.rejectCancelRequest(productId, reason, adminId);
+                toastMsg = "프로젝트 #" + productId + "의 취소 신청이 거절되어 기존 승인 상태가 유지됩니다.";
+            }
+            break;
+        }
+        
+        
+        case "RUN_AUTOPILOT_ALL": {
                 toastMsg = autoDao.runFullAutoPilot(adminId);
                 break;
             }

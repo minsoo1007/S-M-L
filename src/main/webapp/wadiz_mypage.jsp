@@ -28,6 +28,9 @@
     }
 
     List<ProductDTO> myProjects = (List<ProductDTO>) request.getAttribute("myProjects");
+    Map<Integer, String[]> projectMetaMap = (Map<Integer, String[]>) request.getAttribute("projectMetaMap");
+    if (projectMetaMap == null) projectMetaMap = new HashMap<Integer, String[]>();
+    
     if (myProjects == null) myProjects = new ArrayList<ProductDTO>();
 
     Map<String, String> userDetail = (Map<String, String>) request.getAttribute("userDetail");
@@ -121,11 +124,22 @@
         <div class="alert-toast">🔄 선택한 펀딩 참여 내역이 정상적으로 취소(환불) 처리되었으며 프로젝트 모금액에서 차감되었습니다.</div>
     <% } %>
     <% if ("cancel".equals(projMsg)) { %>
-        <div class="alert-toast">🚫 프로젝트 취소 신청이 정상적으로 접수되었습니다.</div>
+        <div class="alert-toast">🚫 프로젝트 취소 신청이 정상적으로 접수되었습니다.</div>  
     <% } else if ("edit".equals(projMsg)) { %>
         <div class="alert-toast">✏️ 프로젝트 수정 신청이 정상적으로 접수되었습니다.</div>
     <% } else if ("expired".equals(projMsg)) { %>
         <div class="alert-toast" style="background:#fff5f5; color:#e03131; border-color:#ffc9c9;">⚠️ 진행 기간이 종료된 프로젝트는 수정/취소 신청을 할 수 없습니다.</div>
+    <% } %>
+    <% if ("cancel".equals(projMsg)) { %>
+        <div class="alert-toast">🚫 프로젝트 취소 신청이 접수되었습니다. 관리자 승인 후 취소 처리됩니다.</div>
+    <% } else if ("edit".equals(projMsg)) { %>
+        <div class="alert-toast">✏️ 프로젝트 수정 권한 신청이 접수되었습니다. 관리자가 승인하면 즉시 수정 버튼이 열립니다.</div>
+    <% } else if ("editDone".equals(projMsg)) { %>
+        <div class="alert-toast">✅ 프로젝트 내용·금액·종료일이 성공적으로 수정되었으며 변경 기록이 DB에 저장되었습니다!</div>
+    <% } else if ("editDenied".equals(projMsg)) { %>
+        <div class="alert-toast" style="background:#fff5f5; color:#e03131; border-color:#ffc9c9;">⚠️ 관리자 수정 권한 승인을 받은 프로젝트만 수정할 수 있습니다.</div>
+    <% } else if ("expired".equals(projMsg)) { %>
+        <div class="alert-toast" style="background:#fff5f5; color:#e03131; border-color:#ffc9c9;">⚠️ 진행 기간이 종료되었거나 취소된 프로젝트는 신청할 수 없습니다.</div>
     <% } %>
 
     <!-- 상단 프로필 요약 배너 (+ 서포터 등급 & 기본 배송지 설정 바로가기 버튼 탑재) -->
@@ -337,9 +351,12 @@
     <!-- ===================================================================
          탭 2: 내가 만든 프로젝트 내역
          =================================================================== -->
+    <!-- ===================================================================
+         탭 2: 내가 만든 프로젝트 내역 (수정 권한 UI · 회색 반투명 취소 기록 보존)
+         =================================================================== -->
     <div class="mypage-tab-content" id="tab-projects">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-            <p style="font-size:14px; color:#495057;">내가 직접 개설 신청한 프로젝트의 심사 상태와 실시간 모금 현황입니다.</p>
+            <p style="font-size:14px; color:#495057;">내가 직접 개설 신청한 프로젝트의 심사 상태, 수정 권한, 취소 기록 및 실시간 모금 현황입니다.</p>
             <a href="Maker.wa" style="padding:9px 16px; background:#00c4c4; color:#fff; border-radius:8px; font-size:13px; font-weight:800;">
                 + 새 프로젝트 만들기
             </a>
@@ -352,51 +369,104 @@
             </div>
         <% } else { 
             for (ProductDTO mp : myProjects) { 
-                boolean isExpired = mp.getRemainingDay() <= 0;
-                String st = mp.getStatus();
+                String st = mp.getStatus() != null ? mp.getStatus() : "APPROVED";
+                boolean isCanceled = "CANCELED".equalsIgnoreCase(st);
+                boolean isEditAllowed = "EDIT_ALLOWED".equalsIgnoreCase(st);
+                boolean isEditReq = "EDIT_REQ".equalsIgnoreCase(st);
+                boolean isCancelReq = "CANCEL_REQ".equalsIgnoreCase(st);
+                boolean isExpired = mp.getRemainingDay() <= 0 && !isEditAllowed;
+
+                String[] meta = projectMetaMap.get(mp.getId());
+                String endDateStr = (meta != null && meta[0] != null) ? meta[0] : java.time.LocalDate.now().plusDays(Math.max(0, mp.getRemainingDay())).toString();
+                String updDateStr = (meta != null && meta[2] != null && !"-".equals(meta[2])) ? meta[2] : "";
+
                 String stLabel = "APPROVED".equalsIgnoreCase(st) ? "✅ 승인완료"
                                : ("REJECTED".equalsIgnoreCase(st) ? "❌ 심사반려"
-                               : ("CANCEL_REQ".equalsIgnoreCase(st) ? "🚫 취소신청됨"
-                               : ("EDIT_REQ".equalsIgnoreCase(st) ? "✏️ 수정신청됨" : "⏳ 심사대기")));
-                String safeTitle = mp.getTitle() != null ? mp.getTitle().replace("'", "\\'").replace("\"", "&quot;") : "";
-                String safeCore = mp.getCoreMessage() != null ? mp.getCoreMessage().replace("'", "\\'").replace("\"", "&quot;").replace("\n", " ") : "";
+                               : (isCanceled ? "🚫 취소 완료 (기록 보존)"
+                               : (isEditAllowed ? "🔓 수정 권한 승인됨"
+                               : (isCancelReq ? "⏳ 취소 승인 대기중"
+                               : (isEditReq ? "⏳ 수정 승인 대기중" : "⏳ 심사대기")))));
+
+                String cardStyle = isCanceled
+                    ? "opacity:0.55; background:#f1f3f5; filter:grayscale(75%); border:1.5px dashed #adb5bd;"
+                    : (isEditAllowed ? "border:2px solid #00c4c4; background:#f3fdfc;" : "");
+
+                String safeTitle = mp.getTitle() != null ? mp.getTitle().replace("\\", "\\\\").replace("'", "\\'").replace("\"", "&quot;") : "";
+                String safeCore = mp.getCoreMessage() != null ? mp.getCoreMessage().replace("\\", "\\\\").replace("'", "\\'").replace("\"", "&quot;").replace("\r", " ").replace("\n", " ") : "";
         %>
-            <div class="order-card">
-                <a href="Detail.wa?id=<%= mp.getId() %>">
+            <div class="order-card" style="<%= cardStyle %>">
+                <a href="<%= isCanceled ? "javascript:void(0)" : ("Detail.wa?id=" + mp.getId()) %>" style="<%= isCanceled ? "pointer-events:none;" : "" %>">
                     <img src="<%= mp.getThumbnailUrl() %>" alt="썸네일" onerror="this.src='https://placehold.co/200x150/f1f3f5/adb5bd?text=S-M-L';">
                 </a>
                 <div style="flex:1;">
-                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                        <span class="status-badge <%= st %>"><%= stLabel %></span>
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                        <span class="status-badge <%= st %>"
+                              style="<%= isCanceled ? "background:#495057; color:#fff;" : (isEditAllowed ? "background:#00c4c4; color:#fff;" : "") %>">
+                            <%= stLabel %>
+                        </span>
                         <span style="font-size:12px; color:#868e96;">
                             프로젝트 #<%= mp.getId() %> · <%= mp.getCategory() %> · 
-                            <%= isExpired ? "<strong style='color:#e03131;'>기간 만료</strong>" : "남은 기간 " + mp.getRemainingDay() + "일" %>
+                            <% if (isCanceled) { %>
+                                <strong style="color:#495057;">취소 처리됨</strong>
+                            <% } else if (mp.getRemainingDay() <= 0) { %>
+                                <strong style="color:#e03131;">기간 만료 (<%= endDateStr %>)</strong>
+                            <% } else { %>
+                                종료일 <strong><%= endDateStr %></strong> (D-<%= mp.getRemainingDay() %>일)
+                            <% } %>
                         </span>
                     </div>
-                    <h4 style="font-size:16px; margin:4px 0;">
-                        <a href="Detail.wa?id=<%= mp.getId() %>"><%= mp.getTitle() %></a>
+                    <h4 style="font-size:16px; margin:4px 0; <%= isCanceled ? "text-decoration:line-through; color:#868e96;" : "" %>">
+                        <a href="<%= isCanceled ? "javascript:void(0)" : ("Detail.wa?id=" + mp.getId()) %>"
+                           style="<%= isCanceled ? "color:#868e96; pointer-events:none;" : "" %>"><%= mp.getTitle() %></a>
                     </h4>
                     <div style="font-size:13px; color:#868e96;">
-                        목표 금액: <%= nf.format(mp.getTargetAmount()) %>원
+                        목표 금액: <strong><%= nf.format(mp.getTargetAmount()) %>원</strong>
+                        <% if (!updDateStr.isEmpty()) { %>
+                            <span style="margin-left:8px; font-size:11.5px; color:#0ca678;">· 최근 반영: <%= updDateStr %></span>
+                        <% } %>
                     </div>
+                    <% if (isCanceled) { %>
+                        <div style="margin-top:6px; font-size:12px; color:#495057; font-weight:700;">
+                            📌 관리자 승인으로 취소된 프로젝트입니다. (기존 기록 보존)
+                        </div>
+                    <% } else if (isEditAllowed) { %>
+                        <div style="margin-top:6px; font-size:12px; color:#087f5b; font-weight:800;">
+                            ✨ 관리자가 수정 권한을 승인했습니다! 우측 버튼으로 제목·금액·종료일을 직접 수정하세요.
+                        </div>
+                    <% } %>
                 </div>
                 <div style="text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
                     <div>
-                        <div style="font-size:18px; font-weight:900; color:#00c4c4;"><%= nf.format(mp.getTotalAmount()) %>원</div>
+                        <div style="font-size:18px; font-weight:900; <%= isCanceled ? "color:#868e96; text-decoration:line-through;" : "color:#00c4c4;" %>">
+                            <%= nf.format(mp.getTotalAmount()) %>원
+                        </div>
                         <div style="font-size:12.5px; font-weight:800; color:#495057;">
                             달성률 <%= nf.format(mp.getAchievementRate()) %>% (서포터 <%= mp.getSupporters() %>명)
                         </div>
                     </div>
-                    <div style="display:flex; gap:6px;">
-                        <% if (isExpired) { %>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                        <% if (isCanceled) { %>
+                            <button type="button" disabled style="padding:7px 12px; border:1px solid #ced4da; border-radius:6px; font-size:12px; font-weight:800; color:#6c757d; background:#e9ecef; cursor:not-allowed;">🚫 취소 완료됨</button>
+                        <% } else if (isEditAllowed) { %>
+                            <button type="button"
+                                    onclick="openApplyEditModal(<%= mp.getId() %>, '<%= safeTitle %>', '<%= safeCore %>', <%= mp.getTargetAmount() %>, <%= mp.getTotalAmount() %>, '<%= endDateStr %>', <%= mp.getRemainingDay() %>)"
+                                    style="padding:8px 14px; border:none; border-radius:6px; font-size:12.5px; font-weight:900; color:#fff; background:#00c4c4; cursor:pointer; box-shadow:0 2px 8px rgba(0,196,196,0.35);">
+                                ✏️ 지금 프로젝트 수정하기
+                            </button>
+                        <% } else if (isEditReq) { %>
+                            <button type="button" disabled style="padding:7px 11px; border:1px solid #d0bfff; border-radius:6px; font-size:12px; font-weight:700; color:#7950f2; background:#f3f0ff; cursor:not-allowed;">⏳ 수정 권한 승인 대기중</button>
+                        <% } else if (isCancelReq) { %>
+                            <button type="button" disabled style="padding:7px 11px; border:1px solid #ffc9c9; border-radius:6px; font-size:12px; font-weight:700; color:#e03131; background:#fff5f5; cursor:not-allowed;">⏳ 취소 승인 대기중</button>
+                        <% } else if (isExpired) { %>
                             <button type="button" disabled style="padding:7px 11px; border:1px solid #dee2e6; border-radius:6px; font-size:12px; font-weight:700; color:#adb5bd; background:#f1f3f5; cursor:not-allowed;">수정신청 (마감됨)</button>
                             <button type="button" disabled style="padding:7px 11px; border:1px solid #dee2e6; border-radius:6px; font-size:12px; font-weight:700; color:#adb5bd; background:#f1f3f5; cursor:not-allowed;">취소신청 (마감됨)</button>
                         <% } else { %>
-                            <button type="button" onclick="openEditProjectModal(<%= mp.getId() %>, '<%= safeTitle %>', '<%= safeCore %>')"
+                            <button type="button" onclick="openRequestEditModal(<%= mp.getId() %>, '<%= safeTitle %>')"
                                     style="padding:7px 11px; border:1px solid #00c4c4; border-radius:6px; font-size:12px; font-weight:700; color:#00c4c4; background:#fff; cursor:pointer;">✏️ 프로젝트 수정신청</button>
-                            <form action="MyPage.wa" method="post" style="display:inline;" onsubmit="return confirm('정말 이 프로젝트의 취소를 신청하시겠습니까?');">
+                            <form action="MyPage.wa" method="post" style="display:inline;" onsubmit="return confirmCancelProject(this);">
                                 <input type="hidden" name="mode" value="cancelProject">
                                 <input type="hidden" name="product_id" value="<%= mp.getId() %>">
+                                <input type="hidden" name="cancel_reason" value="">
                                 <button type="submit" style="padding:7px 11px; border:1px solid #ffc9c9; border-radius:6px; font-size:12px; font-weight:700; color:#e03131; background:#fff5f5; cursor:pointer;">🚫 프로젝트 취소신청</button>
                             </form>
                         <% } %>
@@ -489,18 +559,64 @@
         <% } %>
     </div>
 </div>
-<div id="editProjectModal" class="modal-overlay">
-    <div class="modal-box" style="max-width:460px;">
-        <button type="button" class="modal-close" onclick="closeEditProjectModal()">&times;</button>
-        <h3 style="font-size:18px; font-weight:900; margin-bottom:12px;">✏️ 프로젝트 수정 신청</h3>
+<!-- [모달 1] 관리자에게 수정 권한 신청 모달 -->
+<div id="requestEditModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:440px;">
+        <button type="button" class="modal-close" onclick="closeModalById('requestEditModal')">&times;</button>
+        <h3 style="font-size:18px; font-weight:900; margin-bottom:6px;">✏️ 프로젝트 수정 권한 신청</h3>
+        <p id="req_edit_target_title" style="font-size:13px; color:#868e96; margin-bottom:14px;"></p>
         <form action="MyPage.wa" method="post">
             <input type="hidden" name="mode" value="editProject">
-            <input type="hidden" name="product_id" id="edit_proj_id">
+            <input type="hidden" name="product_id" id="req_edit_proj_id">
+            <label class="input-label">수정 요청 사유 (관리자 검토용) *</label>
+            <textarea name="edit_reason" id="req_edit_reason" class="input-field" rows="3"
+                      placeholder="예: 리워드 목표 금액 조정 및 프로젝트 종료일 연장을 위해 수정을 요청합니다." required style="margin-bottom:14px;"></textarea>
+            <button type="submit" class="btn-pay" style="margin-top:0;">관리자에게 수정 권한 신청하기</button>
+        </form>
+    </div>
+</div>
+
+<!-- [모달 2] 수정 권한 승인(EDIT_ALLOWED) 후 실제 프로젝트 수정 모달 (금액 · 종료일 동시 반영) -->
+<div id="applyEditModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:520px;">
+        <button type="button" class="modal-close" onclick="closeModalById('applyEditModal')">&times;</button>
+        <h3 style="font-size:18px; font-weight:900; margin-bottom:6px; color:#087f5b;">🔓 프로젝트 수정 (관리자 권한 승인됨)</h3>
+        <p style="font-size:12.5px; color:#868e96; margin-bottom:14px;">
+            금액과 종료일을 수정하면 DB의 기존 값과 달성률·남은 기간이 즉시 동기화되며 변경 이력이 기록됩니다.
+        </p>
+        <form action="MyPage.wa" method="post">
+            <input type="hidden" name="mode" value="applyEditProject">
+            <input type="hidden" name="product_id" id="apply_proj_id">
+
             <label class="input-label">프로젝트 제목 *</label>
-            <input type="text" name="edit_title" id="edit_proj_title" class="input-field" required style="margin-bottom:12px;">
+            <input type="text" name="edit_title" id="apply_proj_title" class="input-field" required style="margin-bottom:10px;">
+
             <label class="input-label">핵심 스토리 요약 *</label>
-            <textarea name="edit_core_message" id="edit_proj_core" class="input-field" rows="4" required style="margin-bottom:14px;"></textarea>
-            <button type="submit" class="btn-pay" style="margin-top:0;">수정 신청 제출하기</button>
+            <textarea name="edit_core_message" id="apply_proj_core" class="input-field" rows="3" required style="margin-bottom:10px;"></textarea>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+                <div>
+                    <label class="input-label">목표 펀딩 금액 (원) *</label>
+                    <input type="number" name="edit_target_amount" id="apply_proj_target" class="input-field" min="10000" step="10000" required>
+                </div>
+                <div>
+                    <label class="input-label">현재 펀딩 금액 (원) *</label>
+                    <input type="number" name="edit_total_amount" id="apply_proj_total" class="input-field" min="0" step="1000" required>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
+                <div>
+                    <label class="input-label">프로젝트 종료일 *</label>
+                    <input type="date" name="edit_end_date" id="apply_proj_end_date" class="input-field" onchange="syncDaysFromEndDate()" required>
+                </div>
+                <div>
+                    <label class="input-label">남은 기간 (자동 계산, 일)</label>
+                    <input type="number" name="edit_remaining_day" id="apply_proj_rem_day" class="input-field" min="0" oninput="syncEndDateFromDays()" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-pay" style="margin-top:0; background:#00c4c4;">💾 수정 내용 DB에 즉시 반영하기</button>
         </form>
     </div>
 </div>
@@ -644,6 +760,56 @@ function openEditProjectModal(id, title, coreMsg) {
 }
 function closeEditProjectModal() {
     document.getElementById('editProjectModal').classList.remove('active');
+}
+
+function openRequestEditModal(id, title) {
+    document.getElementById('req_edit_proj_id').value = id;
+    document.getElementById('req_edit_target_title').textContent = '대상 프로젝트: ' + title;
+    document.getElementById('req_edit_reason').value = '';
+    document.getElementById('requestEditModal').classList.add('active');
+}
+
+function openApplyEditModal(id, title, coreMsg, targetAmt, totalAmt, endDateStr, remDay) {
+    document.getElementById('apply_proj_id').value = id;
+    document.getElementById('apply_proj_title').value = title;
+    document.getElementById('apply_proj_core').value = coreMsg;
+    document.getElementById('apply_proj_target').value = targetAmt;
+    document.getElementById('apply_proj_total').value = totalAmt;
+    document.getElementById('apply_proj_end_date').value = endDateStr;
+    document.getElementById('apply_proj_rem_day').value = remDay;
+    document.getElementById('applyEditModal').classList.add('active');
+}
+
+function closeModalById(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('active');
+}
+
+function syncDaysFromEndDate() {
+    const val = document.getElementById('apply_proj_end_date').value;
+    if (!val) return;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = new Date(val + 'T00:00:00');
+    const diffDays = Math.max(0, Math.round((target - today) / (1000 * 60 * 60 * 24)));
+    document.getElementById('apply_proj_rem_day').value = diffDays;
+}
+
+function syncEndDateFromDays() {
+    const days = parseInt(document.getElementById('apply_proj_rem_day').value || '0', 10);
+    const d = new Date();
+    d.setDate(d.getDate() + Math.max(0, days));
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    document.getElementById('apply_proj_end_date').value = yyyy + '-' + mm + '-' + dd;
+}
+
+function confirmCancelProject(form) {
+    const reason = prompt('관리자에게 전달할 프로젝트 취소 사유를 입력해 주세요:', '일정 및 제작 사정으로 인한 프로젝트 취소 요청');
+    if (reason === null) return false;
+    form.querySelector('input[name="cancel_reason"]').value = reason.trim();
+    return true;
 }
 </script>
 <%@ include file="wadiz_footer.jsp" %>
