@@ -1,0 +1,119 @@
+@charset "UTF-8";
+
+* {
+    box-sizing: border-box;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* [자동 세로 반응형] 윈도우 창 높이(vh)에 비례해 배너·랭킹 높이 자동 조절
+   clamp(최소값, 창 높이 비율, 최대값)으로 너무 작아지거나 커지는 것 방지*/
+.hero-slider-wrap {
+    min-height: clamp(220px, 38vh, 380px) !important;
+}
+.ranking-card {
+    max-height: clamp(200px, 38vh, 380px) !important;
+    overflow-y: auto !important;
+}
+.ranking-list {
+    min-height: auto !important;
+}
+
+/* [자동 가로 반응형] 윈도우 창 너비에 맞춰 상품 카드 열 개수 자동 계산
+   별도 @media 없이 4열 -> 3열 -> 2열 -> 1열로 자동 줄바꿈 및 간격(vw) 조절 */
+#projectGrid, .product-grid, .card-grid {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+    gap: clamp(10px, 1.5vw, 20px) !important;
+}
+
+/* [자동 비율 감지 반응형] 창이 세로로 길어지거나(portrait)
+   가로:세로 비율이 좁아지면(반 화면·모바일) 자동으로 앱 구조 전환 */
+@media screen and (max-width: 780px){
+    /* 양옆 윙 배너 숨기기 */
+    .wing-left-banner,
+    .wing-right-dock {
+        display: none !important;
+    }
+
+    /* 상단 헤더(로고 + 검색창 + 메뉴) 세로 배치 */
+    .gnb-top {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 12px 16px !important;
+        height: auto !important;
+    }
+    .search-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+    }
+    .user-menu {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        gap: 8px !important;
+    }
+
+    /* 히어로 배너 + 실시간 랭킹 1열 배치 */
+    .hero-section {
+        grid-template-columns: 1fr !important;
+        padding: 0 16px !important;
+        gap: 16px !important;
+    }
+
+    /* 랭킹 항목 높이 컴팩트하게 축소 */
+    .ranking-card {
+        padding: 14px 16px !important;
+    }
+    .ranking-list .rank-item {
+        min-height: 36px !important;
+        padding: 4px 0 !important;
+        font-size: 13px !important;
+    }
+
+    /* 퀵 카테고리 가로 스크롤(앱 스타일) */
+    .quick-category {
+        justify-content: flex-start !important;
+        overflow-x: auto !important;
+        padding: 0 16px !important;
+        flex-wrap: nowrap !important;
+    }
+
+    /* 본문 컨테이너 좌우 여백 통일 */
+    .container, .mypage-container, .support-container, main {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    /* 마이페이지 / 고객센터 / 푸터 세로 배치 */
+    .mypage-layout, .support-layout, .footer-top, .footer-bottom {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+    }
+
+    /* 표(테이블) 가로 스크롤 허용 */
+    table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    /* 모달 팝업 크기 맞춤 */
+    .modal-content, .modal-box {
+        width: 92% !important;
+        max-width: 92% !important;
+        margin: 16px auto !important;
+    }
+
+    body {
+        font-size: 14px;
+    }
+}
