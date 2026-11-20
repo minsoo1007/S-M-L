@@ -41,12 +41,12 @@
     <div class="footer-inner">
         <div class="footer-top-nav">
             <div class="f-nav-left">
-                <a href="javascript:void(0)" onclick="alert('S-M-L 서비스 이용약관 안내입니다.')">회원가입약관</a>
-                <a href="javascript:void(0)" onclick="alert('S-M-L 서비스 이용약관 안내입니다.')">서비스이용약관</a>
-                <a href="javascript:void(0)" style="font-weight:800; color:#212529;" onclick="alert('개인정보처리방침 안내입니다.')">개인정보처리방침</a>
-                <a href="javascript:void(0)" onclick="alert('운영정책 안내입니다.')">운영정책</a>
-                <a href="Maker.wa" style="color:#00c4c4; font-weight:700;">제휴·메이커 입점문의</a>
-            </div>
+    		<a href="javascript:void(0)" onclick="openTermsModal('회원가입약관', 'terms_join.png')">회원가입약관</a>
+    		<a href="javascript:void(0)" onclick="openTermsModal('서비스이용약관', 'terms_service.png')">서비스이용약관</a>
+    		<a href="javascript:void(0)" style="font-weight:800; color:#212529;" onclick="openTermsModal('개인정보처리방침', 'terms_privacy.png')">개인정보처리방침</a>
+    		<a href="javascript:void(0)" onclick="openTermsModal('운영정책', 'terms_policy.png')">운영정책</a>
+    		<a href="Maker.wa" style="color:#00c4c4; font-weight:700;">제휴·메이커 입점문의</a>
+</div>
             <div class="f-nav-right">
                 <a href="Main.wa">홈으로</a>
                 <a href="Support.wa" style="color:#00c4c4; font-weight:800;">🎧 고객센터(FAQ·문의)</a>
@@ -89,6 +89,126 @@
         </div>
     </div>
 </footer>
+
+<style>
+.sml-terms-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 100000;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+.sml-terms-backdrop.active {
+    display: flex;
+}
+.sml-terms-modal {
+    background: #fff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+.sml-terms-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid #e9ecef;
+    background: #f8f9fa;
+}
+.sml-terms-header h4 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: #212529;
+}
+.sml-terms-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    line-height: 1;
+    color: #868e96;
+    cursor: pointer;
+    padding: 0 4px;
+}
+.sml-terms-close:hover {
+    color: #212529;
+}
+.sml-terms-body {
+    padding: 16px;
+    overflow-y: auto;
+    text-align: center;
+    background: #f1f3f5;
+}
+.sml-terms-body img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    display: block;
+}
+.sml-terms-footer {
+    padding: 12px 20px;
+    border-top: 1px solid #e9ecef;
+    text-align: right;
+    background: #fff;
+}
+.sml-terms-confirm {
+    background: #00c4c4;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 20px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.sml-terms-confirm:hover {
+    background: #00a8a8;
+}
+</style>
+
+<div id="smlTermsBackdrop" class="sml-terms-backdrop no-print" onclick="if(event.target === this) closeTermsModal()">
+    <div class="sml-terms-modal">
+        <div class="sml-terms-header">
+            <h4 id="smlTermsTitle">약관 안내</h4>
+            <button type="button" class="sml-terms-close" onclick="closeTermsModal()" aria-label="닫기">&times;</button>
+        </div>
+        <div class="sml-terms-body">
+            <img id="smlTermsImg" src="" alt="정관 이미지">
+        </div>
+        <div class="sml-terms-footer">
+            <button type="button" class="sml-terms-confirm" onclick="closeTermsModal()">확인</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function openTermsModal(title, fileName) {
+    var backdrop = document.getElementById('smlTermsBackdrop');
+    document.getElementById('smlTermsTitle').textContent = 'S-M-L ' + title;
+    document.getElementById('smlTermsImg').src = '<%= request.getContextPath() %>/images/' + fileName;
+    backdrop.classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeTermsModal() {
+    var backdrop = document.getElementById('smlTermsBackdrop');
+    backdrop.classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeTermsModal();
+});
+</script>
 
 <% if (showChatbot) { %>
 <!-- CSS 캐시와 무관하게 100% 정상 출력되도록 챗봇 전용 스타일 직접 내장 -->
@@ -446,3 +566,19 @@ function generateFallbackReply(q) {
 }
 </script>
 <% } %>
+<script>
+(function() {
+    if (!document.querySelector('meta[name="viewport"]')) {
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, initial-scale=1.0';
+        document.head.appendChild(meta);
+    }
+    if (!document.querySelector('link[href*="responsive.css"]')) {
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '<%= request.getContextPath() %>/css/responsive.css?v=4';
+        document.head.appendChild(link);
+    }
+})();
+</script>
