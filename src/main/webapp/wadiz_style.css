@@ -3430,7 +3430,7 @@ body > div:not(.modal-overlay):not(.share-toast) {
 }
 
 /* ==========================================================================
-   25. 스마트 검색창 드롭다운 (최근/인기 검색어) & 오픈예정(Coming Soon) 섹션
+   25. 스마트 검색창 드롭다운 (최근 검색어) & 오픈예정(Coming Soon) 섹션
    ========================================================================== */
 .search-container {
     position: relative;
@@ -3441,7 +3441,8 @@ body > div:not(.modal-overlay):not(.share-toast) {
     position: absolute;
     top: calc(100% + 10px);
     left: 0;
-    width: 480px;
+    width: 100%;
+    box-sizing: border-box;
     background: #fff;
     border: 1.5px solid #212529;
     border-radius: 16px;
@@ -3453,12 +3454,6 @@ body > div:not(.modal-overlay):not(.share-toast) {
 
 .search-dropdown-layer.active {
     display: block;
-}
-
-.search-drop-grid {
-    display: grid;
-    grid-template-columns: 1fr 1.1fr;
-    gap: 18px;
 }
 
 .search-drop-col-title {
@@ -3514,47 +3509,6 @@ body > div:not(.modal-overlay):not(.share-toast) {
 
 .recent-kw-del:hover {
     color: #e03131;
-}
-
-.hot-kw-list {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.hot-kw-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    font-weight: 700;
-    color: #212529;
-    padding: 5px 8px;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: background 0.15s;
-}
-
-.hot-kw-item:hover {
-    background: #e6fcf5;
-    color: var(--primary);
-}
-
-.hot-kw-num {
-    width: 18px;
-    font-weight: 900;
-    color: var(--primary);
-    text-align: center;
-}
-
-.hot-kw-tag {
-    margin-left: auto;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 6px;
-    border-radius: 6px;
-    background: #fff0f6;
-    color: #e64980;
 }
 
 /* 오픈예정 (Coming Soon) 섹션 */

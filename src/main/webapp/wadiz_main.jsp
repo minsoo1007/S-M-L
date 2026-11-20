@@ -53,7 +53,7 @@
     <title>S-M-L 스몰 미디움 라지를 이루는 네 남자의 프로젝트</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="wadiz_style.css?v=25">
+    <link rel="stylesheet" href="wadiz_style.css?v=26">
     <style>
         /* 히어로 배너 높이 및 내부 여백 완벽 보정 */
         .hero-section {
@@ -236,38 +236,11 @@
             <button type="submit"><i class="fa-solid fa-magnifying-glass"></i></button>
 
             <div id="searchDropdownLayer" class="search-dropdown-layer">
-                <div class="search-drop-grid">
-                    <div style="border-right:1px solid #f1f3f5; padding-right:14px;">
-                        <div class="search-drop-col-title">
-                            <span>🕒 최근 검색어</span>
-                            <span onclick="clearAllRecentKeywords(event)" style="font-size:11px; color:#868e96; cursor:pointer; font-weight:700;">전체삭제</span>
-                        </div>
-                        <div id="recentKeywordListBox" class="recent-kw-list"></div>
-                    </div>
-                    <div>
-                        <div class="search-drop-col-title">
-                            <span>🔥 실시간 급상승 TOP 5</span>
-                            <span style="font-size:10.5px; color:#00c4c4; font-weight:800;">LIVE</span>
-                        </div>
-                        <div class="hot-kw-list">
-                            <div class="hot-kw-item" onclick="quickSearchByKeyword('캡슐머신')">
-                                <span class="hot-kw-num">1</span><span>캡슐머신</span><span class="hot-kw-tag">HOT</span>
-                            </div>
-                            <div class="hot-kw-item" onclick="quickSearchByKeyword('손글씨')">
-                                <span class="hot-kw-num">2</span><span>손글씨 교정</span><span class="hot-kw-tag">급상승</span>
-                            </div>
-                            <div class="hot-kw-item" onclick="quickSearchByKeyword('청소기')">
-                                <span class="hot-kw-num">3</span><span>초경량 무선 청소기</span><span style="margin-left:auto; font-size:11px; color:#fa5252;">▲ 2</span>
-                            </div>
-                            <div class="hot-kw-item" onclick="quickSearchByKeyword('앰플')">
-                                <span class="hot-kw-num" style="color:#495057;">4</span><span>시카 모공 앰플</span><span style="margin-left:auto; font-size:11px; color:#fa5252;">▲ 1</span>
-                            </div>
-                            <div class="hot-kw-item" onclick="quickSearchByKeyword('요거트')">
-                                <span class="hot-kw-num" style="color:#495057;">5</span><span>수제 그릭요거트</span><span style="margin-left:auto; font-size:11px; color:#adb5bd;">-</span>
-                            </div>
-                        </div>
-                    </div>
+                <div class="search-drop-col-title">
+                    <span>🕒 최근 검색어</span>
+                    <span onclick="clearAllRecentKeywords(event)" style="font-size:11px; color:#868e96; cursor:pointer; font-weight:700;">전체삭제</span>
                 </div>
+                <div id="recentKeywordListBox" class="recent-kw-list"></div>
             </div>
         </form>
 
