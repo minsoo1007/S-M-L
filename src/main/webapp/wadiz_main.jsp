@@ -217,6 +217,7 @@
             outline-offset: 1px;
         }
     </style>
+    <link rel="stylesheet" href="css/main_detail.css?v=26">
 </head>
 <body>
 
@@ -851,7 +852,7 @@ function startHeroAutoplay() {
     if (heroAutoplayTimer) clearInterval(heroAutoplayTimer);
     heroAutoplayTimer = setInterval(() => {
         showHeroSlide(currentHeroIdx + 1);
-    }, 2000); // 2초(2000ms) 간격으로 자동 전환
+    }, 2000);
 }
 
 function stopHeroAutoplay() {

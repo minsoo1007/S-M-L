@@ -19,6 +19,7 @@ import wadiz.order.action.WadizOrderAction;
 import wadiz.order.action.WadizOrderFormAction;
 import wadiz.order.action.WadizOrderProcessAction;
 import wadiz.order.action.WadizOrderDetailAction;
+import wadiz.delivery.action.WadizDeliveryTrackAction;
 import wadiz.maker.action.WadizMakerAction;
 import wadiz.maker.action.WadizMakerAddAction;
 import wadiz.admin.action.WadizAdminAction;
@@ -112,6 +113,10 @@ public class WadizFrontController extends HttpServlet {
                 forward = action.execute(request, response);
                 forward.setPath("./wadiz_order_result.jsp");
             } catch (Exception e) { e.printStackTrace(); }
+        }
+        else if (command.equals("/DeliveryTrack.wa")) {
+            action = new WadizDeliveryTrackAction();
+            try { forward = action.execute(request, response); } catch (Exception e) { throw new ServletException(e); }
         }
         else if (command.equals("/OrderDetail.wa")) {
             action = new WadizOrderDetailAction();
