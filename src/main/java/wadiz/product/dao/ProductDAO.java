@@ -336,4 +336,37 @@ public List<ProductDTO> getComingSoonProjects() {
     return list;
 }
 
+//=========================================================================
+//20. AI 추천 도우미용 상품 목록 텍스트 추출 (승인된 인기 상품 TOP 20)
+//=========================================================================
+public String getProductListForAI() {
+ StringBuilder sb = new StringBuilder();
+ String sql = "SELECT p.id, p.title, p.category, p.maker, p.core_message, p.achievement_rate, p.remaining_day "
+            + "FROM wadiz_product p "
+            + "LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
+            + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' "
+            + "ORDER BY p.total_amount DESC LIMIT 20";
+
+ try (Connection conn = DBManager.getConnection();
+      PreparedStatement pstmt = conn.prepareStatement(sql);
+      ResultSet rs = pstmt.executeQuery()) {
+
+     int idx = 1;
+     while (rs.next()) {
+         String coreMsg = rs.getString("core_message");
+         if (coreMsg == null) coreMsg = "";
+
+         sb.append(idx++).append(". ")
+           .append("[").append(rs.getString("category")).append("] ")
+           .append(rs.getString("title"))
+           .append(" | 설명: ").append(coreMsg)
+           .append(" | 달성률: ").append(rs.getInt("achievement_rate")).append("%")
+           .append(" | 남은기간: ").append(rs.getInt("remaining_day")).append("일\n");
+     }
+ } catch (Exception e) {
+     e.printStackTrace();
+ }
+ return sb.toString();
+}
+
 }

@@ -16,7 +16,7 @@
                        || forwardUri.contains("main") || forwardUri.contains("support")
                        || reqUri.endsWith("/webproject/");
 
-    // 메인 또는 게시판 페이지일 때만 DB 카탈로그 조회
+    // 메인 또는 게시판 페이지일 때만 DB 카탈로그 조회 (백업 응답용)
     StringBuilder dbCatalogContext = new StringBuilder();
     if (showChatbot) {
         try {
@@ -135,8 +135,9 @@
     position: fixed !important;
     bottom: 102px !important;
     right: 28px !important;
-    width: 365px !important;
-    height: 530px !important;
+    width: 580px !important;
+    height: 657px !important;
+    max-height: 78vh !important;
     background: #fff !important;
     border-radius: 20px !important;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18) !important;
@@ -188,7 +189,7 @@
     border: 1px solid #96f2d7 !important;
 }
 .chat-bubble {
-    max-width: 78% !important;
+    max-width: 90% !important;
     padding: 11px 14px !important;
     border-radius: 14px !important;
     font-size: 13px !important;
@@ -263,9 +264,13 @@
     cursor: pointer !important;
     margin: 0 !important;
 }
+.chat-send-btn:disabled {
+    background: #adb5bd !important;
+    cursor: not-allowed !important;
+}
 </style>
 
-<!-- 우측 하단 플로팅 S-M-L Gemini AI 챗봇 버튼 -->
+<!-- 우측 하단 플로팅 S-M-L Local AI 챗봇 버튼 -->
 <button type="button" class="sml-chatbot-fab no-print" onclick="toggleSmlChatbot()" title="S-M-L AI 챗봇 상담">
     🤖
     <span class="sml-chatbot-badge">AI</span>
@@ -278,8 +283,8 @@
                 🤖
             </div>
             <div>
-                <div style="font-size:14.5px; font-weight:900;">S-M-L Gemini AI 컨시어지</div>
-                <div style="font-size:11px; color:#a3e635; font-weight:700;">● 실시간 DB 연동 AI 응답 중</div>
+                <div style="font-size:14.5px; font-weight:900;">S-M-L Local AI AGENT</div>
+                <div style="font-size:11px; color:#a3e635; font-weight:700;">● Jaemin's LLM 응답 중</div>
             </div>
         </div>
         <button type="button" onclick="toggleSmlChatbot()" style="width:auto; background:none; border:none; color:#fff; font-size:22px; cursor:pointer; line-height:1; padding:0; margin:0;">&times;</button>
@@ -297,7 +302,6 @@
     </div>
 
     <div class="chat-quick-chips">
-        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('지금 S-M-L에서 제일 인기 있는 펀딩 프로젝트 2개만 추천해줘!')">🔥 인기 펀딩 추천</button>
         <button type="button" class="chat-chip-btn" onclick="sendQuickChat('특별한 선물용으로 좋은 프로젝트가 있을까?')">🎁 맞춤 선물 추천</button>
         <button type="button" class="chat-chip-btn" onclick="sendQuickChat('결제 취소나 환불은 어떻게 하는지 알려줘')">💳 취소/환불 방법</button>
         <button type="button" class="chat-chip-btn" onclick="sendQuickChat('내 주문 내역이랑 실시간 배송 조회는 어디서 봐?')">📦 주문/배송 조회</button>
@@ -311,10 +315,8 @@
 </div>
 
 <script>
-const GEMINI_API_KEY = "REMOVED"; // 발급받은 Gemini API 키가 있다면 여기에 붙여넣어 주세요!
 const SML_DB_CATALOG = "<%= dbCatalogContext.toString() %>";
 const SML_USER_NAME = "<%= chatUserName.replace("\"", "\\\"") %>";
-let smlChatHistory = [];
 
 function toggleSmlChatbot() {
     const win = document.getElementById('smlChatbotWindow');
@@ -325,9 +327,17 @@ function toggleSmlChatbot() {
         }
     }
 }
+let currentChatController = null; // 현재 진행 중인 스트리밍 취소용 컨트롤러
 
 function handleChatSubmit(e) {
     e.preventDefault();
+
+    // 이미 답변 생성 중일 때 '중지' 버튼을 누르면 즉시 취소
+    if (currentChatController) {
+        currentChatController.abort();
+        return;
+    }
+
     const input = document.getElementById('smlChatInput');
     const text = input.value.trim();
     if (!text) return;
@@ -335,50 +345,105 @@ function handleChatSubmit(e) {
     sendQuickChat(text);
 }
 
-async function sendQuickChat(userText) {
-    appendChatMessage(userText, 'user');
-    const loadingId = 'loading_' + new Date().getTime();
-    appendLoadingBubble(loadingId);
+//답변 생성 중 입력창·퀵버튼 잠금 및 전송↔중지 버튼 전환 함수
+function setChatGeneratingState(isGenerating) {
+    const input = document.getElementById('smlChatInput');
+    const sendBtn = document.getElementById('smlChatSendBtn');
+    const chips = document.querySelectorAll('.chat-chip-btn');
 
-    let botReplyHtml = "";
-    if (GEMINI_API_KEY && GEMINI_API_KEY.trim().startsWith("AIza")) {
-        try {
-            botReplyHtml = await callGeminiAiWithDbContext(userText);
-        } catch (err) {
-            botReplyHtml = generateFallbackReply(userText);
-        }
-    } else {
-        await new Promise(r => setTimeout(r, 380));
-        botReplyHtml = generateFallbackReply(userText);
+    if (input) {
+        input.disabled = isGenerating;
+        input.placeholder = isGenerating ? "AI가 답변을 작성 중입니다..." : "AI에게 무엇이든 물어보세요...";
     }
+    chips.forEach(btn => btn.disabled = isGenerating);
 
-    removeLoadingBubble(loadingId);
-    appendChatMessage(botReplyHtml, 'bot');
+    if (sendBtn) {
+        if (isGenerating) {
+            sendBtn.textContent = "⏹ 중지";
+            sendBtn.style.setProperty("background", "#e03131", "important");
+        } else {
+            sendBtn.textContent = "전송";
+            sendBtn.style.setProperty("background", "#212529", "important");
+        }
+    }
 }
 
-async function callGeminiAiWithDbContext(userText) {
-    const systemPrompt = 
-        "당신은 크라우드펀딩 플랫폼 'S-M-L'의 AI 컨시어지 챗봇입니다. 서포터 이름: " + SML_USER_NAME + "\n" +
-        "[현재 S-M-L DB 실시간 프로젝트 목록]\n" + SML_DB_CATALOG + "\n" +
-        "- 3~4문장으로 친절하게 답변하고 줄바꿈은 <br>, 강조는 <strong>을 쓰세요.\n" +
-        "- 상품 추천 시 반드시 <a href=\"Detail.wa?id=상품ID\" style=\"display:inline-block; margin-top:6px; background:#00c4c4; color:#fff; padding:5px 10px; border-radius:6px; text-decoration:none; font-weight:800; font-size:11.5px;\">👉 프로젝트 보러가기</a> 버튼을 포함하세요.";
+async function sendQuickChat(userText) {
+    // 이미 답변 생성 중이면 중복 요청 차단
+    if (currentChatController) return;
 
-    smlChatHistory.push({ role: "user", parts: [{ text: userText }] });
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + GEMINI_API_KEY.trim();
+    appendChatMessage(userText, 'user');
 
-    const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemPrompt }] },
-            contents: smlChatHistory
-        })
-    });
-    const data = await response.json();
-    let aiText = data.candidates[0].content.parts[0].text;
-    aiText = aiText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-    smlChatHistory.push({ role: "model", parts: [{ text: aiText }] });
-    return aiText;
+    currentChatController = new AbortController();
+    setChatGeneratingState(true);
+
+    // 글자가 실시간으로 채워질 빈 봇 말풍선 미리 생성
+    const box = document.getElementById('smlChatMessages');
+    const row = document.createElement('div');
+    row.className = 'chat-bubble-row';
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble bot';
+    bubble.innerHTML = '<span style="color:#868e96; font-weight:700;">⏳ AI가 답변을 작성 중입니다...</span>';
+    row.innerHTML = '<div class="chat-bot-avatar">🤖</div>';
+    row.appendChild(bubble);
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+
+    let fullText = "";
+
+    try {
+        const response = await fetch("<%= request.getContextPath() %>/aiRecommend", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+            body: "query=" + encodeURIComponent(userText),
+            signal: currentChatController.signal // 중지 버튼 클릭 시 요청 취소 연결
+        });
+
+        if (!response.ok) throw new Error("Servlet Error: " + response.status);
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop();
+
+            for (const line of lines) {
+                if (!line.trim()) continue;
+                try {
+                    const json = JSON.parse(line);
+                    if (json.message && json.message.content) {
+                        fullText += json.message.content;
+                        bubble.innerHTML = fullText
+                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                            .replace(/\n/g, '<br>');
+                        box.scrollTop = box.scrollHeight;
+                    }
+                } catch (e) {}
+            }
+        }
+    } catch (err) {
+        if (err.name === 'AbortError') {
+            // 사용자가 '중지' 버튼을 눌러 취소한 경우
+            bubble.innerHTML = (fullText
+                ? fullText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>') + '<br>'
+                : '')
+                + '<span style="color:#e03131; font-size:11.5px; font-weight:700;">⏹ 답변 생성이 중단되었습니다.</span>';
+        } else {
+            console.error("스트리밍 실패, 기본 응답으로 전환:", err);
+            bubble.innerHTML = generateFallbackReply(userText);
+        }
+    } finally {
+        currentChatController = null;
+        setChatGeneratingState(false);
+        const input = document.getElementById('smlChatInput');
+        if (input) input.focus();
+    }
 }
 
 function appendLoadingBubble(id) {
