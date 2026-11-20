@@ -25,7 +25,6 @@ img {
 /* [자동 가로 반응형] 윈도우 창 너비에 맞춰 상품 카드 열 개수 자동 계산
    별도 @media 없이 4열 -> 3열 -> 2열 -> 1열로 자동 줄바꿈 및 간격(vw) 조절 */
 #projectGrid, .product-grid, .card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
     gap: clamp(10px, 1.5vw, 20px) !important;
 }
