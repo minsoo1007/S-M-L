@@ -55,10 +55,12 @@ public class WadizMyPageAction implements Action {
             cancelForward.setPath("MyPage.wa?tab=orders&canceled=" + (canceled ? "1" : "0"));
             return cancelForward;
         }
-        
+
+        // 1. 판매자 프로젝트 취소 신청 (관리자 승인 대기 CANCEL_REQ)
         if ("cancelProject".equals(mode)) {
             int productId = Integer.parseInt(request.getParameter("product_id"));
-            boolean ok = makerDao.requestCancelProject(productId, userId);
+            String cancelReason = request.getParameter("cancel_reason");
+            boolean ok = makerDao.requestCancelProject(productId, userId, userName, cancelReason);
 
             ActionForward pf = new ActionForward();
             pf.setRedirect(true);
@@ -66,15 +68,36 @@ public class WadizMyPageAction implements Action {
             return pf;
         }
 
+        // 2. 판매자 프로젝트 수정 권한 신청 (관리자 승인 대기 EDIT_REQ)
         if ("editProject".equals(mode)) {
             int productId = Integer.parseInt(request.getParameter("product_id"));
-            String newTitle = request.getParameter("edit_title");
-            String newCore = request.getParameter("edit_core_message");
-            boolean ok = makerDao.requestEditProject(productId, userId, newTitle, newCore);
+            String editReason = request.getParameter("edit_reason");
+            boolean ok = makerDao.requestEditPermission(productId, userId, userName, editReason);
 
             ActionForward pf = new ActionForward();
             pf.setRedirect(true);
             pf.setPath("MyPage.wa?tab=projects&projMsg=" + (ok ? "edit" : "expired"));
+            return pf;
+        }
+
+        // 3. [신규] 관리자 수정 권한 승인(EDIT_ALLOWED) 후 실제 프로젝트 수정 반영 (금액·종료일 동시 업데이트)
+        if ("applyEditProject".equals(mode)) {
+            int productId = Integer.parseInt(request.getParameter("product_id"));
+            String newTitle = request.getParameter("edit_title");
+            String newCore = request.getParameter("edit_core_message");
+            long newTarget = parseLongSafe(request.getParameter("edit_target_amount"), 0L);
+            long newTotal = parseLongSafe(request.getParameter("edit_total_amount"), -1L);
+            String newEndDate = request.getParameter("edit_end_date");
+            int newRemDay = parseIntSafe(request.getParameter("edit_remaining_day"), 0);
+
+            boolean ok = makerDao.applyApprovedProjectEdit(
+                productId, userId, userName,
+                newTitle, newCore, newTarget, newTotal, newEndDate, newRemDay
+            );
+
+            ActionForward pf = new ActionForward();
+            pf.setRedirect(true);
+            pf.setPath("MyPage.wa?tab=projects&projMsg=" + (ok ? "editDone" : "editDenied"));
             return pf;
         }
 
@@ -126,6 +149,7 @@ public class WadizMyPageAction implements Action {
 
         List<String[]> orders = orderDao.getDetailedOrdersByUser(userId);
         List<ProductDTO> myProjects = makerDao.getMakerProjects(userId, userName);
+        Map<Integer, String[]> projectMetaMap = makerDao.getMakerProjectMetaMap(userId, userName);
         Map<String, String> userDetail = memberDao.getUserDetail(userId);
 
         Boolean profileVerified = (Boolean) session.getAttribute("profileVerified");
@@ -135,6 +159,7 @@ public class WadizMyPageAction implements Action {
         request.setAttribute("userId", userId);
         request.setAttribute("orders", orders);
         request.setAttribute("myProjects", myProjects);
+        request.setAttribute("projectMetaMap", projectMetaMap);
         request.setAttribute("userDetail", userDetail);
         request.setAttribute("profileVerified", profileVerified);
 
@@ -142,5 +167,13 @@ public class WadizMyPageAction implements Action {
         forward.setRedirect(false);
         forward.setPath("./wadiz_mypage.jsp");
         return forward;
+    }
+
+    private long parseLongSafe(String s, long def) {
+        try { return Long.parseLong(s.replaceAll("[^0-9]", "")); } catch (Exception e) { return def; }
+    }
+
+    private int parseIntSafe(String s, int def) {
+        try { return Integer.parseInt(s.trim()); } catch (Exception e) { return def; }
     }
 }

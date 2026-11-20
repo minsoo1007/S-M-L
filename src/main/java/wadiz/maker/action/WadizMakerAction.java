@@ -27,7 +27,7 @@ public class WadizMakerAction implements Action {
         request.setAttribute("defaultMakerName", defaultMakerName);
 
         ActionForward forward = new ActionForward();
-        forward.setRedirect(false);
+        forward.setRedirect(false);    
         forward.setPath("./wadiz_maker.jsp");
         return forward;
     }
