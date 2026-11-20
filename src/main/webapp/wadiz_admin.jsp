@@ -112,7 +112,7 @@
 
     List<String[]> auditLogs = (List<String[]>) request.getAttribute("auditLogs");
     if (auditLogs == null) auditLogs = new ArrayList<String[]>();
-    
+
     List<String[]> projectHistories = (List<String[]>) request.getAttribute("projectHistories");
     if (projectHistories == null) projectHistories = new ArrayList<String[]>();
 
@@ -145,7 +145,6 @@
 
     NumberFormat nf = NumberFormat.getInstance();
 
-    // AI 안전 승인 후보 건수 계산
     int aiSafePendingCount = 0;
     for (ProductDTO p : allProjects) {
         if ("PENDING".equalsIgnoreCase(p.getStatus())) {
@@ -156,9 +155,7 @@
 
     int totalReviewTodo = stat.getPendingProjects() + stat.getChangeReqProjects();
 
-    // Gemini API 키 연결 여부
     String savedApiKey = autoConfigs.containsKey("GEMINI_API_KEY") ? autoConfigs.get("GEMINI_API_KEY")[0] : "";
-    boolean hasGeminiKey = savedApiKey != null && !savedApiKey.trim().isEmpty();
     boolean isDbHealthy = serverDiag.get("dbStatus") != null && serverDiag.get("dbStatus").startsWith("CONNECTED");
 %>
 <!DOCTYPE html>
@@ -180,7 +177,7 @@
     <div class="adm-brand">
         <i class="fa-solid fa-robot" style="color:#00c4c4;"></i>
         <span>S-M-L AI 운영 관제 센터</span>
-        <span class="adm-brand-pill">8대 분류 · 32개 기능 · 오토파일럿</span>
+        <span class="adm-brand-pill">8대 분류 · 32개 기능 · 무인 오토파일럿</span>
     </div>
     <div class="adm-top-actions">
         <%@ include file="wadiz_notify.jsp" %>
@@ -239,7 +236,7 @@
         <!-- 사이드바 하단: 원클릭 오토파일럿 박스 -->
         <div class="adm-side-autopilot">
             <h4><i class="fa-solid fa-wand-magic-sparkles" style="color:#00c4c4;"></i> 원클릭 AI 오토파일럿</h4>
-            <p>켜져 있는 자동화 규칙(안전 승인·수정 승인·마감 정산·미달성 환불·VIP 보상)을 버튼 한 번으로 일괄 실행합니다.</p>
+            <p>켜져 있는 자동화 규칙(일괄 심사·수정 승인·무결제 취소·마감 정산·미달성 환불·문의 답변)을 버튼 한 번으로 일괄 실행합니다.</p>
             <form action="AdminStatusAction.wa" method="post" onsubmit="return confirm('켜져 있는 AI 자동화 규칙을 지금 한 번에 실행할까요?');">
                 <input type="hidden" name="cmd" value="RUN_AUTOPILOT_ALL">
                 <input type="hidden" name="tab" value="dashboard">
@@ -260,61 +257,47 @@
             </div>
         <% } %>
 
-        <!-- 비개발자용 AI 음성 + 명령 실행형 비서 바 -->
+        <!-- 1인 운영자 전용: 원클릭('딸깍') AI 무인 관제 패널 -->
         <section class="adm-ai-hero">
             <div class="adm-ai-hero-top">
                 <div class="adm-ai-title">
-                    <i class="fa-solid fa-sparkles" style="color:#00c4c4;"></i>
-                    <span>AI 음성 · 실행 비서에게 말하거나 입력해 보세요</span>
-                    <span class="adm-ai-badge"><%= hasGeminiKey ? "Gemini AI 연결됨" : "자체 AI 엔진 가동 중" %></span>
+                    <i class="fa-solid fa-robot" style="color:#00c4c4;"></i>
+                    <span>S-M-L 원클릭 AI 무인 관제 패널</span>
+                    <span class="adm-ai-badge">● 1시간 주기 백그라운드 자동 운영 중 · Jaemin's 로컬 LLM</span>
                 </div>
-                <form action="AdminStatusAction.wa" method="post" style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <input type="hidden" name="cmd" value="RUN_AUTOPILOT_ALL">
-                    <input type="hidden" name="tab" value="<%= esc(activeTab) %>">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <label class="adm-voice-toggle" style="font-size:12px;">
+                        <input type="checkbox" id="ttsEnabledChk">
+                        <span>🔊 완료 알림 음성 듣기</span>
+                    </label>
                     <button type="button" class="adm-btn adm-btn-purple" onclick="readDailyBriefing()">
                         <i class="fa-solid fa-volume-high"></i> 오늘 브리핑 듣기
                     </button>
-                    <button type="submit" class="adm-btn adm-btn-mint">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI 추천 작업 한 번에 처리
+                    <button type="button" class="adm-btn adm-btn-mint" onclick="executeAiCommand('RUN_AUTOPILOT_ALL', false, this)">
+                        <i class="fa-solid fa-bolt"></i> 전체 오토파일럿 즉시 실행
                     </button>
-                    <button type="button" class="adm-btn adm-btn-outline" onclick="switchTab('system', 'sys-4')">
-                        <i class="fa-solid fa-key"></i> AI 엔진 설정
-                    </button>
-                </form>
+                </div>
             </div>
 
-            <div class="adm-ai-ask-row">
-                <button type="button" id="aiMicBtn" class="adm-btn adm-btn-mic" onclick="toggleVoiceInput()" title="클릭 후 한국어로 명령하세요">
-                    <i class="fa-solid fa-microphone"></i> <span id="aiMicLabel">음성 명령</span>
+            <div class="adm-ai-chips" style="margin-top:4px; gap:10px;">
+                <button type="button" class="adm-btn adm-btn-green" onclick="executeAiCommand('SMART_BATCH_REVIEW', false, this)">
+                    <i class="fa-solid fa-check-double"></i> AI 일괄 심사 (승인·반려·수정·무결제취소)
                 </button>
-                <input type="text" id="aiQuestionInput" class="adm-ai-input"
-                       placeholder="예: 심사 대기 상품 승인해줘 / 수정 신청 승인해줘 / 미답변 문의 답장해줘 / 오늘 매출 얼마야?"
-                       onkeydown="if(event.key==='Enter') askAiAssistant()">
-                <button type="button" class="adm-btn adm-btn-blue" onclick="askAiAssistant()">
-                    <i class="fa-solid fa-paper-plane"></i> 지시 / 질문
+                <button type="button" class="adm-btn adm-btn-blue" onclick="executeAiCommand('AUTO_CS_ANSWER_ALL', false, this)">
+                    <i class="fa-solid fa-comments"></i> 미답변 문의 AI 일괄 답변 (<%= stat.getWaitingQnaCount() %>건)
                 </button>
-            </div>
-
-            <div class="adm-voice-controls">
-                <label class="adm-voice-toggle">
-                    <input type="checkbox" id="ttsEnabledChk" checked>
-                    <span>🔊 AI 답변 목소리로 듣기</span>
-                </label>
-                <label class="adm-voice-toggle" title="켜두면 승인·답변·정산·VIP 지급 같은 명령을 말하자마자 즉시 실행합니다(환불·취소 삭제 제외)">
-                    <input type="checkbox" id="autoExecChk">
-                    <span>⚡ 말로 바로 실행 (안전 작업 자동 처리)</span>
-                </label>
-                <button type="button" class="adm-ai-chip" onclick="stopSpeaking()">🔇 말하기 중지</button>
-                <span id="voiceStatusText" style="color:#63e6be; font-weight:700;"></span>
-            </div>
-
-            <div class="adm-ai-chips">
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('심사 대기 중인 안전한 프로젝트 전부 승인해줘')">✅ 안전 프로젝트 일괄 승인</button>
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('판매자 수정 신청 안전 건 전부 승인해줘')">✏️ 수정 신청 일괄 승인</button>
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('미답변 고객 문의 AI가 다 답장해줘')">💬 미답변 문의 일괄 답변</button>
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('마감된 프로젝트 정산 승인 돌려줘')">💰 마감 프로젝트 일괄 정산</button>
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('결제 내역 엑셀로 다운로드해줘')">📥 매출 엑셀 다운로드</button>
-                <button type="button" class="adm-ai-chip" onclick="quickAsk('오늘 매출이랑 평균 결제 금액 알려줘')">📊 오늘 매출·객단가</button>
+                <button type="button" class="adm-btn adm-btn-dark" onclick="executeAiCommand('AUTO_SETTLE_ALL', false, this)">
+                    <i class="fa-solid fa-won-sign"></i> 마감 프로젝트 일괄 정산 (80%)
+                </button>
+                <button type="button" class="adm-btn adm-btn-red" onclick="executeAiCommand('AUTO_REFUND_ALL', true, this)">
+                    <i class="fa-solid fa-rotate-left"></i> 미달성 마감 일괄 환불
+                </button>
+                <button type="button" class="adm-btn adm-btn-purple" onclick="executeAiCommand('AUTO_VIP_REWARD', false, this)">
+                    <i class="fa-solid fa-gift"></i> VIP 감사 보상 지급
+                </button>
+                <button type="button" class="adm-btn adm-btn-outline" onclick="executeAiCommand('EXPORT_CSV:orders', false, this)">
+                    <i class="fa-solid fa-file-excel"></i> 매출 엑셀 다운로드
+                </button>
             </div>
 
             <div id="aiReplyBox" class="adm-ai-reply"></div>
@@ -340,6 +323,63 @@
 
             <!-- 1-1. 실시간 종합 브리핑 -->
             <div class="adm-sub-panel" id="sub-dash-1">
+
+                <!-- [사장님 결재함] 사람이 꼭 봐야 할 예외 건만 모아보기 -->
+                <%
+                    List<ProductDTO> paidCancelList = new ArrayList<ProductDTO>();
+                    for (ProductDTO p : allProjects) {
+                        if ("CANCEL_REQ".equalsIgnoreCase(p.getStatus()) && (p.getSupporters() > 0 || p.getTotalAmount() > 0)) {
+                            paidCancelList.add(p);
+                        }
+                    }
+                    int lowRatingCnt = 0;
+                    for (String[] d : disputeList) {
+                        if ("LOW_RATING".equals(d[0])) lowRatingCnt++;
+                    }
+                    int bossTodoTotal = paidCancelList.size() + anomalyOrders.size() + lowRatingCnt;
+                %>
+                <div class="adm-card" style="border: 2px solid <%= bossTodoTotal > 0 ? "#fa5252" : "#0ca678" %>; background: <%= bossTodoTotal > 0 ? "#fff5f5" : "#f3fdfc" %>;">
+                    <div class="adm-card-head" style="margin-bottom: 10px;">
+                        <h3 class="adm-card-title" style="color: <%= bossTodoTotal > 0 ? "#c92a2a" : "#087f5b" %>;">
+                            <i class="fa-solid <%= bossTodoTotal > 0 ? "fa-bell" : "fa-circle-check" %>"></i>
+                            사장님 결재함 (AI 자동 처리 제외 · 직접 확인 필요)
+                        </h3>
+                        <span class="adm-pill <%= bossTodoTotal > 0 ? "pill-bad" : "pill-ok" %>">
+                            <%= bossTodoTotal > 0 ? ("확인 필요 " + bossTodoTotal + "건") : "모두 정상 (0건)" %>
+                        </span>
+                    </div>
+
+                    <% if (bossTodoTotal == 0) { %>
+                        <div style="font-size: 13.5px; color: #087f5b; font-weight: 700;">
+                            현재 환불 동반 취소 신청, 이상 거래, 저평점 분쟁 건이 없습니다. AI가 정상적으로 무인 운영 중입니다.
+                        </div>
+                    <% } else { %>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;">
+                            <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #ffc9c9; display:flex; justify-content:space-between; align-items:center;">
+                                <div>
+                                    <div style="font-size:12px; color:#868e96; font-weight:700;">🚫 환불 동반 취소 신청</div>
+                                    <div style="font-size:18px; font-weight:900; color:#c92a2a;"><%= paidCancelList.size() %>건</div>
+                                </div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-red" onclick="switchTab('projects','proj-5')">결재하기 →</button>
+                            </div>
+                            <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #ffc9c9; display:flex; justify-content:space-between; align-items:center;">
+                                <div>
+                                    <div style="font-size:12px; color:#868e96; font-weight:700;">🚨 이상 거래(FDS) 감지</div>
+                                    <div style="font-size:18px; font-weight:900; color:#c92a2a;"><%= anomalyOrders.size() %>건</div>
+                                </div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-red" onclick="switchTab('orders','ord-4')">확인하기 →</button>
+                            </div>
+                            <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #ffe066; display:flex; justify-content:space-between; align-items:center;">
+                                <div>
+                                    <div style="font-size:12px; color:#868e96; font-weight:700;">⚖️ 저평점(1~2점) 불만 리뷰</div>
+                                    <div style="font-size:18px; font-weight:900; color:#d9480f;"><%= lowRatingCnt %>건</div>
+                                </div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-amber" onclick="switchTab('cs','cs-4')">조치하기 →</button>
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
+
                 <div class="adm-kpi-grid">
                     <div class="adm-kpi" onclick="switchTab('settlement','settle-1')">
                         <div class="adm-kpi-label">누적 펀딩 결제 매출</div>
@@ -390,7 +430,7 @@
                 <div class="adm-card">
                     <div class="adm-card-head">
                         <h3 class="adm-card-title"><i class="fa-solid fa-toggle-on" style="color:#3182f6;"></i> 자동화 오토파일럿 스위치 설정</h3>
-                        <span style="font-size:12px; color:#6b7684;">스위치를 켜두면 [AI 추천 작업 한 번에 처리] 시 시스템이 알아서 처리합니다.</span>
+                        <span style="font-size:12px; color:#6b7684;">스위치를 켜두면 1시간마다 백그라운드 스케줄러가 알아서 처리합니다.</span>
                     </div>
                     <div class="adm-switch-grid">
                         <% for (Map.Entry<String, String[]> entry : autoConfigs.entrySet()) {
@@ -734,7 +774,6 @@
 
             <!-- 2-5. 판매자 프로젝트 수정 · 취소(삭제) 신청 승인 + DB 변경 기록 -->
             <div class="adm-sub-panel" id="sub-proj-5">
-                <!-- [기존 카드 유지] 수정 · 취소 신청 심사 -->
                 <div class="adm-card">
                     <div class="adm-card-head">
                         <h3 class="adm-card-title">🛠️ 판매자 프로젝트 수정 · 취소 신청 심사</h3>
@@ -847,7 +886,6 @@
                     </div>
                 </div>
 
-                <!-- [신규 카드 추가] DB 영구 보존: 프로젝트 수정 · 취소 전체 기록 -->
                 <div class="adm-card">
                     <div class="adm-card-head">
                         <h3 class="adm-card-title">🗂️ 프로젝트 수정 · 취소 DB 변경 기록 (영구 보존)</h3>
@@ -1760,7 +1798,7 @@
             <div class="adm-sub-tabs">
                 <button type="button" class="adm-sub-btn" id="subbtn-sys-1" onclick="switchSub('system','sys-1')">8-1. 상품 조회 로그</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-sys-2" onclick="switchSub('system','sys-2')">8-2. 데이터 센터 (백업)</button>
-                <button type="button" class="adm-sub-btn" id="subbtn-sys-3" onclick="switchSub('system','sys-3')">8-3. 작업 감사 로그</button>
+                <button type="button" class="adm-sub-btn" id="subbtn-sys-3" onclick="switchSub('system','sys-3')">8-3. 작업 감사 로그 (원복)</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-sys-4" onclick="switchSub('system','sys-4')">8-4. 서버 신호등 진단 · AI 설정</button>
             </div>
 
@@ -1815,7 +1853,7 @@
                 </div>
             </div>
 
-            <!-- 8-3. 작업 감사 로그 -->
+            <!-- 8-3. 작업 감사 로그 + 1클릭 되돌리기(Undo) -->
             <div class="adm-sub-panel" id="sub-sys-3">
                 <div class="adm-card">
                     <div class="adm-toolbar">
@@ -1824,11 +1862,18 @@
                     </div>
                     <div class="adm-table-wrap">
                         <table class="adm-table">
-                            <thead><tr><th>ID</th><th>실행자</th><th>작업유형</th><th>대상</th><th>상세 내용</th><th>일시</th></tr></thead>
+                            <thead>
+                                <tr><th>ID</th><th>실행자</th><th>작업유형</th><th>대상</th><th>상세 내용</th><th>일시</th><th>되돌리기</th></tr>
+                            </thead>
                             <tbody>
                                 <% if (auditLogs.isEmpty()) { %>
-                                    <tr><td colspan="6" style="text-align:center; padding:24px; color:#868e96;">기록된 감사 로그가 없습니다.</td></tr>
-                                <% } else { for (String[] lg : auditLogs) { %>
+                                    <tr><td colspan="7" style="text-align:center; padding:24px; color:#868e96;">기록된 감사 로그가 없습니다.</td></tr>
+                                <% } else { for (String[] lg : auditLogs) {
+                                    boolean canUndo = "PROJECT".equals(lg[3])
+                                        && lg[4] != null && lg[4].matches("\\d+")
+                                        && ("PROJECT_APPROVED".equals(lg[2]) || "PROJECT_REJECTED".equals(lg[2]) || "EDIT_ALLOWED".equals(lg[2]));
+                                    String undoTargetStatus = "EDIT_ALLOWED".equals(lg[2]) ? "EDIT_REQ" : "PENDING";
+                                %>
                                     <tr>
                                         <td>#<%= lg[0] %></td>
                                         <td><strong><%= esc(lg[1]) %></strong></td>
@@ -1836,6 +1881,20 @@
                                         <td><%= esc(lg[3]) %> (#<%= esc(lg[4]) %>)</td>
                                         <td><%= esc(lg[5]) %></td>
                                         <td style="font-size:12px; color:#6b7684; white-space:nowrap;"><%= esc(lg[6]) %></td>
+                                        <td style="white-space:nowrap;">
+                                            <% if (canUndo) { %>
+                                                <form action="AdminStatusAction.wa" method="post" style="display:inline;" onsubmit="return confirm('프로젝트 #<%= esc(lg[4]) %>의 처리를 취소하고 [<%= undoTargetStatus %>] 상태로 되돌릴까요?');">
+                                                    <input type="hidden" name="cmd" value="UNDO_AI_PROJECT">
+                                                    <input type="hidden" name="tab" value="system">
+                                                    <input type="hidden" name="sub" value="sys-3">
+                                                    <input type="hidden" name="productId" value="<%= esc(lg[4]) %>">
+                                                    <input type="hidden" name="undoStatus" value="<%= undoTargetStatus %>">
+                                                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-outline">↩ 원복</button>
+                                                </form>
+                                            <% } else { %>
+                                                <span style="font-size:11.5px; color:#adb5bd;">-</span>
+                                            <% } %>
+                                        </td>
                                     </tr>
                                 <% }} %>
                             </tbody>
@@ -1844,7 +1903,7 @@
                 </div>
             </div>
 
-            <!-- 8-4. 서버 신호등 진단 + Gemini API 키 선택 연동 -->
+            <!-- 8-4. 서버 신호등 진단 + AI 연동 상태 -->
             <div class="adm-sub-panel" id="sub-sys-4">
                 <div class="adm-traffic-box <%= isDbHealthy ? "green" : "red" %>">
                     <div class="adm-traffic-dot"></div>
@@ -1869,16 +1928,16 @@
                     </div>
 
                     <div class="adm-card">
-                        <div class="adm-card-head"><h3 class="adm-card-title">🤖 생성형 AI (Gemini) 선택 연동</h3></div>
-                        <p style="font-size:13px; color:#6b7684; line-height:1.5; margin-top:0;">
-                            API 키를 입력하지 않아도 <strong>자체 AI 자동화 엔진</strong>으로 100% 즉시 작동합니다.<br>
-                            더 자연스러운 생성형 AI 답변을 원하실 때만 Gemini API 키를 입력해 저장하세요.
+                        <div class="adm-card-head"><h3 class="adm-card-title">🤖 로컬 LLM (Ollama EXAONE 3.5) 가동 상태</h3></div>
+                        <p style="font-size:13px; color:#6b7684; line-height:1.6; margin-top:0;">
+                            외부 유료 API 키 없이 <strong>로컬 Ollama 서버(exaone3.5:2.4b)</strong>와 <strong>1시간 주기 무인 스케줄러</strong>가 자동 연동되어 무료로 작동 중입니다.<br>
+                            Ollama가 일시 중지되더라도 기본 규칙 엔진으로 자동 전환되어 무중단 운영됩니다.
                         </p>
                         <form action="AdminStatusAction.wa" method="post" style="display:flex; gap:8px;">
                             <input type="hidden" name="cmd" value="SAVE_API_KEY">
                             <input type="hidden" name="tab" value="system">
                             <input type="hidden" name="sub" value="sys-4">
-                            <input type="password" name="apiKey" class="adm-input" value="<%= esc(savedApiKey) %>" placeholder="Gemini API Key (선택 입력)">
+                            <input type="password" name="apiKey" class="adm-input" value="<%= esc(savedApiKey) %>" placeholder="예비 API Key (미입력 시 로컬 LLM 전용)">
                             <button type="submit" class="adm-btn adm-btn-blue">저장</button>
                         </form>
                     </div>
@@ -1889,7 +1948,7 @@
     </main>
 </div>
 
-<!-- 반려 사유 입력 모달 (AI 추천 사유 자동 입력) -->
+<!-- 반려 사유 입력 모달 -->
 <div class="adm-modal-backdrop" id="rejectModal">
     <div class="adm-modal">
         <h3 style="margin:0 0 8px;">프로젝트 반려 및 보완 사유 작성</h3>
@@ -2010,11 +2069,8 @@ function escapeHtml(str) {
 }
 
 // =========================================================================
-// [1. 음성 인식(STT) + 음성 브리핑(TTS) + 2. 명령 실행형 AI 에이전트]
+// 음성 브리핑(TTS) & 원클릭 AI 무인 명령 실행
 // =========================================================================
-let speechRecognition = null;
-let isListening = false;
-
 function speakText(text) {
     const ttsChk = document.getElementById('ttsEnabledChk');
     if (!ttsChk || !ttsChk.checked) return;
@@ -2034,10 +2090,6 @@ function speakText(text) {
     window.speechSynthesis.speak(utter);
 }
 
-function stopSpeaking() {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-}
-
 function readDailyBriefing() {
     const items = document.querySelectorAll('#aiBriefingList li');
     if (!items.length) {
@@ -2055,150 +2107,6 @@ function readDailyBriefing() {
     speakText(fullText);
 }
 
-function toggleVoiceInput() {
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-        alert('현재 브라우저는 음성 인식을 지원하지 않습니다. 크롬(Chrome) 또는 엣지(Edge) 브라우저를 사용해 주세요.');
-        return;
-    }
-
-    const btn = document.getElementById('aiMicBtn');
-    const lbl = document.getElementById('aiMicLabel');
-    const statusEl = document.getElementById('voiceStatusText');
-    const input = document.getElementById('aiQuestionInput');
-
-    if (isListening && speechRecognition) {
-        speechRecognition.stop();
-        return;
-    }
-
-    stopSpeaking();
-    speechRecognition = new SpeechRec();
-    speechRecognition.lang = 'ko-KR';
-    speechRecognition.interimResults = true;
-    speechRecognition.continuous = false;
-
-    speechRecognition.onstart = () => {
-        isListening = true;
-        btn.classList.add('listening');
-        lbl.textContent = '듣는 중...';
-        statusEl.textContent = '🎙️ 지금 말씀해 주세요 (예: 심사 대기 상품 승인해줘 / 수정 신청 승인해줘)';
-    };
-
-    speechRecognition.onresult = (event) => {
-        let transcript = '';
-        let isFinal = false;
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-            transcript += event.results[i][0].transcript;
-            if (event.results[i].isFinal) isFinal = true;
-        }
-        input.value = transcript.trim();
-        if (isFinal && input.value) {
-            statusEl.textContent = '✅ 인식 완료: "' + input.value + '"';
-            askAiAssistant(true);
-        }
-    };
-
-    speechRecognition.onerror = (e) => {
-        statusEl.textContent = '⚠️ 음성 인식 오류 (' + e.error + ') — 마이크 권한을 확인해 주세요.';
-    };
-
-    speechRecognition.onend = () => {
-        isListening = false;
-        btn.classList.remove('listening');
-        lbl.textContent = '음성 명령';
-    };
-
-    speechRecognition.start();
-}
-
-function quickAsk(text) {
-    document.getElementById('aiQuestionInput').value = text;
-    askAiAssistant(false);
-}
-
-function askAiAssistant(fromVoice) {
-    const input = document.getElementById('aiQuestionInput');
-    const box = document.getElementById('aiReplyBox');
-    const q = input.value.trim();
-    if (!q) return;
-
-    box.style.display = 'block';
-    box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI 에이전트가 데이터를 분석하고 실행 계획을 확인 중입니다...';
-
-    fetch('Admin.wa?mode=aiAsk&q=' + encodeURIComponent(q))
-        .then(async res => {
-            const rawText = await res.text();
-            if (!res.ok) {
-                throw new Error('HTTP ' + res.status + ' 서버 오류');
-            }
-            if (!rawText || !rawText.trim()) {
-                throw new Error('서버 응답이 비어 있습니다 (Tomcat 재시작 및 Console 확인 필요)');
-            }
-            try {
-                return JSON.parse(rawText);
-            } catch (e) {
-                throw new Error('JSON 응답 형식 오류 (WadizAdminAction의 aiAsk 분기 확인 필요)');
-            }
-        })
-        .then(data => {
-            const tab = data.suggestedTab || 'dashboard';
-            const sub = data.suggestedSub || '';
-            const isGemini = (data.source === 'GEMINI_AI');
-            if (!isGemini && data.debugError) {
-                console.warn('Gemini 일시 혼잡으로 로컬 엔진 전환:', data.debugError);
-            }
-
-            const badgeHtml = isGemini
-                ? '<span class="adm-pill pill-ok" style="margin-right:6px;">✨ 실제 Gemini AI</span>'
-                : '<span class="adm-pill pill-info" style="margin-right:6px;">⚡ 빠른 로컬 AI</span>';
-
-            const cmd = data.actionCmd || '';
-            const actionLabel = data.actionLabel || '';
-            const isDanger = !!data.actionDanger;
-
-            if (cmd === 'READ_BRIEFING') {
-                readDailyBriefing();
-                return;
-            }
-
-            let actionBtnHtml = '';
-            if (cmd) {
-                const btnClass = isDanger ? 'adm-btn-red' : 'adm-btn-green';
-                actionBtnHtml =
-                    '<button type="button" class="adm-btn adm-btn-sm ' + btnClass + '" ' +
-                    'onclick="executeAiCommand(\'' + escapeHtml(cmd) + '\', ' + isDanger + ', this)">' +
-                    escapeHtml(actionLabel) + '</button>';
-            }
-
-            const moveBtnHtml =
-                '<button type="button" class="adm-btn adm-btn-sm adm-btn-mint" ' +
-                'onclick="switchTab(\'' + escapeHtml(tab) + '\', \'' + escapeHtml(sub) + '\')">해당 화면으로 이동 →</button>';
-
-            box.innerHTML =
-                '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">' +
-                '<div style="flex:1; min-width:240px;">' + badgeHtml + escapeHtml(data.answer || '') + '</div>' +
-                '<div style="display:flex; gap:8px; flex-wrap:wrap;">' + actionBtnHtml + moveBtnHtml + '</div>' +
-                '</div>';
-
-            try {
-                const autoExec = document.getElementById('autoExecChk') && document.getElementById('autoExecChk').checked;
-                if (cmd && autoExec && !isDanger) {
-                    executeAiCommand(cmd, false, null);
-                } else {
-                    speakText(data.answer || '');
-                }
-            } catch (ttsErr) {
-                console.warn('음성 출력 건너뜀:', ttsErr);
-            }
-        })
-        .catch(err => {
-            console.error('AI 요청 오류:', err);
-            box.textContent = '⚠️ 응답 오류: ' + (err && err.message ? err.message : err);
-        });
-}
-
-// AI 에이전트 실제 명령 실행 (AJAX -> DB 반영 -> 감사로그 적재 -> 음성 보고 -> 화면 갱신)
 function executeAiCommand(cmd, isDanger, btnEl) {
     if (cmd.startsWith('EXPORT_CSV:')) {
         const target = cmd.split(':')[1] || 'orders';
@@ -2212,7 +2120,14 @@ function executeAiCommand(cmd, isDanger, btnEl) {
     }
 
     const box = document.getElementById('aiReplyBox');
+    if (box) {
+        box.style.display = 'block';
+        box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI 무인 관제 작업을 실행 중입니다...';
+    }
+
+    let origHtml = '';
     if (btnEl) {
+        origHtml = btnEl.innerHTML;
         btnEl.disabled = true;
         btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 처리 중...';
     }
@@ -2221,20 +2136,29 @@ function executeAiCommand(cmd, isDanger, btnEl) {
         .then(res => res.json())
         .then(res => {
             const msg = res.message || '처리가 완료되었습니다.';
-            box.innerHTML =
-                '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">' +
-                '<div><span class="adm-pill pill-ok" style="margin-right:6px;">🤖 AI 실행 완료</span>' + escapeHtml(msg) + '</div>' +
-                '<button type="button" class="adm-btn adm-btn-sm adm-btn-blue" onclick="location.reload()">최신 현황 새로고침</button>' +
-                '</div>';
+            if (box) {
+                box.style.display = 'block';
+                box.innerHTML =
+                    '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">' +
+                    '<div><span class="adm-pill pill-ok" style="margin-right:6px;">🤖 AI 실행 완료</span>' + escapeHtml(msg) + '</div>' +
+                    '<button type="button" class="adm-btn adm-btn-sm adm-btn-blue" onclick="location.reload()">최신 현황 새로고침</button>' +
+                    '</div>';
+            }
             speakText(msg);
 
             if (res.ok && res.reload) {
-                setTimeout(() => { location.reload(); }, 2600);
+                setTimeout(() => { location.reload(); }, 2200);
+            } else if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.innerHTML = origHtml;
             }
         })
         .catch(() => {
             alert('명령 실행 중 오류가 발생했습니다.');
-            if (btnEl) btnEl.disabled = false;
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.innerHTML = origHtml;
+            }
         });
 }
 
@@ -2262,7 +2186,7 @@ function requestAiCsDraft(btn) {
         });
 }
 
-// 반려 모달 (AI 초안 자동 채우기 + 원래 보던 서브탭 유지)
+// 반려 모달
 function openRejectModal(btn) {
     document.getElementById('rejectProductId').value = btn.getAttribute('data-pid');
     document.getElementById('rejectModalSub').value = btn.getAttribute('data-sub') || 'proj-1';
