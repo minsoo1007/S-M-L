@@ -276,18 +276,18 @@ public class AdminAutoPilotDAO {
     // [4. AI 1:1 문의 답변 자동 생성]
     // =========================================================================
     public String generateCsAnswerDraft(String category, String title, String content) {
-        String apiKey = getConfigValue("GEMINI_API_KEY");
-        if (!apiKey.isEmpty()) {
-            String prompt = "너는 한국 크라우드펀딩 플랫폼의 친절한 고객센터 운영자야. "
-                          + "아래 고객 문의에 대해 정중하고 명확한 답변을 3~4문장으로 작성해줘.\n"
-                          + "카테고리: " + category + "\n제목: " + title + "\n내용: " + content;
-            String aiReply = callGeminiApi(apiKey, prompt);
-            if (aiReply != null && !aiReply.isEmpty()) {
-                return aiReply;
-            }
+        String systemPrompt = "너는 크라우드펀딩 플랫폼 S-M-L의 친절한 고객센터 운영자야. "
+                            + "고객 문의에 대해 정중하고 명확한 답변을 한국어 3~4문장으로 작성해 줘. 마크다운 기호(*, # 등)는 쓰지 마.";
+        String userPrompt = "카테고리: " + category + "\n제목: " + title + "\n내용: " + content;
+
+        String aiReply = callLocalOllama(systemPrompt, userPrompt, 250);
+        if (aiReply != null && !aiReply.isEmpty()) {
+            return aiReply;
         }
 
+        // Ollama가 꺼져 있을 때만 기존 기본 템플릿으로 백업 응답
         String text = ((category != null ? category : "") + " " + (title != null ? title : "") + " " + (content != null ? content : "")).toLowerCase();
+        // ... (아래 기존 if문 폴백 코드는 그대로 유지)
 
         if (text.contains("환불") || text.contains("취소") || text.contains("카드") || text.contains("결제")) {
             return "안녕하세요, 고객센터 운영팀입니다. 문의하신 결제 및 환불 건 확인 도와드리겠습니다. "
@@ -333,7 +333,8 @@ public class AdminAutoPilotDAO {
 
         // 2) Gemini API 호출
         String apiKey = getConfigValue("GEMINI_API_KEY");
-        if (!apiKey.isEmpty() && !q.isEmpty() && !"READ_BRIEFING".equals(actionCmd)) {
+     // 2) 로컬 Ollama (exaone3.5:2.4b) 호출
+        if (!q.isEmpty() && !"READ_BRIEFING".equals(actionCmd)) {
             String context = String.format(
                 "현재 플랫폼 실시간 DB 지표: 총 프로젝트 %d건(심사대기 %d건, 판매자 수정신청 %d건, 취소신청 %d건), 총 주문 %d건(정상 결제 %d건), "
               + "누적매출 %,d원, 평균 결제금액(객단가) %,d원, 수수료수익(20%%) %,d원, 메이커정산(80%%) %,d원, "
@@ -345,15 +346,15 @@ public class AdminAutoPilotDAO {
                 stat.getTotalViews(), stat.getConversionRate(), stat.getWaitingQnaCount(), anomalyOrders.size(),
                 actionSummary.isEmpty() ? "" : ("감지된 실행 작업: " + actionSummary)
             );
-            String prompt = "너는 개발을 모르는 크라우드펀딩 사이트 운영자를 돕는 친절하고 실전적인 AI 음성 비서야. "
-                          + "아래 실시간 운영 수치를 근거로 운영자의 질문이나 지시에 한국어 2~3문장으로 자연스럽게 답해줘. "
-                          + "음성으로 읽어줄 것이므로 마크다운 기호(*, # 등)는 쓰지 마.\n"
-                          + context + "\n운영자 말: " + q;
+            String systemPrompt = "너는 크라우드펀딩 사이트 'S-M-L'의 운영자를 돕는 친절하고 실전적인 AI 음성 비서야. "
+                                + "아래 실시간 운영 수치를 근거로 운영자의 질문이나 지시에 한국어 2~3문장으로 핵심만 자연스럽게 답해줘. "
+                                + "음성(TTS)으로 읽어줄 것이므로 마크다운 기호(*, #, - 등)는 절대 쓰지 마.\n"
+                                + context;
 
-            String aiReply = callGeminiApi(apiKey, prompt);
+            String aiReply = callLocalOllama(systemPrompt, q, 220);
             if (aiReply != null && !aiReply.isEmpty()) {
                 res.put("answer", aiReply.replaceAll("[*#`]", ""));
-                res.put("source", "GEMINI_AI");
+                res.put("source", "OLLAMA_AI");
                 if (!res.containsKey("suggestedTab")) res.put("suggestedTab", detectTabByQuestion(q));
                 return res;
             }
@@ -634,6 +635,10 @@ public class AdminAutoPilotDAO {
                 msg = cnt > 0 ? "우수 VIP 서포터 " + cnt + "명에게 감사 포인트와 쿠폰을 지급했습니다." : "현재 조건에 해당하는 VIP 서포터가 없습니다.";
                 break;
             }
+            case "SMART_BATCH_REVIEW":
+                msg = runSmartBatchReview(adminId);
+                break;
+                
             default:
                 out.put("ok", false);
                 out.put("message", "지원하지 않는 실행 명령입니다.");
@@ -662,23 +667,22 @@ public class AdminAutoPilotDAO {
     // =========================================================================
     public String runFullAutoPilot(String adminId) {
         Map<String, String[]> cfgs = getAutoConfigs();
-        int approved = 0;
-        int editApproved = 0;
+        String reviewSummary = "";
         int settled = 0;
         int refunded = 0;
+        int qnaAnswered = 0;
         int vipRewarded = 0;
 
-        if (isOn(cfgs, "AUTO_APPROVE")) {
-            approved = autoApproveSafeProjects(adminId);
-            editApproved = autoApproveSafeEditRequests(adminId);
-        }
+        if (isOn(cfgs, "AUTO_APPROVE")) reviewSummary = runSmartBatchReview(adminId);
         if (isOn(cfgs, "AUTO_SETTLE")) settled = autoSettleClosedProjects(adminId);
         if (isOn(cfgs, "AUTO_REFUND")) refunded = autoRefundFailedProjects(adminId);
+        if (isOn(cfgs, "AUTO_CS_DRAFT")) qnaAnswered = autoAnswerAllWaitingQna(adminId);
         if (isOn(cfgs, "AUTO_VIP_REWARD")) vipRewarded = autoRewardVipUsers(adminId);
 
         String summary = String.format(
-            "AI 오토파일럿 완료 — 신규 승인 %d건, 수정 승인 %d건, 마감 정산 %d건, 미달성 환불 %d건, VIP 보상 %d명 지급",
-            approved, editApproved, settled, refunded, vipRewarded
+            "AI 무인 오토파일럿 완료 — [%s] / 마감 정산 %d건, 미달성 환불 %d건, 문의 답변 %d건, VIP 보상 %d명",
+            reviewSummary.isEmpty() ? "심사 자동화 OFF" : reviewSummary,
+            settled, refunded, qnaAnswered, vipRewarded
         );
         adminDao.recordAuditLog(adminId, "AUTOPILOT_RUN", "SYSTEM", "ALL", summary);
         return summary;
@@ -773,94 +777,125 @@ public class AdminAutoPilotDAO {
         }
         return count;
     }
+    
+ // 무결제(서포터 0명) 취소 신청만 환불 리스크 없이 자동 승인
+    public int autoApproveSafeCancelRequests(String adminId) {
+        List<ProductDTO> cancelReqs = adminDao.getAdminProjects("CANCEL_REQ");
+        int count = 0;
+        for (ProductDTO p : cancelReqs) {
+            if (p.getSupporters() == 0 && p.getTotalAmount() == 0) {
+                adminDao.approveCancelRequest(p.getId(), adminId + "(AI)");
+                count++;
+            }
+        }
+        return count;
+    }
+
+ // 대량 프로젝트 AI 일괄 심사 (85↑ 즉시승인 / 65↓ 자동반려 / 65~84 로컬 LLM 정밀판정 + 수정·무결제취소 승인)
+    public String runSmartBatchReview(String adminId) {
+        List<ProductDTO> pendingList = adminDao.getAdminProjects("PENDING");
+        Map<Integer, String[]> scores = evaluateAllProjects(pendingList);
+        int approved = 0;
+        int rejected = 0;
+
+        for (ProductDTO p : pendingList) {
+            String[] sc = scores.get(p.getId());
+            int score = (sc != null) ? parseIntSafe(sc[0], 0) : 0;
+
+            if (score >= 85) {
+                adminDao.updateProjectStatusWithReason(p.getId(), "APPROVED", "", adminId + "(AI)");
+                approved++;
+            } else if (score < 65) {
+                String reason = (sc != null && !sc[3].isEmpty()) ? sc[3] : "플랫폼 기본 심사 기준 미충족으로 자동 반려되었습니다.";
+                adminDao.updateProjectStatusWithReason(p.getId(), "REJECTED", reason, adminId + "(AI)");
+                rejected++;
+            } else {
+                String sysPrompt = "너는 크라우드펀딩 심사관이다. 프로젝트가 사기·불법·부실이 아니면 'APPROVE', 문제가 있으면 'REJECT:반려사유' 형식으로만 한 줄로 답해라.";
+                String usrPrompt = "제목: " + p.getTitle() + " / 메이커: " + p.getMaker() + " / 스토리: " + p.getCoreMessage();
+                String verdict = callLocalOllama(sysPrompt, usrPrompt, 60);
+
+                if (verdict != null && verdict.toUpperCase().startsWith("APPROVE")) {
+                    adminDao.updateProjectStatusWithReason(p.getId(), "APPROVED", "", adminId + "(AI-LLM)");
+                    approved++;
+                } else {
+                    String llmReason = (verdict != null && verdict.contains(":"))
+                        ? verdict.substring(verdict.indexOf(":") + 1).trim()
+                        : (sc != null ? sc[3] : "AI 정밀 검토 결과 보완이 필요합니다.");
+                    adminDao.updateProjectStatusWithReason(p.getId(), "REJECTED", llmReason, adminId + "(AI-LLM)");
+                    rejected++;
+                }
+            }
+        }
+
+        int editApproved = autoApproveSafeEditRequests(adminId);
+        int cancelApproved = autoApproveSafeCancelRequests(adminId);
+
+        String summary = String.format("신규승인 %d · 자동반려 %d · 수정승인 %d · 무결제취소 %d",
+            approved, rejected, editApproved, cancelApproved);
+        adminDao.recordAuditLog(adminId, "AI_BATCH_REVIEW", "PROJECT", "ALL", summary);
+        return summary;
+    }
 
     // =========================================================================
     // [7. Gemini API 호출 (지원 모델 순회 + 503 일시 혼잡 자동 재시도)]
     // =========================================================================
-    private String callGeminiApi(String apiKey, String prompt) {
+ // =========================================================================
+    // [7. 로컬 Ollama (exaone3.5:2.4b) 호출 - 빠르고 무료]
+    // =========================================================================
+    private String callLocalOllama(String systemPrompt, String userPrompt, int maxTokens) {
         lastApiError = "";
-        String[] models = {
-            "gemini-3.5-flash-lite",
-            "gemini-3.5-flash",
-            "gemini-4-hydrogen"
-        };
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL("http://localhost:11434/api/chat");
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            conn.setConnectTimeout(3000);
+            conn.setReadTimeout(25000);
+            conn.setDoOutput(true);
 
-        for (String model : models) {
-            for (int attempt = 1; attempt <= 2; attempt++) {
-                HttpURLConnection conn = null;
-                try {
-                    URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent");
-                    conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("POST");
-                    conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                    conn.setRequestProperty("x-goog-api-key", apiKey.trim());
-                    conn.setConnectTimeout(6000);
-                    conn.setReadTimeout(18000);
-                    conn.setDoOutput(true);
+            JsonObject sysMsg = new JsonObject();
+            sysMsg.addProperty("role", "system");
+            sysMsg.addProperty("content", systemPrompt);
 
-                    JsonObject textPart = new JsonObject();
-                    textPart.addProperty("text", prompt);
-                    JsonArray parts = new JsonArray();
-                    parts.add(textPart);
-                    JsonObject contentObj = new JsonObject();
-                    contentObj.add("parts", parts);
-                    JsonArray contents = new JsonArray();
-                    contents.add(contentObj);
-                    JsonObject body = new JsonObject();
-                    body.add("contents", contents);
+            JsonObject usrMsg = new JsonObject();
+            usrMsg.addProperty("role", "user");
+            usrMsg.addProperty("content", userPrompt);
 
-                    try (OutputStream os = conn.getOutputStream()) {
-                        os.write(body.toString().getBytes(StandardCharsets.UTF_8));
-                    }
+            JsonArray messages = new JsonArray();
+            messages.add(sysMsg);
+            messages.add(usrMsg);
 
-                    int code = conn.getResponseCode();
-                    if (code == 200) {
-                        StringBuilder sb = new StringBuilder();
-                        try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                            String line;
-                            while ((line = br.readLine()) != null) sb.append(line);
-                        }
-                        JsonObject json = JsonParser.parseString(sb.toString()).getAsJsonObject();
-                        if (json.has("candidates") && json.getAsJsonArray("candidates").size() > 0) {
-                            JsonArray resParts = json.getAsJsonArray("candidates")
-                                                     .get(0).getAsJsonObject()
-                                                     .getAsJsonObject("content")
-                                                     .getAsJsonArray("parts");
-                            String finalText = "";
-                            for (int i = 0; i < resParts.size(); i++) {
-                                JsonObject partObj = resParts.get(i).getAsJsonObject();
-                                boolean isThought = partObj.has("thought") && partObj.get("thought").getAsBoolean();
-                                if (!isThought && partObj.has("text")) {
-                                    finalText = partObj.get("text").getAsString().trim();
-                                }
-                            }
-                            if (!finalText.isEmpty()) return finalText;
-                        }
-                    } else {
-                        StringBuilder err = new StringBuilder();
-                        if (conn.getErrorStream() != null) {
-                            try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getErrorStream(), StandardCharsets.UTF_8))) {
-                                String line;
-                                while ((line = br.readLine()) != null) err.append(line);
-                            }
-                        }
-                        lastApiError = "[" + model + " HTTP " + code + "]";
-                        System.out.println("[Gemini API 오류 " + attempt + "회차] " + lastApiError + " " + err.toString());
+            JsonObject options = new JsonObject();
+            options.addProperty("num_predict", maxTokens);
 
-                        if ((code == 503 || code == 429) && attempt == 1) {
-                            Thread.sleep(1000);
-                            continue;
-                        }
-                        break;
-                    }
-                } catch (Exception e) {
-                    lastApiError = "[" + model + " 예외] " + e.getMessage();
-                    System.out.println("[Gemini API 예외] " + lastApiError);
-                    break;
-                } finally {
-                    if (conn != null) conn.disconnect();
-                }
+            JsonObject body = new JsonObject();
+            body.addProperty("model", "exaone3.5:2.4b");
+            body.addProperty("stream", false);
+            body.add("options", options);
+            body.add("messages", messages);
+
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
             }
+
+            if (conn.getResponseCode() == 200) {
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                }
+                JsonObject json = JsonParser.parseString(sb.toString()).getAsJsonObject();
+                if (json.has("message") && json.getAsJsonObject("message").has("content")) {
+                    return json.getAsJsonObject("message").get("content").getAsString().trim();
+                }
+            } else {
+                lastApiError = "[Ollama HTTP " + conn.getResponseCode() + "]";
+            }
+        } catch (Exception e) {
+            lastApiError = "[Ollama 연결 실패] " + e.getMessage();
+        } finally {
+            if (conn != null) conn.disconnect();
         }
         return null;
     }

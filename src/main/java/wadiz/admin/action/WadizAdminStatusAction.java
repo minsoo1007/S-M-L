@@ -34,6 +34,16 @@ public class WadizAdminStatusAction implements Action {
             // =================================================================
             // [AI · 오토파일럿 자동화 제어]
             // =================================================================
+        case "UNDO_AI_PROJECT": {
+            int productId = parseIntSafe(request.getParameter("productId"), 0);
+            String undoStatus = request.getParameter("undoStatus");
+            if (undoStatus == null || undoStatus.isEmpty()) undoStatus = "PENDING";
+            if (productId > 0) {
+                adminDao.updateProjectStatusWithReason(productId, undoStatus, "관리자 1클릭 원복 처리", adminId);
+                toastMsg = "프로젝트 #" + productId + "의 AI 처리가 취소되어 [" + undoStatus + "] 상태로 원복되었습니다.";
+            }
+            break;
+        }
         case "AUTO_APPROVE_EDIT": {
             int cnt = autoDao.autoApproveSafeEditRequests(adminId);
             toastMsg = "AI 검증 통과 판매자 수정 신청 " + cnt + "건을 일괄 승인했습니다.";
