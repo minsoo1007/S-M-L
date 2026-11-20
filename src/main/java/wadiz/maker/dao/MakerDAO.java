@@ -8,47 +8,48 @@ import wadiz.common.DBManager;
 import wadiz.product.dto.ProductDTO;
 
 public class MakerDAO {
+	// 8. 판매자 신규 프로젝트 등록 (파일 업로드 대용량 이미지까지 100% 호환되도록 컬럼 자동 확장 통합)
+	public void createProject(String makerId, String makerName, String title, String category, String productType,
+			int remainingDay, long targetAmount, String coreMessage, String thumbnailUrl) {
+		int newId = 900000 + (int) (Math.random() * 99999);
+		String prodSql = "INSERT INTO wadiz_product "
+		        + "(id, title, category, maker, total_amount, achievement_rate, "
+		        + "supporters, remaining_day, funding_end_at, funding_state, "
+		        + "product_type, core_message, thumbnail_url) "
+		        + "VALUES (?, ?, ?, ?, 0, 0, 0, ?, "
+		        + "DATE_ADD(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR), INTERVAL ? DAY), "
+		        + "'OPEN', ?, ?, ?)";
+		String metaSql = "INSERT INTO wadiz_project_meta (product_id, maker_id, target_amount, status) VALUES (?, ?, ?, 'PENDING')";
+		try (Connection conn = DBManager.getConnection()) {
+			// PC 파일 업로드(Base64 데이터)도 잘리지 않고 저장되도록 thumbnail_url 컬럼을 LONGTEXT로 자동 확장
+			try (Statement stmt = conn.createStatement()) {
+				stmt.executeUpdate("ALTER TABLE wadiz_product MODIFY COLUMN thumbnail_url LONGTEXT");
+			} catch (Exception ignored) {
+			}
 
-    // 8. 판매자 신규 프로젝트 등록 (종료일 end_date 자동 계산 저장 포함)
-    public void createProject(String makerId, String makerName, String title, String category,
-                              String productType, int remainingDay, long targetAmount,
-                              String coreMessage, String thumbnailUrl) {
-        int newId = 900000 + (int)(Math.random() * 99999);
-        LocalDate endDate = LocalDate.now().plusDays(Math.max(1, remainingDay));
+			try (PreparedStatement pstmt = conn.prepareStatement(prodSql)) {
+				pstmt.setInt(1, newId);
+				pstmt.setString(2, title);
+				pstmt.setString(3, category);
+				pstmt.setString(4, makerName);
+				pstmt.setInt(5, remainingDay);       // remaining_day 저장
+				pstmt.setInt(6, remainingDay);       // funding_end_at 계산에 사용할 일수
+				pstmt.setString(7, productType);
+				pstmt.setString(8, coreMessage);
+				pstmt.setString(9, thumbnailUrl);
+				pstmt.executeUpdate();
+			}
+			try (PreparedStatement pstmt2 = conn.prepareStatement(metaSql)) {
+				pstmt2.setInt(1, newId);
+				pstmt2.setString(2, makerId);
+				pstmt2.setLong(3, targetAmount);
+				pstmt2.executeUpdate();
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
 
-        String prodSql = "INSERT INTO wadiz_product "
-                + "(id, title, category, maker, total_amount, achievement_rate, supporters, remaining_day, product_type, core_message, thumbnail_url) "
-                + "VALUES (?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?)";
-        String metaSql = "INSERT INTO wadiz_project_meta (product_id, maker_id, target_amount, status, end_date) VALUES (?, ?, ?, 'PENDING', ?)";
-
-        try (Connection conn = DBManager.getConnection()) {
-            DBManager.ensureProjectChangeSchema(conn);
-            try (Statement stmt = conn.createStatement()) {
-                stmt.executeUpdate("ALTER TABLE wadiz_product MODIFY COLUMN thumbnail_url LONGTEXT");
-            } catch (Exception ignored) {}
-
-            try (PreparedStatement pstmt = conn.prepareStatement(prodSql)) {
-                pstmt.setInt(1, newId);
-                pstmt.setString(2, title);
-                pstmt.setString(3, category);
-                pstmt.setString(4, makerName);
-                pstmt.setInt(5, remainingDay);
-                pstmt.setString(6, productType);
-                pstmt.setString(7, coreMessage);
-                pstmt.setString(8, thumbnailUrl);
-                pstmt.executeUpdate();
-            }
-            try (PreparedStatement pstmt2 = conn.prepareStatement(metaSql)) {
-                pstmt2.setInt(1, newId);
-                pstmt2.setString(2, makerId);
-                pstmt2.setLong(3, targetAmount);
-                pstmt2.setDate(4, java.sql.Date.valueOf(endDate));
-                pstmt2.executeUpdate();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
 
     // 9. 판매자 내 프로젝트 목록 조회 (취소된 CANCELED 프로젝트도 기록 확인용으로 포함)
     public List<ProductDTO> getMakerProjects(String makerId, String makerName) {
