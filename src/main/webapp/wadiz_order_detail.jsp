@@ -80,7 +80,7 @@
                 🧾 전자 영수증(매출전표)
             </button>
             <% if (!isCanceled) { %>
-                <button type="button" onclick="openTrackingModal()" style="padding:10px 15px; background:#00c4c4; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                <button type="button" data-order-id="<%= orderId %>" onclick="openTrackingModal(this.dataset.orderId)" style="padding:10px 15px; background:#00c4c4; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px;">
                     🚚 실시간 배송 조회
                 </button>
             <% } %>
@@ -157,7 +157,7 @@
                 </div>
                 <div class="receipt-kv-row">
                     <span>운송장 번호</span>
-                    <strong style="color:#1971c2;"><a href="#deliveryTrackingModal" onclick="openTrackingModal(); return false;" id="detailTrackingNumber">배송 조회</a></strong>
+                    <strong style="color:#1971c2;"><a href="#deliveryTrackingModal" data-order-id="<%= orderId %>" onclick="openTrackingModal(this.dataset.orderId); return false;" id="detailTrackingNumber">배송 조회</a></strong>
                 </div>
                 <div style="margin-top:10px; padding:12px; background:#f8f9fa; border-radius:8px; font-size:13px; color:#495057; line-height:1.5;">
                     <div style="font-size:11.5px; color:#868e96; font-weight:700; margin-bottom:2px;">배송지 주소 및 요청사항</div>
@@ -292,6 +292,7 @@
 
 <%@ include file="wadiz_footer.jsp" %>
 
+<script src="wadiz_delivery.js"></script>
 <script>
 function openReceiptModal() {
     document.getElementById('receiptPrintModal').classList.add('active');
@@ -299,7 +300,6 @@ function openReceiptModal() {
 function closeReceiptModal() {
     document.getElementById('receiptPrintModal').classList.remove('active');
 }
-<%@ include file="wadiz_delivery.jsp" %>
 function closeTrackingModal() {
     document.getElementById('deliveryTrackingModal').classList.remove('active');
 }

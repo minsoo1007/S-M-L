@@ -90,7 +90,7 @@
         <% if (paid) { %>
             <div class="reserved-actions">
                 <button type="button" onclick="openReceiptModal()">🧾 전자 영수증(결제 내역)</button>
-                <button type="button" class="reserved-track" onclick="openTrackingModal()">🚚 실시간 배송 조회</button>
+                <button type="button" class="reserved-track" data-order-id="<%= orderId %>" onclick="openTrackingModal(this.dataset.orderId)">🚚 실시간 배송 조회</button>
             </div>
         <% } %>
     </section>
@@ -198,6 +198,7 @@
             <button type="button" onclick="closeTrackingModal()" class="btn-login" style="margin:0;">확인</button>
         </div>
     </div>
+<script src="wadiz_delivery.js"></script>
 <script>
 function openReceiptModal() {
     document.getElementById('receiptPrintModal').classList.add('active');
@@ -205,7 +206,6 @@ function openReceiptModal() {
 function closeReceiptModal() {
     document.getElementById('receiptPrintModal').classList.remove('active');
 }
-<%@ include file="wadiz_delivery.jsp" %>
 function closeTrackingModal() {
     document.getElementById('deliveryTrackingModal').classList.remove('active');
 }

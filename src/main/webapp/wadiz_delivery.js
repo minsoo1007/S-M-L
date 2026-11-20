@@ -1,6 +1,5 @@
-<%@ page pageEncoding="UTF-8" %>
 let deliveryLoading = false;
-async function openTrackingModal() {
+async function openTrackingModal(orderId) {
     const panel = document.getElementById('deliveryTrackingModal');
     panel.classList.add('active');
     if (deliveryLoading) return;
@@ -23,7 +22,7 @@ async function openTrackingModal() {
     setStep(-1);
     list.textContent = '배송 정보를 조회하고 있습니다.';
     try {
-        const response = await fetch('DeliveryTrack.wa?order_id=<%= orderId %>', {cache:'no-store'});
+        const response = await fetch('DeliveryTrack.wa?order_id=' + encodeURIComponent(orderId), {cache:'no-store'});
         if (!response.ok) throw new Error();
         const result = await response.json();
         number.textContent = [result.carrier, result.number].filter(Boolean).join(' ');
