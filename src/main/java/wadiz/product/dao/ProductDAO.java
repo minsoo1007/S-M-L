@@ -4,6 +4,7 @@ import java.sql.*;
 import java.util.*;
 import wadiz.common.DBManager;
 import wadiz.product.dto.ProductDTO;
+import wadiz.product.dto.ProjectRankingDTO;
 
 public class ProductDAO {
     // 1. 카테고리 목록 조회
@@ -34,6 +35,8 @@ public class ProductDAO {
 
     public List<ProductDTO> getProductList(String category, String keyword, String sort, String typeFilter) {
         List<ProductDTO> list = new ArrayList<ProductDTO>();
+        boolean filterByType = typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter);
+        boolean fundingOnly = "REWARD".equals(typeFilter);
         StringBuilder sql = new StringBuilder(
             "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
           + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
@@ -43,8 +46,9 @@ public class ProductDAO {
         if (category != null && !category.isEmpty() && !"ALL".equals(category)) {
             sql.append(" AND p.category = ? ");
         }
-        if (typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter)) {
-            sql.append(" AND p.product_type = ? ");
+        if (filterByType) {
+            // 목록 배지와 같은 기준으로 유형이 없는 기존 상품도 펀딩+에 포함한다.
+            sql.append(fundingOnly ? " AND COALESCE(p.product_type, 'REWARD') <> ? " : " AND p.product_type = ? ");
         }
         if (keyword != null && !keyword.trim().isEmpty()) {
             sql.append(" AND (p.title LIKE ? OR p.core_message LIKE ? OR p.maker LIKE ?) ");
@@ -67,8 +71,8 @@ public class ProductDAO {
             if (category != null && !category.isEmpty() && !"ALL".equals(category)) {
                 pstmt.setString(idx++, category);
             }
-            if (typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter)) {
-                pstmt.setString(idx++, typeFilter);
+            if (filterByType) {
+                pstmt.setString(idx++, fundingOnly ? "PREORDER" : typeFilter);
             }
             if (keyword != null && !keyword.trim().isEmpty()) {
                 String kw = "%" + keyword.trim() + "%";
@@ -86,6 +90,38 @@ public class ProductDAO {
             e.printStackTrace();
         }
         return list;
+    }
+
+    public List<ProjectRankingDTO> getTopRankings(boolean byViews, int viewWindowMinutes) throws Exception {
+        String metric = byViews ? "v.view_count" : "COALESCE(p.achievement_rate, 0)";
+        String recentViews = byViews
+                ? "JOIN (SELECT product_id, COUNT(*) AS view_count FROM wadiz_view_log "
+                    + "WHERE viewed_at BETWEEN TIMESTAMPADD(MINUTE, ?, CURRENT_TIMESTAMP) AND CURRENT_TIMESTAMP "
+                    + "GROUP BY product_id) v ON v.product_id = p.id "
+                : "";
+        String sql = "SELECT p.id, p.title, " + metric + " AS ranking_value FROM wadiz_product p "
+                + "LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
+                + recentViews
+                + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' "
+                + "ORDER BY ranking_value DESC, p.id ASC LIMIT 5";
+
+        List<ProjectRankingDTO> rankings = new ArrayList<>();
+        try (Connection conn = DBManager.getConnection()) {
+            if (byViews) {
+                DBManager.ensureAdminLogColumns(conn);
+            }
+            try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+                if (byViews) {
+                    stmt.setInt(1, -viewWindowMinutes);
+                }
+                try (ResultSet rs = stmt.executeQuery()) {
+                    while (rs.next()) {
+                        rankings.add(new ProjectRankingDTO(rs.getInt("id"), rs.getString("title"), rs.getLong("ranking_value")));
+                    }
+                }
+            }
+        }
+        return rankings;
     }
 
     // 3. 단건 상품 상세 조회
