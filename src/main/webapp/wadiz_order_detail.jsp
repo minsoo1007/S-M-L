@@ -29,7 +29,6 @@
     boolean isCanceled = "CANCELED".equalsIgnoreCase(payStatus);
 
     String approvalNo = "SML-2026-" + (100000 + orderId);
-    String trackingNo = "6842-9103-" + (1000 + orderId);
     String canceledMsg = request.getParameter("canceled");
 %>
 <!DOCTYPE html>
@@ -158,7 +157,7 @@
                 </div>
                 <div class="receipt-kv-row">
                     <span>운송장 번호</span>
-                    <strong style="color:#1971c2;">CJ대한통운 <%= trackingNo %></strong>
+                    <strong style="color:#1971c2;"><a href="#deliveryTrackingModal" onclick="openTrackingModal(); return false;" id="detailTrackingNumber">배송 조회</a></strong>
                 </div>
                 <div style="margin-top:10px; padding:12px; background:#f8f9fa; border-radius:8px; font-size:13px; color:#495057; line-height:1.5;">
                     <div style="font-size:11.5px; color:#868e96; font-weight:700; margin-bottom:2px;">배송지 주소 및 요청사항</div>
@@ -252,23 +251,23 @@
 
         <div class="tracking-summary-banner">
             <div>
-                <div style="font-size:11.5px; color:#00c4c4; font-weight:800;">CJ대한통운 (운송장 번호)</div>
-                <div style="font-size:18px; font-weight:900; margin-top:2px;"><%= trackingNo %></div>
+                <div style="font-size:11.5px; color:#00c4c4; font-weight:800;">운송장 번호</div>
+                <div style="font-size:18px; font-weight:900; margin-top:2px;"><span data-number></span></div>
             </div>
             <div style="text-align:right;">
                 <span style="background:rgba(255,255,255,0.18); padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">
-                    📦 터미널 이동중
+                    <span data-status></span>
                 </span>
             </div>
         </div>
 
         <!-- 4단계 배송 스텝 아이콘 -->
         <div class="tracking-step-bar">
-            <div class="tracking-step-item done">
+            <div class="tracking-step-item">
                 <div class="tracking-step-circle"><i class="fa-solid fa-box"></i></div>
                 <div style="font-size:11.5px; font-weight:800; color:#212529;">상품인수</div>
             </div>
-            <div class="tracking-step-item current">
+            <div class="tracking-step-item">
                 <div class="tracking-step-circle"><i class="fa-solid fa-truck-fast"></i></div>
                 <div style="font-size:11.5px; font-weight:800; color:#00c4c4;">상품이동중</div>
             </div>
@@ -284,24 +283,7 @@
 
         <!-- 시간대별 물류 이동 로그 -->
         <div style="background:#f8f9fa; border:1px solid #e9ecef; border-radius:12px; padding:16px 18px; margin-bottom:16px;">
-            <div class="tracking-log-list">
-                <div class="tracking-log-item active">
-                    <div style="font-weight:800; color:#00c4c4;">[수원영통 Sub터미널] 간선하차 및 분류 완료</div>
-                    <div style="color:#868e96; font-size:11.5px;">현재 위치 · 담당 배송기사(김태훈 SM: 010-8912-****) 배정 대기</div>
-                </div>
-                <div class="tracking-log-item">
-                    <div style="font-weight:700; color:#212529;">[곤지암 메가허브터미널] 행낭포장 및 간선상차</div>
-                    <div style="color:#868e96; font-size:11.5px;">물류 허브 분류 작업 완료</div>
-                </div>
-                <div class="tracking-log-item">
-                    <div style="font-weight:700; color:#212529;">[메이커 물류센터 (<%= detail.get("maker") %>)] 집하 처리 완료</div>
-                    <div style="color:#868e96; font-size:11.5px;">리워드 검수 및 안전 포장 출고</div>
-                </div>
-                <div class="tracking-log-item">
-                    <div style="font-weight:700; color:#495057;">[S-M-L 안전결제] 펀딩 주문 접수 및 송장 등록</div>
-                    <div style="color:#868e96; font-size:11.5px;"><%= detail.get("fundedAt") %></div>
-                </div>
-            </div>
+            <div class="tracking-log-list"></div>
         </div>
 
         <button type="button" onclick="closeTrackingModal()" class="btn-login" style="margin:0;">확인</button>
@@ -317,9 +299,7 @@ function openReceiptModal() {
 function closeReceiptModal() {
     document.getElementById('receiptPrintModal').classList.remove('active');
 }
-function openTrackingModal() {
-    document.getElementById('deliveryTrackingModal').classList.add('active');
-}
+<%@ include file="wadiz_delivery.jsp" %>
 function closeTrackingModal() {
     document.getElementById('deliveryTrackingModal').classList.remove('active');
 }

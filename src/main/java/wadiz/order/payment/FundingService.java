@@ -203,11 +203,35 @@ public class FundingService {
                         System.err.println("결제 결과 확인 필요 order_id="+b.id);
                     }
                 }
+                assignTestDeliveries(owner);
             } finally {
                 try(PreparedStatement p=owner.prepareStatement("SELECT RELEASE_LOCK('sml_funding_test_worker')")) {p.execute();}
             }
         }
     }
+    private void assignTestDeliveries(Connection connection) throws SQLException {
+        // 현재 UTC 3시간 구간 직후부터 8개의 배송 완료 예정 시각을 사용한다.
+        // 날짜별 시작 슬롯을 바꾸고 기존 배정 건수 다음부터 순환한다.
+        String sql = "INSERT INTO wadiz_delivery (order_id, carrier_code, tracking_number) "
+                + "SELECT pending.order_id, 'dev.track.dummy', "
+                + "DATE_FORMAT(TIMESTAMPADD(HOUR, 3 * (1 + MOD(pending.seq - 1 + used.total "
+                + "+ CRC32(UTC_DATE()), 8)), "
+                + "TIMESTAMPADD(HOUR, 3 * FLOOR(HOUR(UTC_TIMESTAMP()) / 3), UTC_DATE())), "
+                + "'%Y-%m-%dT%H:00:00Z') "
+                + "FROM (SELECT o.order_id, ROW_NUMBER() OVER (ORDER BY o.paid_at, o.order_id) AS seq "
+                + "FROM wadiz_orders o JOIN wadiz_product p ON p.id = o.product_id "
+                + "LEFT JOIN wadiz_delivery d ON d.order_id = o.order_id "
+                + "WHERE p.funding_state = 'SUCCESS' AND o.payment_status = 'SUCCESS' "
+                + "AND LEFT(o.merchant_uid, 4) = 'V2P_' AND o.customer_uid IS NOT NULL "
+                + "AND o.paid_at <= DATE_SUB(" + NOW + ", INTERVAL 6 HOUR) "
+                + "AND d.order_id IS NULL) pending "
+                + "CROSS JOIN (SELECT COUNT(*) AS total FROM wadiz_delivery "
+                + "WHERE carrier_code = 'dev.track.dummy') used";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.executeUpdate();
+        }
+    }
+
     private void record(Bill b, Map<?,?> payment) throws Exception {
         Object amount = payment.get("amount");
         if (!b.merchant.equals(payment.get("id")) || !"KRW".equals(payment.get("currency"))

@@ -184,7 +184,7 @@
             <button type="button" class="modal-close" onclick="closeTrackingModal()" aria-label="닫기">&times;</button>
             <h3 id="reservedTrackingTitle" class="reserved-dialog-title">🚚 실시간 리워드 배송 조회</h3>
             <div class="tracking-summary-banner">
-                <div><strong>운송장 번호</strong><div>조회할 수 없음</div></div>
+                <div><strong>운송장 번호</strong><div data-number></div></div><strong data-status></strong>
             </div>
             <div class="tracking-step-bar" style="font-size:11.5px; color:#868e96;">
                 <div><div class="tracking-step-circle"><i class="fa-solid fa-box" aria-hidden="true"></i></div>상품인수</div>
@@ -193,7 +193,7 @@
                 <div><div class="tracking-step-circle"><i class="fa-solid fa-house-circle-check" aria-hidden="true"></i></div>배송완료</div>
             </div>
             <div class="reserved-muted-box reserved-tracking-unavailable">
-                <div class="tracking-log-list"><div class="tracking-log-item">조회할 수 있는 배송 이력이 없습니다.</div></div>
+                <div class="tracking-log-list"></div>
             </div>
             <button type="button" onclick="closeTrackingModal()" class="btn-login" style="margin:0;">확인</button>
         </div>
@@ -205,9 +205,7 @@ function openReceiptModal() {
 function closeReceiptModal() {
     document.getElementById('receiptPrintModal').classList.remove('active');
 }
-function openTrackingModal() {
-    document.getElementById('deliveryTrackingModal').classList.add('active');
-}
+<%@ include file="wadiz_delivery.jsp" %>
 function closeTrackingModal() {
     document.getElementById('deliveryTrackingModal').classList.remove('active');
 }
