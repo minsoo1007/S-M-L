@@ -100,6 +100,7 @@ public class WadizAdminAction implements Action {
         AdminPeriodDTO.Range periodRange = AdminPeriodDTO.Range.fromCode(selectedPeriod);
         periodSession.setAttribute("adminAnalyticsPeriod", periodRange.getCode());
         AdminPeriodDTO periodStats = analyticsDao.getPeriodStats(periodRange);
+        Map<String, Long> projectProgress = analyticsDao.getProjectProgress();
         Map<String, Integer> lifecycleStats = adminDao.getLifecycleStats();
         List<String[]> categoryStats = adminDao.getCategoryStats();
         List<String[]> payMethodStats = adminDao.getPaymentMethodStats();
@@ -194,7 +195,11 @@ public class WadizAdminAction implements Action {
 
         // Chart.js 렌더링용 JSON 문자열
         request.setAttribute("lifecycleJson", gson.toJson(lifecycleStats));
-        request.setAttribute("periodDailyJson", gson.toJson(periodStats == null ? Collections.emptyList() : periodStats.getDaily()));
+        Map<String, Object> chartData = new LinkedHashMap<>();
+        chartData.put("trend", periodStats == null ? null : periodStats.getDaily());
+        chartData.put("projects", projectProgress);
+        chartData.put("categories", periodStats == null ? null : periodStats.getCategoryPayments());
+        request.setAttribute("adminChartDataJson", gson.toJson(chartData));
         request.setAttribute("categoryStatsJson", gson.toJson(categoryStats));
         request.setAttribute("payMethodJson", gson.toJson(payMethodStats));
         request.setAttribute("projectHistories", projectHistories);

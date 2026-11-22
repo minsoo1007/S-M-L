@@ -41,8 +41,14 @@ public class AdminAnalyticsDAO {
             AdminPeriodDTO.Window previous = current.previous(range);
             List<AdminPeriodDTO.Daily> currentRows = fillMissingDates(current, queryPeriod(conn, current, kstOffset));
             List<AdminPeriodDTO.Daily> previousRows = previous == null ? new ArrayList<>() : queryPeriod(conn, previous, kstOffset);
+            List<AdminPeriodDTO.CategoryPayment> categoryPayments = null;
+            try {
+                categoryPayments = queryCategoryPayments(conn, current, kstOffset);
+            } catch (SQLException e) {
+                e.printStackTrace(); // 차트 집계 오류와 기존 기간별 통계 오류를 구분한다.
+            }
             conn.commit();
-            return new AdminPeriodDTO(current, previous, currentRows, previousRows);
+            return new AdminPeriodDTO(current, previous, currentRows, previousRows, categoryPayments);
         } catch (Exception e) {
             e.printStackTrace();
             return null;
@@ -92,6 +98,52 @@ public class AdminAnalyticsDAO {
 
     private String koreanDate(String column, int kstOffset) {
         return kstOffset == 0 ? column : "TIMESTAMPADD(SECOND, " + kstOffset + ", " + column + ")";
+    }
+
+    /** 기존 일별 정상 결제와 같은 기간/결제 상태/기준 시각으로 분류별 금액을 집계한다. */
+    private List<AdminPeriodDTO.CategoryPayment> queryCategoryPayments(Connection conn, AdminPeriodDTO.Window window, int kstOffset) throws SQLException {
+        String paidDate = "COALESCE(o.paid_at, " + koreanDate("o.funded_at", kstOffset) + ")";
+        String category = "COALESCE(NULLIF(TRIM(p.category), ''), '미분류')";
+        String sql = "SELECT " + category + " AS category_name, COUNT(*) AS paid_count, COALESCE(SUM(o.amount), 0) AS paid_amount "
+                + "FROM wadiz_orders o LEFT JOIN wadiz_product p ON p.id = o.product_id "
+                + "WHERE COALESCE(o.payment_status, 'SUCCESS') = 'SUCCESS' AND " + dateCondition(paidDate, window)
+                + " GROUP BY " + category + " ORDER BY paid_amount DESC, category_name ASC";
+        List<AdminPeriodDTO.CategoryPayment> rows = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            int index = 1;
+            if (window.getFrom() != null) ps.setString(index++, window.getFrom().format(SQL_DATETIME));
+            ps.setString(index, window.getUntil().format(SQL_DATETIME));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) rows.add(new AdminPeriodDTO.CategoryPayment(rs.getString("category_name"), rs.getLong("paid_count"), rs.getLong("paid_amount")));
+            }
+        }
+        return rows;
+    }
+
+    /** 심사 상태를 우선 분류하고 승인된 프로젝트만 펀딩 단계로 나눈다. 프로젝트마다 한 상태에만 속한다. */
+    public Map<String, Long> getProjectProgress() {
+        Map<String, Long> stages = new LinkedHashMap<>();
+        for (String key : new String[] {"PENDING", "EDIT", "CANCEL_REQ", "RECRUITING", "CLOSING", "SUCCESS", "FAILED", "INACTIVE", "OTHER"}) {
+            stages.put(key, 0L);
+        }
+        String sql = "SELECT stage, COUNT(*) AS project_count FROM (SELECT CASE "
+                + "WHEN m.status = 'PENDING' THEN 'PENDING' "
+                + "WHEN m.status IN ('EDIT_REQ','EDIT_ALLOWED') THEN 'EDIT' "
+                + "WHEN m.status = 'CANCEL_REQ' THEN 'CANCEL_REQ' "
+                + "WHEN m.status IN ('REJECTED','CANCELED') THEN 'INACTIVE' "
+                + "WHEN COALESCE(m.status, 'APPROVED') <> 'APPROVED' THEN 'OTHER' "
+                + "WHEN p.funding_state = 'OPEN' AND p.funding_end_at > " + KOREA_NOW + " THEN 'RECRUITING' "
+                + "WHEN p.funding_state = 'OPEN' AND p.funding_end_at <= " + KOREA_NOW + " THEN 'CLOSING' "
+                + "WHEN p.funding_state = 'SUCCESS' THEN 'SUCCESS' "
+                + "WHEN p.funding_state = 'FAILED' THEN 'FAILED' ELSE 'OTHER' END AS stage "
+                + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON m.product_id = p.id) project_stages GROUP BY stage";
+        try (Connection conn = DBManager.getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) stages.put(rs.getString("stage"), rs.getLong("project_count"));
+            return stages;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 
     // 전체 기간은 실제 첫 기록부터, 제한 기간은 선택한 시작일부터 빈 날을 0으로 채운다.

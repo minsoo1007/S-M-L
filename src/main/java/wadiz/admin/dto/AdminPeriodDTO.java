@@ -83,6 +83,22 @@ public class AdminPeriodDTO {
         public String getDate() { return date; }
     }
 
+    public static class CategoryPayment {
+        private final String category;
+        private final long paymentOrders;
+        private final long paymentAmount;
+
+        public CategoryPayment(String category, long paymentOrders, long paymentAmount) {
+            this.category = category;
+            this.paymentOrders = paymentOrders;
+            this.paymentAmount = paymentAmount;
+        }
+
+        public String getCategory() { return category; }
+        public long getPaymentOrders() { return paymentOrders; }
+        public long getPaymentAmount() { return paymentAmount; }
+    }
+
     public static class Window {
         private final LocalDateTime from;
         private final LocalDateTime until;
@@ -115,13 +131,20 @@ public class AdminPeriodDTO {
     private final Metrics current;
     private final Metrics previous;
     private final List<Daily> daily;
+    private final List<CategoryPayment> categoryPayments;
 
     public AdminPeriodDTO(Window currentWindow, Window previousWindow, List<Daily> daily, List<Daily> previousDaily) {
+        this(currentWindow, previousWindow, daily, previousDaily, null);
+    }
+
+    public AdminPeriodDTO(Window currentWindow, Window previousWindow, List<Daily> daily, List<Daily> previousDaily,
+            List<CategoryPayment> categoryPayments) {
         this.currentWindow = currentWindow;
         this.previousWindow = previousWindow;
         this.current = Metrics.total(daily);
         this.previous = previousWindow == null ? null : Metrics.total(previousDaily);
         this.daily = Collections.unmodifiableList(new ArrayList<>(daily));
+        this.categoryPayments = categoryPayments == null ? null : Collections.unmodifiableList(new ArrayList<>(categoryPayments));
     }
 
     public Window getCurrentWindow() { return currentWindow; }
@@ -129,6 +152,7 @@ public class AdminPeriodDTO {
     public Metrics getCurrent() { return current; }
     public Metrics getPrevious() { return previous; }
     public List<Daily> getDaily() { return daily; }
+    public List<CategoryPayment> getCategoryPayments() { return categoryPayments; }
     public String getAggregatedAt() { return currentWindow.getUntil().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")); }
 
     /** 이전 값이 0인 경우 증감률은 산출하지 않는다. */

@@ -115,8 +115,8 @@
 
     String adminToast = (String) request.getAttribute("adminToast");
 
-    String periodDailyJson = (String) request.getAttribute("periodDailyJson");
-    if (periodDailyJson == null) periodDailyJson = "[]";
+    String adminChartDataJson = (String) request.getAttribute("adminChartDataJson");
+    if (adminChartDataJson == null) adminChartDataJson = "{}";
 
     NumberFormat nf = NumberFormat.getInstance();
 
@@ -133,7 +133,7 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="wadiz_style.css?v=12">
-    <link rel="stylesheet" href="css/admin_autopilot.css?v=2">
+    <link rel="stylesheet" href="css/admin_autopilot.css?v=3">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="adm-body">
@@ -1320,15 +1320,39 @@
                     <% } %>
                 </div>
 
+                <!-- 핵심 통계 3종: 기간별 실적과 현재 상태는 서로 구분한다. -->
+                <div class="adm-chart-grid">
+                    <article class="adm-card adm-chart-card adm-chart-wide" data-admin-chart="trend">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title">펀딩 신청 · 결제 추이</h3>
+                            <div class="adm-chart-actions"><span class="adm-pill pill-info"><%= periodRange.getLabel() %></span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="trend" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
+                        </div>
+                        <p class="adm-chart-note">유효 신청액(신청일)과 정상 결제액(완료일, 기존 주문은 신청일 대체)을 비교합니다.</p>
+                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
+                        <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="날짜별 유효 펀딩 신청액과 정상 결제액"></canvas></div></div>
+                    </article>
+                    <article class="adm-card adm-chart-card" data-admin-chart="projects">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title">프로젝트 진행 현황</h3>
+                            <div class="adm-chart-actions"><span class="adm-pill pill-info">현재 상태</span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="projects" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
+                        </div>
+                        <p class="adm-chart-note">심사 상태 우선 분류 · 승인 프로젝트는 모집/마감 판정 기준. 기간 선택과 무관합니다.</p>
+                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
+                        <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="현재 진행 단계별 프로젝트 수"></canvas></div></div>
+                    </article>
+                    <article class="adm-card adm-chart-card" data-admin-chart="categories">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title">카테고리별 결제 성과</h3>
+                            <div class="adm-chart-actions"><span class="adm-pill pill-info"><%= periodRange.getLabel() %></span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="categories" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
+                        </div>
+                        <p class="adm-chart-note">선택 기간의 정상 결제액 기준 내림차순 · 현재 프로젝트 카테고리로 집계합니다.</p>
+                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
+                        <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="카테고리별 정상 결제액"></canvas></div></div>
+                    </article>
+                </div>
+
                 <% if (periodStats != null) { %>
                 <div class="adm-card">
-                    <div class="adm-card-head"><h3 class="adm-card-title"><%= periodRange.getLabel() %> 정상 결제액 · 예상 수수료(20%) 추이</h3></div>
-                    <p style="font-size:12px; color:#6b7684;">결제 완료일 기준 (완료일 기록이 없는 기존 주문은 신청일 기준) · 날짜별 집계.</p>
-                    <% if (periodStats.getDaily().isEmpty()) { %>
-                        <p>해당 기간에 집계된 데이터가 없습니다.</p>
-                    <% } else { %>
-                        <div style="height:240px;"><canvas id="chartDailyTrend"></canvas></div>
-                    <% } %>
                     <details class="adm-period-daily">
                         <summary>일별 집계 데이터 확인</summary>
                         <div class="adm-table-wrap">
@@ -1599,12 +1623,23 @@
     </div>
 </div>
 
+<!-- 분석 차트 확대: 원본 차트 데이터를 별도 캔버스에 다시 렌더링한다. -->
+<dialog id="adminChartDialog" class="adm-chart-dialog" aria-labelledby="adminChartDialogTitle">
+    <div class="adm-card-head">
+        <h3 id="adminChartDialogTitle" class="adm-card-title"></h3>
+        <button type="button" class="adm-btn adm-btn-outline" id="adminChartClose" autofocus>닫기</button>
+    </div>
+    <p class="adm-chart-note" id="adminChartDialogNote"></p>
+    <div class="adm-chart-dialog-viewport"><div class="adm-chart-canvas" id="adminChartDialogContainer"><canvas id="adminChartDialogCanvas" role="img"></canvas></div></div>
+</dialog>
+
 <%@ include file="wadiz_footer.jsp" %>
 
+<script type="application/json" id="adminChartData"><%= adminChartDataJson %></script>
+<script src="wadiz_admin_charts.js?v=1"></script>
 <script>
 const INITIAL_TAB = '<%= esc(activeTab) %>';
 const INITIAL_SUB = '<%= esc(activeSub) %>';
-const DAILY_TREND_DATA = <%= periodDailyJson %>;
 
 const DEFAULT_SUB = {
     projects: 'proj-1',
@@ -1614,8 +1649,6 @@ const DEFAULT_SUB = {
     dashboard: 'dash-1',
     system: 'sys-1'
 };
-
-let chartsRendered = false;
 
 window.addEventListener('DOMContentLoaded', () => {
     let tab = INITIAL_TAB;
@@ -1653,10 +1686,7 @@ function switchSub(tab, subId) {
     url.searchParams.set('sub', subId);
     history.replaceState(null, '', url.toString());
 
-    if (subId === 'dash-2' && !chartsRendered) {
-        initDashboardCharts();
-        chartsRendered = true;
-    }
+    if (subId === 'dash-2' && window.AdminDashboardCharts) window.AdminDashboardCharts.render();
 }
 
 function filterTable(tableId, keyword) {
@@ -1842,25 +1872,6 @@ function closeModal(id) {
     document.getElementById(id).classList.remove('open');
 }
 
-function initDashboardCharts() {
-    const c2 = document.getElementById('chartDailyTrend');
-    if (c2) {
-        const labels = DAILY_TREND_DATA.map(r => r.date);
-        const amts = DAILY_TREND_DATA.map(r => Number(r.paymentAmount || 0));
-        const fees = amts.map(amount => Math.round(amount * 0.20));
-        new Chart(c2, {
-            type: 'bar',
-            data: {
-                labels: labels.length ? labels : ['데이터 없음'],
-                datasets: [
-                    { label: '정상 결제액', data: amts.length ? amts : [0], backgroundColor: 'rgba(0,196,196,0.75)', borderRadius: 6 },
-                    { label: '예상 수수료(20%)', data: fees.length ? fees : [0], backgroundColor: 'rgba(49,130,246,0.85)', borderRadius: 6 }
-                ]
-            },
-            options: { responsive: true, maintainAspectRatio: false }
-        });
-    }
-}
 </script>
 </body>
 </html>
