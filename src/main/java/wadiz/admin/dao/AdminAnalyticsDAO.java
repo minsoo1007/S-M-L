@@ -3,12 +3,110 @@ package wadiz.admin.dao;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import wadiz.admin.dto.AdminAnalyticsDTO;
+import wadiz.admin.dto.AdminPeriodDTO;
 import wadiz.common.DBManager;
 
 /** 분석 화면 전용 읽기 집계. 목록의 LIMIT 및 화면 필터에 영향을 받지 않는다. */
 public class AdminAnalyticsDAO {
     private static final String KOREA_NOW = "DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR)";
+    private static final String VALID_APPLICATION = "COALESCE(payment_status, 'SUCCESS') IN ('PENDING', 'SUCCESS', 'PROCESSING', 'UNKNOWN')";
+    private static final DateTimeFormatter SQL_DATETIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    /** 선택 기간과 이전 동일 길이 기간을 동일한 기준 시각으로 읽는다. */
+    public AdminPeriodDTO getPeriodStats(AdminPeriodDTO.Range range) {
+        try (Connection conn = DBManager.getConnection()) {
+            conn.setReadOnly(true);
+            conn.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            conn.setAutoCommit(false);
+            LocalDateTime cutoff;
+            int kstOffset;
+            // 기본 CURRENT_TIMESTAMP로 기록된 이벤트와 명시적으로 KST로 기록된 paid_at을 구분한다.
+            String clockSql = "SELECT DATE_FORMAT(" + KOREA_NOW + ", '%Y-%m-%d %H:%i:%s') AS cutoff, "
+                    + "TIMESTAMPDIFF(SECOND, NOW(), " + KOREA_NOW + ") AS kst_offset";
+            try (PreparedStatement ps = conn.prepareStatement(clockSql); ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                cutoff = LocalDateTime.parse(rs.getString("cutoff"), SQL_DATETIME);
+                kstOffset = rs.getInt("kst_offset");
+            }
+            AdminPeriodDTO.Window current = AdminPeriodDTO.Window.current(range, cutoff);
+            AdminPeriodDTO.Window previous = current.previous(range);
+            List<AdminPeriodDTO.Daily> currentRows = fillMissingDates(current, queryPeriod(conn, current, kstOffset));
+            List<AdminPeriodDTO.Daily> previousRows = previous == null ? new ArrayList<>() : queryPeriod(conn, previous, kstOffset);
+            conn.commit();
+            return new AdminPeriodDTO(current, previous, currentRows, previousRows);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    // 서로 다른 이벤트 일자를 한 번에 일별로 집계한다. 각 테이블을 직접 조인하지 않아 중복 합산하지 않는다.
+    private List<AdminPeriodDTO.Daily> queryPeriod(Connection conn, AdminPeriodDTO.Window window, int kstOffset) throws SQLException {
+        String fundedDate = koreanDate("funded_at", kstOffset);
+        String paidDate = "COALESCE(paid_at, " + fundedDate + ")";
+        String viewedDate = koreanDate("viewed_at", kstOffset);
+        String memberDate = koreanDate("created_at", kstOffset);
+        String sql = "SELECT dt, SUM(application_orders) AS application_orders, SUM(application_amount) AS application_amount, "
+                + "SUM(payment_orders) AS payment_orders, SUM(payment_amount) AS payment_amount, "
+                + "SUM(view_count) AS view_count, SUM(member_count) AS member_count FROM ("
+                + "SELECT DATE(" + fundedDate + ") AS dt, COUNT(*) AS application_orders, COALESCE(SUM(amount), 0) AS application_amount, "
+                + "0 AS payment_orders, 0 AS payment_amount, 0 AS view_count, 0 AS member_count FROM wadiz_orders "
+                + "WHERE " + VALID_APPLICATION + " AND " + dateCondition(fundedDate, window) + " GROUP BY DATE(" + fundedDate + ") "
+                + "UNION ALL SELECT DATE(" + paidDate + "), 0, 0, COUNT(*), COALESCE(SUM(amount), 0), 0, 0 FROM wadiz_orders "
+                + "WHERE COALESCE(payment_status, 'SUCCESS') = 'SUCCESS' AND " + dateCondition(paidDate, window) + " GROUP BY DATE(" + paidDate + ") "
+                + "UNION ALL SELECT DATE(" + viewedDate + "), 0, 0, 0, 0, COUNT(*), 0 FROM wadiz_view_log "
+                + "WHERE " + dateCondition(viewedDate, window) + " GROUP BY DATE(" + viewedDate + ") "
+                + "UNION ALL SELECT DATE(" + memberDate + "), 0, 0, 0, 0, 0, COUNT(*) FROM wadiz_user "
+                + "WHERE " + dateCondition(memberDate, window) + " GROUP BY DATE(" + memberDate + ")"
+                + ") daily GROUP BY dt ORDER BY dt";
+        List<AdminPeriodDTO.Daily> rows = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            int index = 1;
+            for (int source = 0; source < 4; source++) {
+                if (window.getFrom() != null) ps.setString(index++, window.getFrom().format(SQL_DATETIME));
+                ps.setString(index++, window.getUntil().format(SQL_DATETIME));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new AdminPeriodDTO.Daily(LocalDate.parse(rs.getString("dt")), rs.getLong("application_orders"),
+                            rs.getLong("application_amount"), rs.getLong("payment_orders"), rs.getLong("payment_amount"),
+                            rs.getLong("view_count"), rs.getLong("member_count")));
+                }
+            }
+        }
+        return rows;
+    }
+
+    private String dateCondition(String column, AdminPeriodDTO.Window window) {
+        return (window.getFrom() == null ? "" : column + " >= ? AND ") + column + " < ?";
+    }
+
+    private String koreanDate(String column, int kstOffset) {
+        return kstOffset == 0 ? column : "TIMESTAMPADD(SECOND, " + kstOffset + ", " + column + ")";
+    }
+
+    // 전체 기간은 실제 첫 기록부터, 제한 기간은 선택한 시작일부터 빈 날을 0으로 채운다.
+    static List<AdminPeriodDTO.Daily> fillMissingDates(AdminPeriodDTO.Window window, List<AdminPeriodDTO.Daily> rows) {
+        if (window.getFrom() == null && rows.isEmpty()) return rows;
+        Map<String, AdminPeriodDTO.Daily> byDate = new LinkedHashMap<>();
+        for (AdminPeriodDTO.Daily row : rows) byDate.put(row.getDate(), row);
+        LocalDate first = window.getFrom() != null ? window.getFrom().toLocalDate() : LocalDate.parse(rows.get(0).getDate());
+        LocalDate last = window.getUntil().toLocalDate();
+        List<AdminPeriodDTO.Daily> filled = new ArrayList<>();
+        for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
+            filled.add(byDate.getOrDefault(day.toString(), new AdminPeriodDTO.Daily(day, 0, 0, 0, 0, 0, 0)));
+        }
+        return filled;
+    }
 
     public AdminAnalyticsDTO getOverview() {
         AdminAnalyticsDTO dto = new AdminAnalyticsDTO();

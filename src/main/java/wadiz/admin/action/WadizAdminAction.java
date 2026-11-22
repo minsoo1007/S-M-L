@@ -11,6 +11,7 @@ import wadiz.admin.dao.AdminAutoPilotDAO;
 import wadiz.admin.dao.AdminAnalyticsDAO;
 import wadiz.admin.dao.AdminDAO;
 import wadiz.admin.dto.AdminAnalyticsDTO;
+import wadiz.admin.dto.AdminPeriodDTO;
 import wadiz.admin.dto.AdminStatDTO;
 import wadiz.common.Action;
 import wadiz.common.ActionForward;
@@ -90,9 +91,16 @@ public class WadizAdminAction implements Action {
 
         // 1. 대시보드 & 통계
         AdminStatDTO stat = adminDao.getAdminStatSummary();
-        AdminAnalyticsDTO overview = stat.isSummaryAvailable() ? new AdminAnalyticsDAO().getOverview() : null;
+        AdminAnalyticsDAO analyticsDao = new AdminAnalyticsDAO();
+        AdminAnalyticsDTO overview = stat.isSummaryAvailable() ? analyticsDao.getOverview() : null;
+        // URL에서 선택한 기간을 세션에 보관해 다른 탭이나 업무 처리 후에도 유지한다.
+        HttpSession periodSession = request.getSession();
+        String selectedPeriod = request.getParameter("period");
+        if (selectedPeriod == null) selectedPeriod = (String) periodSession.getAttribute("adminAnalyticsPeriod");
+        AdminPeriodDTO.Range periodRange = AdminPeriodDTO.Range.fromCode(selectedPeriod);
+        periodSession.setAttribute("adminAnalyticsPeriod", periodRange.getCode());
+        AdminPeriodDTO periodStats = analyticsDao.getPeriodStats(periodRange);
         Map<String, Integer> lifecycleStats = adminDao.getLifecycleStats();
-        List<String[]> dailyTrend = adminDao.getDailyOrderTrend();
         List<String[]> categoryStats = adminDao.getCategoryStats();
         List<String[]> payMethodStats = adminDao.getPaymentMethodStats();
         List<String[]> conversionReport = adminDao.getConversionReport();
@@ -159,7 +167,8 @@ public class WadizAdminAction implements Action {
         request.setAttribute("stat", stat);
         request.setAttribute("overview", overview);
         request.setAttribute("lifecycleStats", lifecycleStats);
-        request.setAttribute("dailyTrend", dailyTrend);
+        request.setAttribute("periodRange", periodRange);
+        request.setAttribute("periodStats", periodStats);
         request.setAttribute("categoryStats", categoryStats);
         request.setAttribute("payMethodStats", payMethodStats);
         request.setAttribute("conversionReport", conversionReport);
@@ -185,7 +194,7 @@ public class WadizAdminAction implements Action {
 
         // Chart.js 렌더링용 JSON 문자열
         request.setAttribute("lifecycleJson", gson.toJson(lifecycleStats));
-        request.setAttribute("dailyTrendJson", gson.toJson(dailyTrend));
+        request.setAttribute("periodDailyJson", gson.toJson(periodStats == null ? Collections.emptyList() : periodStats.getDaily()));
         request.setAttribute("categoryStatsJson", gson.toJson(categoryStats));
         request.setAttribute("payMethodJson", gson.toJson(payMethodStats));
         request.setAttribute("projectHistories", projectHistories);

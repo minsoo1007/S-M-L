@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.admin.dto.AdminStatDTO, wadiz.admin.dto.AdminAnalyticsDTO" %>
+<%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.admin.dto.AdminStatDTO, wadiz.admin.dto.AdminAnalyticsDTO, wadiz.admin.dto.AdminPeriodDTO" %>
 <%!
     private String esc(String s) {
         if (s == null) return "";
@@ -14,6 +14,13 @@
     }
     private int parseIntSafe(String s) {
         try { return Integer.parseInt(s); } catch (Exception e) { return 0; }
+    }
+    private String periodComparison(long current, Long previous, String unit) {
+        if (previous == null) return "전체 기간은 비교 대상 없음";
+        String prior = "이전 동일 기간 " + NumberFormat.getInstance(Locale.KOREA).format(previous) + unit;
+        Double rate = AdminPeriodDTO.changeRate(current, previous);
+        if (rate == null) return prior + " · " + (current == 0 ? "증감 없음" : "증감률 산정 불가(기준 0)");
+        return prior + " · " + String.format(Locale.KOREA, "%+.1f%%", rate);
     }
 %>
 <%
@@ -32,6 +39,9 @@
     AdminStatDTO stat = (AdminStatDTO) request.getAttribute("stat");
     if (stat == null) stat = new AdminStatDTO();
     AdminAnalyticsDTO overview = (AdminAnalyticsDTO) request.getAttribute("overview");
+    AdminPeriodDTO.Range periodRange = (AdminPeriodDTO.Range) request.getAttribute("periodRange");
+    if (periodRange == null) periodRange = AdminPeriodDTO.Range.WEEK;
+    AdminPeriodDTO periodStats = (AdminPeriodDTO) request.getAttribute("periodStats");
 
     Map<Integer, String> createdDates = (Map<Integer, String>) request.getAttribute("createdDates");
     if (createdDates == null) createdDates = new HashMap<Integer, String>();
@@ -105,8 +115,8 @@
 
     String adminToast = (String) request.getAttribute("adminToast");
 
-    String dailyTrendJson = (String) request.getAttribute("dailyTrendJson");
-    if (dailyTrendJson == null) dailyTrendJson = "[]";
+    String periodDailyJson = (String) request.getAttribute("periodDailyJson");
+    if (periodDailyJson == null) periodDailyJson = "[]";
 
     NumberFormat nf = NumberFormat.getInstance();
 
@@ -1070,7 +1080,7 @@
             </div>
             <div class="adm-sub-tabs">
                 <button type="button" class="adm-sub-btn" id="subbtn-dash-1" onclick="switchSub('dashboard','dash-1')">종합 현황 · 운영 브리핑</button>
-                <button type="button" class="adm-sub-btn" id="subbtn-dash-2" onclick="switchSub('dashboard','dash-2')">매출 · 카테고리 · 전환율 통계</button>
+                <button type="button" class="adm-sub-btn" id="subbtn-dash-2" onclick="switchSub('dashboard','dash-2')">기간별 통계 · 성과 분석</button>
             </div>
 
             <!-- 종합 현황 · 운영 브리핑 -->
@@ -1108,7 +1118,7 @@
                                 <div class="adm-kpi-sub">마감 판정 완료 중 성공 <%= nf.format(overview.getSuccessfulProjects()) %>건 / 실패 <%= nf.format(overview.getFailedProjects()) %>건</div>
                             </div>
                         </div>
-                        <div class="adm-kpi-sub">유효 신청액은 취소·환불·실패를 제외한 현재 주문 금액입니다. 펀딩 성공률은 목표 달성 판정 비율이며 결제 성공률과 다릅니다.</div>
+                        <div class="adm-kpi-sub">유효 신청액은 취소·환불·실패를 제외한 현재 주문 금액입니다. 펀딩 성공률은 목표 달성 판정 비율이며 결제 성공률과 다릅니다. 기간별 실적은 <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" onclick="switchSub('dashboard','dash-2')">기간별 통계</button>에서 확인할 수 있습니다.</div>
                     </div>
 
                     <div class="adm-card">
@@ -1255,16 +1265,90 @@
                 </div>
             </div>
 
-            <!-- 매출 · 카테고리 · 전환율 통계 (차트 1개 + 핵심 표 2개) -->
+            <!-- 기간별 통계 · 기존 성과 분석 -->
             <div class="adm-sub-panel" id="sub-dash-2">
                 <div class="adm-card">
-                    <div class="adm-card-head"><h3 class="adm-card-title">최근 14일 정상 결제액 · 예상 수수료(20%) 추이</h3></div>
-                    <p style="font-size:12px; color:#6b7684;">결제 완료일 기준 (완료일 기록이 없는 기존 주문은 신청일 기준), 오늘 포함.</p>
-                    <div style="height:240px;"><canvas id="chartDailyTrend"></canvas></div>
+                    <div class="adm-card-head">
+                        <h3 class="adm-card-title"><i class="fa-solid fa-calendar-days"></i> 기간별 실적</h3>
+                        <form method="get" action="Admin.wa" class="adm-period-picker" aria-label="통계 조회 기간">
+                            <input type="hidden" name="tab" value="dashboard">
+                            <input type="hidden" name="sub" value="dash-2">
+                            <input type="hidden" name="filter" value="<%= esc(filter) %>">
+                            <% for (AdminPeriodDTO.Range option : AdminPeriodDTO.Range.values()) { %>
+                                <button type="submit" name="period" value="<%= option.getCode() %>" class="adm-btn adm-btn-sm <%= periodRange == option ? "adm-btn-dark" : "adm-btn-outline" %>" aria-pressed="<%= periodRange == option %>"><%= option.getLabel() %></button>
+                            <% } %>
+                        </form>
+                    </div>
+                    <% if (periodStats == null) { %>
+                        <p role="alert">기간별 통계를 조회하지 못했습니다. 다시 조회해 주세요.</p>
+                    <% } else {
+                        AdminPeriodDTO.Metrics currentMetrics = periodStats.getCurrent();
+                        AdminPeriodDTO.Metrics previousMetrics = periodStats.getPrevious();
+                    %>
+                        <div class="adm-period-meta">
+                            <div><strong>조회 기간</strong> <%= esc(periodStats.getCurrentWindow().getLabel()) %></div>
+                            <div><strong>비교 기간</strong> <%= periodStats.getPreviousWindow() == null ? "없음 (전체 기간)" : esc(periodStats.getPreviousWindow().getLabel()) %></div>
+                            <div><strong>마지막 집계 기준 시각</strong> <%= esc(periodStats.getAggregatedAt()) %> (KST)</div>
+                        </div>
+                        <div class="adm-kpi-grid adm-period-grid">
+                            <div class="adm-kpi adm-period-metric">
+                                <div class="adm-kpi-label">유효 펀딩 신청액</div>
+                                <div class="adm-kpi-val"><%= nf.format(currentMetrics.getApplicationAmount()) %>원</div>
+                                <div class="adm-kpi-sub">신청 <%= nf.format(currentMetrics.getApplicationOrders()) %>건</div>
+                                <div class="adm-kpi-sub"><%= esc(periodComparison(currentMetrics.getApplicationAmount(), previousMetrics == null ? null : previousMetrics.getApplicationAmount(), "원")) %></div>
+                            </div>
+                            <div class="adm-kpi adm-period-metric">
+                                <div class="adm-kpi-label">결제 성공액</div>
+                                <div class="adm-kpi-val" style="color:#00a2a2;"><%= nf.format(currentMetrics.getPaymentAmount()) %>원</div>
+                                <div class="adm-kpi-sub">정상 결제 <%= nf.format(currentMetrics.getPaymentOrders()) %>건</div>
+                                <div class="adm-kpi-sub"><%= esc(periodComparison(currentMetrics.getPaymentAmount(), previousMetrics == null ? null : previousMetrics.getPaymentAmount(), "원")) %></div>
+                            </div>
+                            <div class="adm-kpi adm-period-metric">
+                                <div class="adm-kpi-label">상세페이지 조회수</div>
+                                <div class="adm-kpi-val"><%= nf.format(currentMetrics.getViews()) %>회</div>
+                                <div class="adm-kpi-sub">조회 로그 건수</div>
+                                <div class="adm-kpi-sub"><%= esc(periodComparison(currentMetrics.getViews(), previousMetrics == null ? null : previousMetrics.getViews(), "회")) %></div>
+                            </div>
+                            <div class="adm-kpi adm-period-metric">
+                                <div class="adm-kpi-label">신규 회원 수</div>
+                                <div class="adm-kpi-val"><%= nf.format(currentMetrics.getNewMembers()) %>명</div>
+                                <div class="adm-kpi-sub">가입일 기준</div>
+                                <div class="adm-kpi-sub"><%= esc(periodComparison(currentMetrics.getNewMembers(), previousMetrics == null ? null : previousMetrics.getNewMembers(), "명")) %></div>
+                            </div>
+                        </div>
+                        <div class="adm-kpi-sub">오늘을 포함하며, 비교 기간도 같은 시각까지 집계합니다. 신청액과 결제액은 현재 유효·정상 상태 기준이므로 이후 취소·환불 등에 따라 과거 날짜의 값도 달라질 수 있습니다. 운영 대기 건수는 종합 현황의 현재 상태 기준입니다.</div>
+                    <% } %>
                 </div>
 
+                <% if (periodStats != null) { %>
                 <div class="adm-card">
-                    <div class="adm-card-head"><h3 class="adm-card-title">카테고리별 성과 요약</h3></div>
+                    <div class="adm-card-head"><h3 class="adm-card-title"><%= periodRange.getLabel() %> 정상 결제액 · 예상 수수료(20%) 추이</h3></div>
+                    <p style="font-size:12px; color:#6b7684;">결제 완료일 기준 (완료일 기록이 없는 기존 주문은 신청일 기준) · 날짜별 집계.</p>
+                    <% if (periodStats.getDaily().isEmpty()) { %>
+                        <p>해당 기간에 집계된 데이터가 없습니다.</p>
+                    <% } else { %>
+                        <div style="height:240px;"><canvas id="chartDailyTrend"></canvas></div>
+                    <% } %>
+                    <details class="adm-period-daily">
+                        <summary>일별 집계 데이터 확인</summary>
+                        <div class="adm-table-wrap">
+                            <table class="adm-table">
+                                <thead><tr><th>날짜</th><th>신청 건수</th><th>유효 신청액</th><th>결제 건수</th><th>정상 결제액</th><th>조회수</th><th>신규 회원</th></tr></thead>
+                                <tbody>
+                                <% if (periodStats.getDaily().isEmpty()) { %>
+                                    <tr><td colspan="7">집계된 날짜가 없습니다.</td></tr>
+                                <% } else { for (AdminPeriodDTO.Daily row : periodStats.getDaily()) { %>
+                                    <tr><td><%= esc(row.getDate()) %></td><td><%= nf.format(row.getApplicationOrders()) %>건</td><td><%= nf.format(row.getApplicationAmount()) %>원</td><td><%= nf.format(row.getPaymentOrders()) %>건</td><td><%= nf.format(row.getPaymentAmount()) %>원</td><td><%= nf.format(row.getViews()) %>회</td><td><%= nf.format(row.getNewMembers()) %>명</td></tr>
+                                <% }} %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+                <% } %>
+
+                <div class="adm-card">
+                    <div class="adm-card-head"><h3 class="adm-card-title">카테고리별 성과 요약</h3><span class="adm-pill pill-info">전체 기간 · 현재 상태</span></div>
                     <div class="adm-table-wrap">
                         <table class="adm-table">
                             <thead><tr><th>카테고리</th><th>프로젝트 수</th><th>등록 모금액</th><th>정상 결제액</th><th>평균 달성률</th><th>총 서포터</th></tr></thead>
@@ -1287,7 +1371,7 @@
                 <div class="adm-card">
                     <div class="adm-card-head">
                         <h3 class="adm-card-title">프로젝트별 조회 대비 정상 결제 비율 (결제건수 TOP 20)</h3>
-                        <span class="adm-pill pill-info">정상 결제건수 / 조회 로그 수</span>
+                        <span class="adm-pill pill-info">전체 기간 · 정상 결제건수 / 조회 로그 수</span>
                     </div>
                     <p style="font-size:12px; color:#6b7684;">조회 로그와 결제 주문의 단순 비율이며, 사용자별 구매 전환율은 아닙니다. 조회수가 없으면 비율을 표시하지 않습니다.</p>
                     <div class="adm-table-wrap">
@@ -1520,7 +1604,7 @@
 <script>
 const INITIAL_TAB = '<%= esc(activeTab) %>';
 const INITIAL_SUB = '<%= esc(activeSub) %>';
-const DAILY_TREND_DATA = <%= dailyTrendJson %>;
+const DAILY_TREND_DATA = <%= periodDailyJson %>;
 
 const DEFAULT_SUB = {
     projects: 'proj-1',
@@ -1761,9 +1845,9 @@ function closeModal(id) {
 function initDashboardCharts() {
     const c2 = document.getElementById('chartDailyTrend');
     if (c2) {
-        const labels = DAILY_TREND_DATA.map(r => r[0]);
-        const amts = DAILY_TREND_DATA.map(r => Number(r[2] || 0));
-        const fees = DAILY_TREND_DATA.map(r => Number(r[3] || 0));
+        const labels = DAILY_TREND_DATA.map(r => r.date);
+        const amts = DAILY_TREND_DATA.map(r => Number(r.paymentAmount || 0));
+        const fees = amts.map(amount => Math.round(amount * 0.20));
         new Chart(c2, {
             type: 'bar',
             data: {
