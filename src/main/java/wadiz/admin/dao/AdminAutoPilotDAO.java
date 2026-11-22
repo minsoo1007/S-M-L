@@ -110,79 +110,55 @@ public class AdminAutoPilotDAO {
         return "";
     }
 
-    // =========================================================================
-    // [2. AI 프로젝트 심사 자동 채점 엔진 (0~100점)]
+ // =========================================================================
+    // [2. AI 프로젝트 3단계 게이트 사전 검증 엔진 (1단계: 필수체크 / 2단계: 고위험격리)]
+    // 반환 배열: [0]게이트코드(100:통과, 70:고위험보류, 30:필수미달), [1]등급, [2]사유요약, [3]반려초안
     // =========================================================================
     public Map<Integer, String[]> evaluateAllProjects(List<ProductDTO> projects) {
         Map<Integer, String[]> result = new HashMap<Integer, String[]>();
         if (projects == null) return result;
 
         String[] bannedWords = {"도박", "불법", "사기", "코인리딩", "성인", "복제", "짝퉁"};
+        String[] sensitiveWords = {"의료", "질병", "치료", "완치", "수익보장", "수익 보장", "원금보장", "원금 보장", "투자수익"};
 
         for (ProductDTO p : projects) {
-            int score = 100;
-            List<String> issues = new ArrayList<String>();
+            List<String> failReasons = new ArrayList<String>();
+            List<String> holdReasons = new ArrayList<String>();
 
             String title = p.getTitle() != null ? p.getTitle().trim() : "";
             String maker = p.getMaker() != null ? p.getMaker().trim() : "";
             String msg = p.getCoreMessage() != null ? p.getCoreMessage().trim() : "";
             String thumb = p.getThumbnailUrl() != null ? p.getThumbnailUrl().trim() : "";
             long target = p.getTargetAmount();
-
-            if (title.length() < 6) {
-                score -= 20;
-                issues.add("프로젝트 제목이 너무 짧습니다(6자 이상 권장)");
-            }
-            if (maker.isEmpty()) {
-                score -= 15;
-                issues.add("메이커명이 누락되었습니다");
-            }
-            if (msg.length() < 10) {
-                score -= 15;
-                issues.add("핵심 소개 문구가 부족합니다");
-            }
-            if (thumb.isEmpty()) {
-                score -= 20;
-                issues.add("대표 썸네일 이미지가 등록되지 않았습니다");
-            }
-            if (target < 100000) {
-                score -= 15;
-                issues.add("목표 금액이 최소 기준(10만 원) 미만입니다");
-            } else if (target > 500000000L) {
-                score -= 10;
-                issues.add("목표 금액이 5억 원을 초과하여 추가 증빙 확인이 필요합니다");
-            }
-
             String combined = (title + " " + msg).toLowerCase();
+
+            // [1단계: 필수 요건 체크 (하나라도 걸리면 즉시 반려 대상)]
+            if (title.length() < 6) failReasons.add("프로젝트 제목 6자 미만");
+            if (maker.isEmpty()) failReasons.add("메이커명 누락");
+            if (msg.length() < 10) failReasons.add("핵심 소개 문구 10자 미만");
+            if (thumb.isEmpty()) failReasons.add("대표 썸네일 미등록");
+            if (target < 100000L) failReasons.add("목표 금액 최소 기준(10만 원) 미만");
             for (String bad : bannedWords) {
-                if (combined.contains(bad)) {
-                    score -= 40;
-                    issues.add("금지어('" + bad + "')가 감지되었습니다");
-                }
+                if (combined.contains(bad)) failReasons.add("금지어('" + bad + "') 포함");
             }
 
-            if (score < 0) score = 0;
+            // [2단계: 고위험 건 격리 (사장님 직접 확인 필요)]
+            if (target >= 100000000L) holdReasons.add("목표 금액 1억 원 이상 고액 프로젝트");
+            for (String sens : sensitiveWords) {
+                if (combined.contains(sens)) holdReasons.add("민감 키워드('" + sens + "') 포함");
+            }
 
-            String grade;
-            String summary;
-            String rejectDraft = "";
-
-            if (score >= 85) {
-                grade = "안전";
-                summary = "즉시 승인 권장 (필수 항목 및 정책 검증 통과)";
-            } else if (score >= 65) {
-                grade = "검토필요";
-                summary = String.join(", ", issues);
-                rejectDraft = "안녕하세요, 운영팀입니다. 제출해 주신 프로젝트의 다음 항목 보완 후 재심사를 요청드립니다: " + summary + ".";
+            if (!failReasons.isEmpty()) {
+                String summary = String.join(", ", failReasons);
+                String rejectDraft = "안녕하세요, 운영팀입니다. 필수 심사 기준 미충족으로 반려되었습니다. 보완 필요 사항: " + summary + ".";
+                result.put(p.getId(), new String[] {"30", "필수미달", "[1단계 반려] " + summary, rejectDraft});
+            } else if (!holdReasons.isEmpty()) {
+                String summary = String.join(", ", holdReasons);
+                String rejectDraft = "안녕하세요, 운영팀입니다. 추가 증빙 확인이 필요한 항목이 있어 보완을 요청드립니다: " + summary + ".";
+                result.put(p.getId(), new String[] {"70", "고위험보류", "[2단계 보류] " + summary, rejectDraft});
             } else {
-                grade = "위험";
-                summary = String.join(", ", issues);
-                rejectDraft = "안녕하세요, 운영팀입니다. 플랫폼 심사 기준 미충족으로 반려되었습니다. 보완 필요 사항: " + summary + ".";
+                result.put(p.getId(), new String[] {"100", "통과", "[1·2단계 통과] 필수 요건 및 정책 검증 완료 (3단계 AI 심사 대상)", ""});
             }
-
-            result.put(p.getId(), new String[] {
-                String.valueOf(score), grade, summary, rejectDraft
-            });
         }
         return result;
     }
@@ -331,8 +307,6 @@ public class AdminAutoPilotDAO {
         String actionCmd = res.get("actionCmd") != null ? String.valueOf(res.get("actionCmd")) : "";
         String actionSummary = res.get("actionSummary") != null ? String.valueOf(res.get("actionSummary")) : "";
 
-        // 2) Gemini API 호출
-        String apiKey = getConfigValue("GEMINI_API_KEY");
      // 2) 로컬 Ollama (exaone3.5:2.4b) 호출
         if (!q.isEmpty() && !"READ_BRIEFING".equals(actionCmd)) {
             String context = String.format(
@@ -791,26 +765,31 @@ public class AdminAutoPilotDAO {
         return count;
     }
 
- // 대량 프로젝트 AI 일괄 심사 (85↑ 즉시승인 / 65↓ 자동반려 / 65~84 로컬 LLM 정밀판정 + 수정·무결제취소 승인)
+ // 대량 프로젝트 3단계 게이트 일괄 심사 (1단계 필수미달 반려 / 2단계 고위험 보류 / 3단계 LLM 문맥 심사)
     public String runSmartBatchReview(String adminId) {
         List<ProductDTO> pendingList = adminDao.getAdminProjects("PENDING");
-        Map<Integer, String[]> scores = evaluateAllProjects(pendingList);
+        Map<Integer, String[]> gateResults = evaluateAllProjects(pendingList);
+
         int approved = 0;
         int rejected = 0;
+        int held = 0;
 
         for (ProductDTO p : pendingList) {
-            String[] sc = scores.get(p.getId());
-            int score = (sc != null) ? parseIntSafe(sc[0], 0) : 0;
+            String[] gate = gateResults.get(p.getId());
+            String gateCode = (gate != null) ? gate[0] : "70";
 
-            if (score >= 85) {
-                adminDao.updateProjectStatusWithReason(p.getId(), "APPROVED", "", adminId + "(AI)");
-                approved++;
-            } else if (score < 65) {
-                String reason = (sc != null && !sc[3].isEmpty()) ? sc[3] : "플랫폼 기본 심사 기준 미충족으로 자동 반려되었습니다.";
-                adminDao.updateProjectStatusWithReason(p.getId(), "REJECTED", reason, adminId + "(AI)");
+            if ("30".equals(gateCode)) {
+                // [1단계] 필수 요건 미달 / 금지어 -> 즉시 자동 반려
+                String reason = (gate != null && !gate[3].isEmpty()) ? gate[3] : "필수 심사 기준 미충족으로 자동 반려되었습니다.";
+                adminDao.updateProjectStatusWithReason(p.getId(), "REJECTED", reason, adminId + "(AI-Gate1)");
                 rejected++;
+            } else if ("70".equals(gateCode)) {
+                // [2단계] 고액(1억↑) / 민감 키워드 -> 임의 처리 금지, 사장님 결재 보류
+                held++;
             } else {
-                String sysPrompt = "너는 크라우드펀딩 심사관이다. 프로젝트가 사기·불법·부실이 아니면 'APPROVE', 문제가 있으면 'REJECT:반려사유' 형식으로만 한 줄로 답해라.";
+                // [3단계] 1·2단계 통과 건 -> 로컬 LLM(exaone3.5:2.4b) 문맥 정밀 심사
+                String sysPrompt = "너는 크라우드펀딩 심사관이다. 아래 프로젝트의 제목과 스토리가 정상적인 펀딩 기획이면 'APPROVE', "
+                                 + "장난글·의미없는 문자열·과장광고·사기 의심이면 'HOLD:의심사유' 형식으로만 한 줄로 답해라.";
                 String usrPrompt = "제목: " + p.getTitle() + " / 메이커: " + p.getMaker() + " / 스토리: " + p.getCoreMessage();
                 String verdict = callLocalOllama(sysPrompt, usrPrompt, 60);
 
@@ -818,11 +797,8 @@ public class AdminAutoPilotDAO {
                     adminDao.updateProjectStatusWithReason(p.getId(), "APPROVED", "", adminId + "(AI-LLM)");
                     approved++;
                 } else {
-                    String llmReason = (verdict != null && verdict.contains(":"))
-                        ? verdict.substring(verdict.indexOf(":") + 1).trim()
-                        : (sc != null ? sc[3] : "AI 정밀 검토 결과 보완이 필요합니다.");
-                    adminDao.updateProjectStatusWithReason(p.getId(), "REJECTED", llmReason, adminId + "(AI-LLM)");
-                    rejected++;
+                    // LLM이 의심(HOLD)했거나 Ollama 응답 실패 시 안전하게 보류 처리
+                    held++;
                 }
             }
         }
@@ -830,8 +806,8 @@ public class AdminAutoPilotDAO {
         int editApproved = autoApproveSafeEditRequests(adminId);
         int cancelApproved = autoApproveSafeCancelRequests(adminId);
 
-        String summary = String.format("신규승인 %d · 자동반려 %d · 수정승인 %d · 무결제취소 %d",
-            approved, rejected, editApproved, cancelApproved);
+        String summary = String.format("AI 승인 %d · 필수미달 반려 %d · 고위험/의심 보류 %d · 수정승인 %d · 무결제취소 %d",
+            approved, rejected, held, editApproved, cancelApproved);
         adminDao.recordAuditLog(adminId, "AI_BATCH_REVIEW", "PROJECT", "ALL", summary);
         return summary;
     }
