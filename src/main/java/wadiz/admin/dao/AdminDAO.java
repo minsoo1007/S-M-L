@@ -264,6 +264,7 @@ public class AdminDAO {
             } else {
                 dto.setConversionRate(0.0);
             }
+            dto.setSummaryAvailable(true);
         } catch (Exception e) {
             e.printStackTrace();
         }

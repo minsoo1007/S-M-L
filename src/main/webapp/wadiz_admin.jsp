@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.admin.dto.AdminStatDTO" %>
+<%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.admin.dto.AdminStatDTO, wadiz.admin.dto.AdminAnalyticsDTO" %>
 <%!
     private String esc(String s) {
         if (s == null) return "";
@@ -31,6 +31,7 @@
 
     AdminStatDTO stat = (AdminStatDTO) request.getAttribute("stat");
     if (stat == null) stat = new AdminStatDTO();
+    AdminAnalyticsDTO overview = (AdminAnalyticsDTO) request.getAttribute("overview");
 
     Map<Integer, String> createdDates = (Map<Integer, String>) request.getAttribute("createdDates");
     if (createdDates == null) createdDates = new HashMap<Integer, String>();
@@ -1068,105 +1069,139 @@
                 </a>
             </div>
             <div class="adm-sub-tabs">
-                <button type="button" class="adm-sub-btn" id="subbtn-dash-1" onclick="switchSub('dashboard','dash-1')">실시간 브리핑 · 결재함</button>
+                <button type="button" class="adm-sub-btn" id="subbtn-dash-1" onclick="switchSub('dashboard','dash-1')">종합 현황 · 운영 브리핑</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-dash-2" onclick="switchSub('dashboard','dash-2')">매출 · 카테고리 · 전환율 통계</button>
             </div>
 
-            <!-- 실시간 브리핑 · 결재함 -->
+            <!-- 종합 현황 · 운영 브리핑 -->
             <div class="adm-sub-panel" id="sub-dash-1">
-                <%
-                    List<ProductDTO> paidCancelList = new ArrayList<ProductDTO>();
-                    for (ProductDTO p : allProjects) {
-                        if ("CANCEL_REQ".equalsIgnoreCase(p.getStatus()) && (p.getSupporters() > 0 || p.getTotalAmount() > 0)) {
-                            paidCancelList.add(p);
-                        }
-                    }
-                    int lowRatingCnt = 0;
-                    for (String[] d : disputeList) {
-                        if ("LOW_RATING".equals(d[0])) lowRatingCnt++;
-                    }
-                    int bossTodoTotal = paidCancelList.size() + anomalyOrders.size() + lowRatingCnt;
-                %>
-                <div class="adm-card" style="border: 2px solid <%= bossTodoTotal > 0 ? "#fa5252" : "#0ca678" %>; background: <%= bossTodoTotal > 0 ? "#fff5f5" : "#f3fdfc" %>;">
-                    <div class="adm-card-head" style="margin-bottom: 10px;">
-                        <h3 class="adm-card-title" style="color: <%= bossTodoTotal > 0 ? "#c92a2a" : "#087f5b" %>;">
-                            <i class="fa-solid <%= bossTodoTotal > 0 ? "fa-bell" : "fa-circle-check" %>"></i>
-                            사장님 결재함 (AI 자동 처리 제외 · 직접 확인 필요)
-                        </h3>
-                        <span class="adm-pill <%= bossTodoTotal > 0 ? "pill-bad" : "pill-ok" %>">
-                            <%= bossTodoTotal > 0 ? ("확인 필요 " + bossTodoTotal + "건") : "모두 정상 (0건)" %>
-                        </span>
+                <% if (overview == null) { %>
+                    <div class="adm-card" role="alert">
+                        <h3 class="adm-card-title">종합 현황 집계 실패</h3>
+                        <p>데이터를 조회하지 못했습니다. 새로고침 후 다시 확인해 주세요.</p>
                     </div>
-
-                    <% if (bossTodoTotal == 0) { %>
-                        <div style="font-size: 13.5px; color: #087f5b; font-weight: 700;">
-                            현재 환불 동반 취소 신청, 이상 거래, 저평점 분쟁 건이 없습니다. AI가 정상적으로 무인 운영 중입니다.
+                <% } else { %>
+                    <div class="adm-card">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title"><i class="fa-solid fa-chart-line"></i> 핵심 성과</h3>
+                            <span class="adm-pill pill-info">전체 기간 · 현재 상태 기준</span>
                         </div>
-                    <% } else { %>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;">
-                            <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #ffc9c9; display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <div style="font-size:12px; color:#868e96; font-weight:700;">🚫 환불 동반 취소 신청</div>
-                                    <div style="font-size:18px; font-weight:900; color:#c92a2a;"><%= paidCancelList.size() %>건</div>
-                                </div>
-                                <button type="button" class="adm-btn adm-btn-sm adm-btn-red" onclick="location.href='Admin.wa?tab=projects&sub=proj-1&filter=CANCEL_REQ'">결재하기 →</button>
+                        <div class="adm-kpi-grid adm-overview-grid">
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">유효 펀딩 신청액</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getApplicationAmount()) %>원</div>
+                                <div class="adm-kpi-sub">예약·처리·미확인·정상 결제 <%= nf.format(overview.getApplicationOrders()) %>건</div>
                             </div>
-                            <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #ffc9c9; display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <div style="font-size:12px; color:#868e96; font-weight:700;">🚨 이상 거래(FDS) 감지</div>
-                                    <div style="font-size:18px; font-weight:900; color:#c92a2a;"><%= anomalyOrders.size() %>건</div>
-                                </div>
-                                <button type="button" class="adm-btn adm-btn-sm adm-btn-red" onclick="switchTab('finance','fin-4')">확인하기 →</button>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">결제 성공액</div>
+                                <div class="adm-kpi-val" style="color:#00a2a2;"><%= nf.format(stat.getTotalGmv()) %>원</div>
+                                <div class="adm-kpi-sub">정상 결제 <%= nf.format(stat.getSuccessfulOrders()) %>건 / 전체 주문 <%= nf.format(stat.getTotalOrders()) %>건</div>
                             </div>
-                            <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #ffe066; display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <div style="font-size:12px; color:#868e96; font-weight:700;">⚖️ 저평점(1~2점) 불만 리뷰</div>
-                                    <div style="font-size:18px; font-weight:900; color:#d9480f;"><%= lowRatingCnt %>건</div>
-                                </div>
-                                <button type="button" class="adm-btn adm-btn-sm adm-btn-amber" onclick="switchTab('cs','cs-4')">조치하기 →</button>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">예상 플랫폼 수수료 (20%)</div>
+                                <div class="adm-kpi-val" style="color:#3182f6;"><%= nf.format(stat.getPlatformFee()) %>원</div>
+                                <div class="adm-kpi-sub">예상 메이커 정산액 <%= nf.format(stat.getMakerSettlement()) %>원</div>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">펀딩 성공률</div>
+                                <div class="adm-kpi-val"><%= overview.getDecidedProjects() > 0 ? String.format(Locale.KOREA, "%.1f%%", overview.getFundingSuccessRate()) : "—" %></div>
+                                <div class="adm-kpi-sub">마감 판정 완료 중 성공 <%= nf.format(overview.getSuccessfulProjects()) %>건 / 실패 <%= nf.format(overview.getFailedProjects()) %>건</div>
                             </div>
                         </div>
-                    <% } %>
-                </div>
+                        <div class="adm-kpi-sub">유효 신청액은 취소·환불·실패를 제외한 현재 주문 금액입니다. 펀딩 성공률은 목표 달성 판정 비율이며 결제 성공률과 다릅니다.</div>
+                    </div>
 
-                <div class="adm-kpi-grid">
-                    <div class="adm-kpi" onclick="switchTab('finance','fin-1')">
-                        <div class="adm-kpi-label">누적 정상 결제액</div>
-                        <div class="adm-kpi-val" style="color:#00a2a2;"><%= nf.format(stat.getTotalGmv()) %>원</div>
-                        <div class="adm-kpi-sub">정상 결제 <%= nf.format(stat.getSuccessfulOrders()) %>건 / 전체 주문 <%= nf.format(stat.getTotalOrders()) %>건</div>
+                    <div class="adm-card">
+                        <div class="adm-card-head"><h3 class="adm-card-title"><i class="fa-solid fa-list-check"></i> 운영 흐름 현황</h3></div>
+                        <div class="adm-kpi-grid adm-overview-grid">
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">01. 심사 대기</div>
+                                <div class="adm-kpi-val"><%= nf.format(stat.getPendingProjects() + stat.getEditReqProjects()) %>건</div>
+                                <div class="adm-kpi-sub">신규 <a href="Admin.wa?tab=projects&sub=proj-1&filter=PENDING"><%= stat.getPendingProjects() %>건</a> · 수정 <a href="Admin.wa?tab=projects&sub=proj-1&filter=EDIT_REQ"><%= stat.getEditReqProjects() %>건</a></div>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">02. 모집 진행</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getRecruitingProjects()) %>건</div>
+                                <div class="adm-kpi-sub">마감 판정 대기 <%= nf.format(overview.getAwaitingClosure()) %>건</div>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">03. 결제 처리</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getBillingPending() + overview.getBillingProcessing()) %>건</div>
+                                <div class="adm-kpi-sub">마감 성공 후 대기 <%= overview.getBillingPending() %>건 · 처리 중 <%= overview.getBillingProcessing() %>건</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchTab('finance','fin-3')">결제 내역 확인</button>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">04. 정산 검토 대기</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getSettlementReviewProjects()) %>건</div>
+                                <div class="adm-kpi-sub">성공 마감 · 정상 결제 있음 · 미확정 결제 없음</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchTab('finance','fin-1')">정산 내역 확인</button>
+                            </div>
+                        </div>
+                        <div class="adm-kpi-sub">심사·모집·정산은 프로젝트 건수, 결제 처리는 주문 건수입니다. 각 단계는 업무 관제용 상태이며 단순 합산하지 않습니다.</div>
                     </div>
-                    <div class="adm-kpi" onclick="switchTab('finance','fin-1')">
-                        <div class="adm-kpi-label">예상 플랫폼 수수료 (20%)</div>
-                        <div class="adm-kpi-val" style="color:#3182f6;"><%= nf.format(stat.getPlatformFee()) %>원</div>
-                        <div class="adm-kpi-sub">예상 메이커 정산(80%): <%= nf.format(stat.getMakerSettlement()) %>원</div>
+
+                    <div class="adm-card">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title"><i class="fa-solid fa-bell"></i> 운영 확인 필요</h3>
+                            <span class="adm-pill pill-warn">업무 상태 기반</span>
+                        </div>
+                        <div class="adm-kpi-grid adm-overview-grid">
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">결제 결과 미확인</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getBillingUnknown()) %>건</div>
+                                <div class="adm-kpi-sub">UNKNOWN 상태 주문 · 실패 상태 <%= overview.getBillingFailed() %>건</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchTab('finance','fin-3')">주문 원장 열기</button>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">프로젝트 취소 신청</div>
+                                <div class="adm-kpi-val"><%= nf.format(stat.getCancelReqProjects()) %>건</div>
+                                <div class="adm-kpi-sub">정상 결제가 포함된 신청 <%= overview.getPaidCancelRequests() %>건</div>
+                                <a class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" href="Admin.wa?tab=projects&sub=proj-1&filter=CANCEL_REQ">취소 신청 확인</a>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">미답변 고객 문의</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getWaitingQnaCount()) %>건</div>
+                                <div class="adm-kpi-sub">WAITING 상태의 1:1 문의</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchTab('cs','cs-1')">문의 확인</button>
+                            </div>
+                        </div>
+                        <div class="adm-kpi-sub">결제 결과 미확인은 자동 처리 완료를 뜻하지 않습니다. 기존 주문 원장은 상세 상태별 표시가 다를 수 있으므로 확인 용도로만 사용합니다.</div>
                     </div>
-                    <div class="adm-kpi" onclick="switchTab('projects','proj-1')">
-                        <div class="adm-kpi-label">등록 대기 / 수정·취소 신청</div>
-                        <div class="adm-kpi-val" style="color:#f08c00;"><%= totalReviewTodo %>건</div>
-                        <div class="adm-kpi-sub">신규 <%= stat.getPendingProjects() %>건 · 수정 <%= stat.getEditReqProjects() %> · 취소 <%= stat.getCancelReqProjects() %></div>
+
+                    <div class="adm-card">
+                        <div class="adm-card-head"><h3 class="adm-card-title"><i class="fa-solid fa-circle-info"></i> 참고 지표 및 운영 신호</h3></div>
+                        <div class="adm-kpi-grid adm-overview-grid">
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">이상거래 규칙 감지 주문</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getAnomalySignals()) %>건</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchTab('finance','fin-4')">참고 목록 (최대 100건)</button>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">저평점 리뷰 (1~2점)</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getLowRatingSignals()) %>건</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchTab('cs','cs-4')">참고 목록 (최대 30건)</button>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">환불·취소 주문</div>
+                                <div class="adm-kpi-val"><%= nf.format(stat.getRefundCount()) %> / <%= nf.format(stat.getCanceledOrders()) %>건</div>
+                                <div class="adm-kpi-sub">환불 상태 금액 <%= nf.format(stat.getRefundedAmount()) %>원</div>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">조회 대비 정상 결제 비율</div>
+                                <div class="adm-kpi-val"><%= stat.getTotalViews() > 0 ? stat.getConversionRate() + "%" : "—" %></div>
+                                <div class="adm-kpi-sub">상세페이지 조회 <%= nf.format(stat.getTotalViews()) %>회</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchSub('dashboard','dash-2')">상세 통계</button>
+                            </div>
+                        </div>
+                        <div class="adm-kpi-sub">감지 주문과 저평점 리뷰는 전체 기록 중 해당 규칙에 해당하는 수입니다. 미처리 업무 또는 확정된 이상거래를 의미하지 않습니다.</div>
                     </div>
-                    <div class="adm-kpi" onclick="switchTab('cs','cs-1')">
-                        <div class="adm-kpi-label">미답변 고객 문의</div>
-                        <div class="adm-kpi-val" style="color:#7950f2;"><%= stat.getWaitingQnaCount() %>건</div>
-                        <div class="adm-kpi-sub">전체 리뷰 <%= stat.getTotalComments() %>건</div>
-                    </div>
-                    <div class="adm-kpi" onclick="switchTab('finance','fin-4')">
-                        <div class="adm-kpi-label">이상 거래 주의 / 환불</div>
-                        <div class="adm-kpi-val" style="color:#f03e3e;"><%= anomalyOrders.size() %>건</div>
-                        <div class="adm-kpi-sub">환불 상태 <%= stat.getRefundCount() %>건 (<%= nf.format(stat.getRefundedAmount()) %>원) · 취소 <%= stat.getCanceledOrders() %>건</div>
-                    </div>
-                    <div class="adm-kpi" onclick="switchSub('dashboard','dash-2')">
-                        <div class="adm-kpi-label">조회 대비 정상 결제 비율</div>
-                        <div class="adm-kpi-val"><%= stat.getTotalViews() > 0 ? stat.getConversionRate() + "%" : "—" %></div>
-                        <div class="adm-kpi-sub">상세페이지 조회 <%= nf.format(stat.getTotalViews()) %>회</div>
-                    </div>
-                </div>
+                <% } %>
 
                 <!-- AI 오늘의 운영 브리핑 -->
                 <div class="adm-card">
                     <div class="adm-card-head">
-                        <h3 class="adm-card-title"><i class="fa-solid fa-newspaper" style="color:#00c4c4;"></i> AI 오늘의 운영 브리핑 (쉬운 요약)</h3>
-                        <span class="adm-pill pill-ok">실시간 DB 자동 분석</span>
+                        <h3 class="adm-card-title"><i class="fa-solid fa-newspaper" style="color:#00c4c4;"></i> 오늘의 운영 브리핑</h3>
+                        <span class="adm-pill <%= overview != null ? "pill-ok" : "pill-warn" %>"><%= overview != null ? "DB 집계 기반 요약" : "조회 실패" %></span>
                     </div>
                     <ul class="adm-brief-list" id="aiBriefingList">
                         <% for (String line : aiBriefing) { %>
@@ -1176,11 +1211,20 @@
                 </div>
 
                 <!-- 자동화 스위치 설정 (VIP 스위치 제외) -->
+                <%
+                    int overviewAutoCount = 0, overviewAutoOn = 0;
+                    for (Map.Entry<String, String[]> entry : autoConfigs.entrySet()) {
+                        if ("GEMINI_API_KEY".equals(entry.getKey()) || "AUTO_VIP_REWARD".equals(entry.getKey())) continue;
+                        overviewAutoCount++;
+                        if ("ON".equalsIgnoreCase(entry.getValue()[0])) overviewAutoOn++;
+                    }
+                %>
                 <div class="adm-card">
                     <div class="adm-card-head">
-                        <h3 class="adm-card-title"><i class="fa-solid fa-toggle-on" style="color:#3182f6;"></i> 자동화 오토파일럿 스위치 설정</h3>
-                        <span style="font-size:12px; color:#6b7684;">스위치를 켜두면 1시간마다 백그라운드 스케줄러가 알아서 처리합니다.</span>
+                        <h3 class="adm-card-title"><i class="fa-solid fa-toggle-on" style="color:#3182f6;"></i> 자동화 오토파일럿 설정 상태</h3>
+                        <span class="adm-pill pill-info"><%= overviewAutoCount > 0 ? "설정 ON " + overviewAutoOn + " / " + overviewAutoCount + "개" : "조회 결과 없음" %></span>
                     </div>
+                    <p class="adm-kpi-sub" style="margin-bottom:12px;">ON/OFF는 저장된 설정이며 실제 실행 성공 여부를 보장하지 않습니다.</p>
                     <div class="adm-switch-grid">
                         <% for (Map.Entry<String, String[]> entry : autoConfigs.entrySet()) {
                             String key = entry.getKey();

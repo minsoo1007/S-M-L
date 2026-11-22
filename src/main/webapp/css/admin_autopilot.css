@@ -350,6 +350,16 @@ body.adm-body {
 .adm-kpi-val { font-size: 22px; font-weight: 900; color: var(--adm-text); }
 .adm-kpi-sub { font-size: 12px; color: var(--adm-muted); margin-top: 5px; }
 
+/* 분석 > 종합 현황의 읽기 전용 지표와 업무 메뉴 연결 */
+#sub-dash-1 .adm-overview-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    margin-bottom: 10px;
+}
+#sub-dash-1 .adm-overview-metric { cursor: default; }
+#sub-dash-1 .adm-overview-metric:hover { transform: none; border-color: var(--adm-border); }
+#sub-dash-1 .adm-overview-metric .adm-kpi-val { overflow-wrap: anywhere; }
+#sub-dash-1 .adm-overview-link { margin-top: 10px; }
+
 .adm-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
 .adm-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
 
