@@ -1,6 +1,8 @@
 package wadiz.admin.dao;
 
 import java.sql.*;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import wadiz.admin.dto.AdminStatDTO;
 import wadiz.common.DBManager;
@@ -225,9 +227,11 @@ public class AdminDAO {
 
             // 주문 · 매출 · 환불 집계
             String oSql = "SELECT COUNT(*) AS total_orders, "
+                        + "SUM(CASE WHEN COALESCE(payment_status, 'SUCCESS') = 'SUCCESS' THEN 1 ELSE 0 END) AS success_cnt, "
                         + "COALESCE(SUM(CASE WHEN COALESCE(payment_status, 'SUCCESS') = 'SUCCESS' THEN amount ELSE 0 END), 0) AS gmv, "
-                        + "COALESCE(SUM(CASE WHEN payment_status IN ('REFUNDED', 'CANCELLED') THEN amount ELSE 0 END), 0) AS refund_amt, "
-                        + "SUM(CASE WHEN payment_status IN ('REFUNDED', 'CANCELLED') THEN 1 ELSE 0 END) AS refund_cnt "
+                        + "COALESCE(SUM(CASE WHEN payment_status = 'REFUNDED' THEN amount ELSE 0 END), 0) AS refund_amt, "
+                        + "SUM(CASE WHEN payment_status = 'REFUNDED' THEN 1 ELSE 0 END) AS refund_cnt, "
+                        + "SUM(CASE WHEN payment_status IN ('CANCELED', 'CANCELLED') THEN 1 ELSE 0 END) AS cancel_cnt "
                         + "FROM wadiz_orders";
             try (PreparedStatement ps = conn.prepareStatement(oSql); ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -237,6 +241,8 @@ public class AdminDAO {
                     long makerAmt = gmv - fee;
 
                     dto.setTotalOrders(totalOrders);
+                    dto.setSuccessfulOrders(rs.getInt("success_cnt"));
+                    dto.setCanceledOrders(rs.getInt("cancel_cnt"));
                     dto.setTotalGmv(gmv);
                     dto.setPlatformFee(fee);
                     dto.setMakerSettlement(makerAmt);
@@ -253,7 +259,7 @@ public class AdminDAO {
             dto.setTotalComments(querySingleInt(conn, "SELECT COUNT(*) FROM wadiz_comment"));
 
             if (views > 0) {
-                double rate = ((double) dto.getTotalOrders() / views) * 100.0;
+                double rate = ((double) dto.getSuccessfulOrders() / views) * 100.0;
                 dto.setConversionRate(Math.round(rate * 100.0) / 100.0);
             } else {
                 dto.setConversionRate(0.0);
@@ -293,29 +299,40 @@ public class AdminDAO {
         return map;
     }
 
-    // 1-2B. 최근 14일 일별 결제 추이 (Chart.js 라인/바 차트용)
+    // 1-2B. 오늘 포함 최근 14일 결제완료 추이 (한국 날짜 기준, 구 주문은 신청 시각 대체)
     // 인덱스: [0]date(YYYY-MM-DD), [1]orderCount, [2]totalAmount, [3]platformFee(20%)
     public List<String[]> getDailyOrderTrend() {
         List<String[]> list = new ArrayList<String[]>();
-        String sql = "SELECT DATE_FORMAT(funded_at, '%Y-%m-%d') AS dt, COUNT(*) AS cnt, "
-                   + "COALESCE(SUM(CASE WHEN COALESCE(payment_status, 'SUCCESS') = 'SUCCESS' THEN amount ELSE 0 END), 0) AS amt "
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        LocalDate start = today.minusDays(13);
+        Map<String, String[]> byDate = new LinkedHashMap<String, String[]>();
+        String sql = "SELECT DATE_FORMAT(COALESCE(paid_at, funded_at), '%Y-%m-%d') AS dt, COUNT(*) AS cnt, "
+                   + "COALESCE(SUM(amount), 0) AS amt "
                    + "FROM wadiz_orders "
-                   + "WHERE funded_at IS NOT NULL "
-                   + "GROUP BY DATE_FORMAT(funded_at, '%Y-%m-%d') "
-                   + "ORDER BY dt DESC LIMIT 14";
+                   + "WHERE COALESCE(payment_status, 'SUCCESS') = 'SUCCESS' "
+                   + "AND COALESCE(paid_at, funded_at) >= ? AND COALESCE(paid_at, funded_at) < ? "
+                   + "GROUP BY DATE_FORMAT(COALESCE(paid_at, funded_at), '%Y-%m-%d') "
+                   + "ORDER BY dt";
         try (Connection conn = DBManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                long amt = rs.getLong("amt");
-                list.add(new String[] {
-                    rs.getString("dt"),
-                    String.valueOf(rs.getInt("cnt")),
-                    String.valueOf(amt),
-                    String.valueOf(Math.round(amt * 0.20))
-                });
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, start.toString());
+            ps.setString(2, today.plusDays(1).toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    long amt = rs.getLong("amt");
+                    byDate.put(rs.getString("dt"), new String[] {
+                        rs.getString("dt"),
+                        String.valueOf(rs.getInt("cnt")),
+                        String.valueOf(amt),
+                        String.valueOf(Math.round(amt * 0.20))
+                    });
+                }
             }
-            Collections.reverse(list); // 날짜 오름차순 정렬
+            // 주문이 없는 날짜도 0으로 표시해 연속된 14일을 유지한다.
+            for (LocalDate date = start; !date.isAfter(today); date = date.plusDays(1)) {
+                String day = date.toString();
+                list.add(byDate.getOrDefault(day, new String[] { day, "0", "0", "0" }));
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -323,14 +340,17 @@ public class AdminDAO {
     }
 
     // 1-3A. 카테고리별 프로젝트 수 · 총 펀딩액 · 평균 달성률 (7-3 카테고리 편성에서도 재사용)
-    // 인덱스: [0]category, [1]projectCount, [2]totalAmount, [3]avgRate, [4]supporters
+    // 인덱스: [0]category, [1]projectCount, [2]totalAmount, [3]avgRate, [4]supporters, [5]paidAmount
     public List<String[]> getCategoryStats() {
         List<String[]> list = new ArrayList<String[]>();
-        String sql = "SELECT COALESCE(category, '기타') AS cat, COUNT(*) AS cnt, "
-                   + "COALESCE(SUM(total_amount), 0) AS sum_amt, "
-                   + "ROUND(COALESCE(AVG(achievement_rate), 0), 1) AS avg_rate, "
-                   + "COALESCE(SUM(supporters), 0) AS sum_sup "
-                   + "FROM wadiz_product GROUP BY COALESCE(category, '기타') ORDER BY sum_amt DESC";
+        String sql = "SELECT COALESCE(p.category, '기타') AS cat, COUNT(*) AS cnt, "
+                   + "COALESCE(SUM(p.total_amount), 0) AS sum_amt, "
+                   + "ROUND(COALESCE(AVG(p.achievement_rate), 0), 1) AS avg_rate, "
+                   + "COALESCE(SUM(p.supporters), 0) AS sum_sup, "
+                   + "COALESCE(SUM(o.paid_amt), 0) AS paid_amt "
+                   + "FROM wadiz_product p LEFT JOIN (SELECT product_id, SUM(amount) AS paid_amt FROM wadiz_orders "
+                   + "WHERE COALESCE(payment_status, 'SUCCESS') = 'SUCCESS' GROUP BY product_id) o ON p.id = o.product_id "
+                   + "GROUP BY COALESCE(p.category, '기타') ORDER BY sum_amt DESC";
         try (Connection conn = DBManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -340,7 +360,8 @@ public class AdminDAO {
                     String.valueOf(rs.getInt("cnt")),
                     String.valueOf(rs.getLong("sum_amt")),
                     String.valueOf(rs.getDouble("avg_rate")),
-                    String.valueOf(rs.getInt("sum_sup"))
+                    String.valueOf(rs.getInt("sum_sup")),
+                    String.valueOf(rs.getLong("paid_amt"))
                 });
             }
         } catch (Exception e) {
@@ -355,7 +376,8 @@ public class AdminDAO {
         List<String[]> list = new ArrayList<String[]>();
         String sql = "SELECT COALESCE(payment_method, 'CARD') AS pm, COUNT(*) AS cnt, "
                    + "COALESCE(SUM(amount), 0) AS sum_amt "
-                   + "FROM wadiz_orders GROUP BY COALESCE(payment_method, 'CARD') ORDER BY sum_amt DESC";
+                   + "FROM wadiz_orders WHERE COALESCE(payment_status, 'SUCCESS') = 'SUCCESS' "
+                   + "GROUP BY COALESCE(payment_method, 'CARD') ORDER BY sum_amt DESC";
         try (Connection conn = DBManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {

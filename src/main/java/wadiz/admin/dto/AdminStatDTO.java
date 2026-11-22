@@ -5,6 +5,8 @@ public class AdminStatDTO {
     private int totalProjects;
     private int pendingProjects;
     private int totalOrders;
+    private int successfulOrders;
+    private int canceledOrders;
 
     // 프로젝트 라이프사이클 통계
     private int approvedProjects;
@@ -38,6 +40,12 @@ public class AdminStatDTO {
 
     public int getTotalOrders() { return totalOrders; }
     public void setTotalOrders(int totalOrders) { this.totalOrders = totalOrders; }
+
+    public int getSuccessfulOrders() { return successfulOrders; }
+    public void setSuccessfulOrders(int successfulOrders) { this.successfulOrders = successfulOrders; }
+
+    public int getCanceledOrders() { return canceledOrders; }
+    public void setCanceledOrders(int canceledOrders) { this.canceledOrders = canceledOrders; }
 
     public int getApprovedProjects() { return approvedProjects; }
     public void setApprovedProjects(int approvedProjects) { this.approvedProjects = approvedProjects; }

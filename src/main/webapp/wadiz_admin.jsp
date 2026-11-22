@@ -1064,7 +1064,7 @@
             <div class="adm-sec-header">
                 <h2>📊 종합 브리핑 및 핵심 통계</h2>
                 <a href="Admin.wa?mode=exportCsv&target=orders" class="adm-btn adm-btn-green">
-                    <i class="fa-solid fa-file-excel"></i> 전체 매출 엑셀(CSV) 저장
+                    <i class="fa-solid fa-file-excel"></i> 전체 주문 내역(CSV) 저장
                 </a>
             </div>
             <div class="adm-sub-tabs">
@@ -1131,14 +1131,14 @@
 
                 <div class="adm-kpi-grid">
                     <div class="adm-kpi" onclick="switchTab('finance','fin-1')">
-                        <div class="adm-kpi-label">누적 펀딩 결제 매출</div>
+                        <div class="adm-kpi-label">누적 정상 결제액</div>
                         <div class="adm-kpi-val" style="color:#00a2a2;"><%= nf.format(stat.getTotalGmv()) %>원</div>
-                        <div class="adm-kpi-sub">총 주문 <%= nf.format(stat.getTotalOrders()) %>건</div>
+                        <div class="adm-kpi-sub">정상 결제 <%= nf.format(stat.getSuccessfulOrders()) %>건 / 전체 주문 <%= nf.format(stat.getTotalOrders()) %>건</div>
                     </div>
                     <div class="adm-kpi" onclick="switchTab('finance','fin-1')">
-                        <div class="adm-kpi-label">플랫폼 수익 (수수료 20%)</div>
+                        <div class="adm-kpi-label">예상 플랫폼 수수료 (20%)</div>
                         <div class="adm-kpi-val" style="color:#3182f6;"><%= nf.format(stat.getPlatformFee()) %>원</div>
-                        <div class="adm-kpi-sub">메이커 정산(80%): <%= nf.format(stat.getMakerSettlement()) %>원</div>
+                        <div class="adm-kpi-sub">예상 메이커 정산(80%): <%= nf.format(stat.getMakerSettlement()) %>원</div>
                     </div>
                     <div class="adm-kpi" onclick="switchTab('projects','proj-1')">
                         <div class="adm-kpi-label">등록 대기 / 수정·취소 신청</div>
@@ -1153,11 +1153,11 @@
                     <div class="adm-kpi" onclick="switchTab('finance','fin-4')">
                         <div class="adm-kpi-label">이상 거래 주의 / 환불</div>
                         <div class="adm-kpi-val" style="color:#f03e3e;"><%= anomalyOrders.size() %>건</div>
-                        <div class="adm-kpi-sub">환불 <%= stat.getRefundCount() %>건 (<%= nf.format(stat.getRefundedAmount()) %>원)</div>
+                        <div class="adm-kpi-sub">환불 상태 <%= stat.getRefundCount() %>건 (<%= nf.format(stat.getRefundedAmount()) %>원) · 취소 <%= stat.getCanceledOrders() %>건</div>
                     </div>
                     <div class="adm-kpi" onclick="switchSub('dashboard','dash-2')">
-                        <div class="adm-kpi-label">조회 대비 구매 전환율</div>
-                        <div class="adm-kpi-val"><%= stat.getConversionRate() %>%</div>
+                        <div class="adm-kpi-label">조회 대비 정상 결제 비율</div>
+                        <div class="adm-kpi-val"><%= stat.getTotalViews() > 0 ? stat.getConversionRate() + "%" : "—" %></div>
                         <div class="adm-kpi-sub">상세페이지 조회 <%= nf.format(stat.getTotalViews()) %>회</div>
                     </div>
                 </div>
@@ -1214,7 +1214,8 @@
             <!-- 매출 · 카테고리 · 전환율 통계 (차트 1개 + 핵심 표 2개) -->
             <div class="adm-sub-panel" id="sub-dash-2">
                 <div class="adm-card">
-                    <div class="adm-card-head"><h3 class="adm-card-title">일별 결제 매출 · 수수료(20%) 추이</h3></div>
+                    <div class="adm-card-head"><h3 class="adm-card-title">최근 14일 정상 결제액 · 예상 수수료(20%) 추이</h3></div>
+                    <p style="font-size:12px; color:#6b7684;">결제 완료일 기준 (완료일 기록이 없는 기존 주문은 신청일 기준), 오늘 포함.</p>
                     <div style="height:240px;"><canvas id="chartDailyTrend"></canvas></div>
                 </div>
 
@@ -1222,13 +1223,14 @@
                     <div class="adm-card-head"><h3 class="adm-card-title">카테고리별 성과 요약</h3></div>
                     <div class="adm-table-wrap">
                         <table class="adm-table">
-                            <thead><tr><th>카테고리</th><th>프로젝트 수</th><th>누적 펀딩액</th><th>평균 달성률</th><th>총 서포터</th></tr></thead>
+                            <thead><tr><th>카테고리</th><th>프로젝트 수</th><th>등록 모금액</th><th>정상 결제액</th><th>평균 달성률</th><th>총 서포터</th></tr></thead>
                             <tbody>
                                 <% for (String[] c : categoryStats) { %>
                                     <tr>
                                         <td><strong><%= esc(c[0]) %></strong></td>
                                         <td><%= c[1] %>건</td>
                                         <td style="font-weight:800; color:#00a2a2;"><%= nf.format(parseLongSafe(c[2])) %>원</td>
+                                        <td><%= nf.format(parseLongSafe(c[5])) %>원</td>
                                         <td><%= c[3] %>%</td>
                                         <td><%= nf.format(parseIntSafe(c[4])) %>명</td>
                                     </tr>
@@ -1240,12 +1242,13 @@
 
                 <div class="adm-card">
                     <div class="adm-card-head">
-                        <h3 class="adm-card-title">프로젝트별 조회 → 구매 전환율 (TOP 20)</h3>
-                        <span class="adm-pill pill-info">조회 대비 결제 비율</span>
+                        <h3 class="adm-card-title">프로젝트별 조회 대비 정상 결제 비율 (결제건수 TOP 20)</h3>
+                        <span class="adm-pill pill-info">정상 결제건수 / 조회 로그 수</span>
                     </div>
+                    <p style="font-size:12px; color:#6b7684;">조회 로그와 결제 주문의 단순 비율이며, 사용자별 구매 전환율은 아닙니다. 조회수가 없으면 비율을 표시하지 않습니다.</p>
                     <div class="adm-table-wrap">
                         <table class="adm-table">
-                            <thead><tr><th>ID</th><th>프로젝트명</th><th>카테고리</th><th>조회수</th><th>결제건수</th><th>전환율</th><th>결제액</th></tr></thead>
+                            <thead><tr><th>ID</th><th>프로젝트명</th><th>카테고리</th><th>조회수</th><th>결제건수</th><th>결제 비율</th><th>결제액</th></tr></thead>
                             <tbody>
                                 <% if (conversionReport.isEmpty()) { %>
                                     <tr><td colspan="7" style="text-align:center; padding:24px; color:#868e96;">집계된 전환 데이터가 없습니다.</td></tr>
@@ -1256,7 +1259,7 @@
                                         <td><%= esc(r[2]) %></td>
                                         <td><%= r[3] %>회</td>
                                         <td><%= r[4] %>건</td>
-                                        <td><span class="adm-pill pill-ok"><%= r[5] %>%</span></td>
+                                        <td><span class="adm-pill pill-info"><%= parseIntSafe(r[3]) > 0 ? r[5] + "%" : "—" %></span></td>
                                         <td style="font-weight:800;"><%= nf.format(parseLongSafe(r[6])) %>원</td>
                                     </tr>
                                 <% }} %>
@@ -1722,8 +1725,8 @@ function initDashboardCharts() {
             data: {
                 labels: labels.length ? labels : ['데이터 없음'],
                 datasets: [
-                    { label: '결제 매출', data: amts.length ? amts : [0], backgroundColor: 'rgba(0,196,196,0.75)', borderRadius: 6 },
-                    { label: '수수료(20%)', data: fees.length ? fees : [0], backgroundColor: 'rgba(49,130,246,0.85)', borderRadius: 6 }
+                    { label: '정상 결제액', data: amts.length ? amts : [0], backgroundColor: 'rgba(0,196,196,0.75)', borderRadius: 6 },
+                    { label: '예상 수수료(20%)', data: fees.length ? fees : [0], backgroundColor: 'rgba(49,130,246,0.85)', borderRadius: 6 }
                 ]
             },
             options: { responsive: true, maintainAspectRatio: false }
