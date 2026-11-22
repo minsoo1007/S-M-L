@@ -679,49 +679,90 @@
 
             <!-- 실시간 결제 · 환불 · 배송지 통합 -->
             <div class="adm-sub-panel" id="sub-fin-3">
-                <div class="adm-card">
-                    <div class="adm-toolbar">
-                        <h3 class="adm-card-title">전체 실시간 결제 · 환불 · 배송지 내역 (<%= orderLogs.size() %>건)</h3>
-                        <input type="text" class="adm-search" placeholder="🔍 주문번호, 서포터, 프로젝트, 주소 검색..." oninput="filterTable('tbl-fin-3', this.value)">
-                    </div>
-                    <div class="adm-table-wrap">
-                        <table class="adm-table" id="tbl-fin-3">
-                            <thead><tr><th>주문번호</th><th>일시</th><th>서포터</th><th>프로젝트 / 리워드 / 배송지</th><th>금액</th><th>상태</th><th>제어</th></tr></thead>
-                            <tbody>
-                                <% for (String[] o : orderLogs) {
-                                    boolean isRef = "REFUNDED".equalsIgnoreCase(o[9]) || "CANCELLED".equalsIgnoreCase(o[9]) || "CANCELED".equalsIgnoreCase(o[9]);
-                                %>
-                                    <tr>
-                                        <td>#<%= o[0] %></td>
-                                        <td style="font-size:12px; color:#6b7684; white-space:nowrap;"><%= esc(o[10]) %></td>
-                                        <td><strong><%= esc(o[2]) %></strong> <span style="font-size:11.5px; color:#868e96;">(<%= esc(o[1]) %>)</span></td>
-                                        <td>
-                                            <strong><%= esc(o[4]) %></strong> <span style="font-size:11.5px; color:#6b7684;">(<%= esc(o[5]) %> · <%= o[6] %>개)</span>
-                                            <div style="font-size:11.5px; color:#868e96; margin-top:2px;">📍 <%= esc(o[11]) %></div>
-                                        </td>
-                                        <td style="font-weight:800; white-space:nowrap;"><%= nf.format(parseLongSafe(o[7])) %>원<div style="font-size:11px; color:#868e96;"><%= esc(o[8]) %></div></td>
-                                        <td><span class="adm-pill <%= isRef ? "pill-bad" : "pill-ok" %>"><%= isRef ? "환불/취소" : "결제완료" %></span></td>
-                                        <td>
-                                            <form action="AdminStatusAction.wa" method="post">
-                                                <input type="hidden" name="cmd" value="ORDER_STATUS">
-                                                <input type="hidden" name="tab" value="finance">
-                                                <input type="hidden" name="sub" value="fin-3">
-                                                <input type="hidden" name="orderId" value="<%= o[0] %>">
-                                                <input type="hidden" name="payStatus" value="<%= isRef ? "SUCCESS" : "REFUNDED" %>">
-                                                <button type="submit" class="adm-btn adm-btn-sm <%= isRef ? "adm-btn-outline" : "adm-btn-red" %>">
-                                                    <%= isRef ? "결제복구" : "환불처리" %>
-                                                </button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                <% } %>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 이상 거래(FDS) 모니터링 -->
+<div class="adm-card"><div class="adm-toolbar"><h3 class="adm-card-title">최근 주문 · 결제 및 배송지 (<%= orderLogs.size() %>건)</h3>
+<input id="fin-search" class="adm-search" placeholder="주문번호, 서포터, 프로젝트 검색" oninput="filterFinanceOrders()">
+<input aria-label="시작일" id="fin-from" type="date" onchange="filterFinanceOrders()"> ~ <input aria-label="종료일" id="fin-to" type="date" onchange="filterFinanceOrders()">
+<select id="fin-pay" aria-label="결제 상태" onchange="filterFinanceOrders()"><option value="">결제 상태 전체</option><option>결제 예약</option><option>청구 중</option><option>확인 필요</option><option>결제 완료</option><option>결제 실패</option><option>미청구 종료</option><option>예약 취소</option><option>환불 완료</option></select></div>
+<div class="adm-table-wrap"><table class="adm-table" id="tbl-fin-3"><thead><tr><th>주문번호</th><th>주문 일시</th><th>서포터</th><th>프로젝트 / 리워드</th><th>금액</th><th>결제 상태</th><th>운송장</th><th>상세</th></tr></thead><tbody>
+<% for(String[] o : orderLogs) { String payLabel;
+switch(String.valueOf(o[9])) {
+case "PENDING": payLabel="결제 예약"; break;
+case "PROCESSING": payLabel="청구 중"; break;
+case "SUCCESS": payLabel="결제 완료"; break;
+case "FAIL": payLabel="결제 실패"; break;
+case "FUNDING_FAILED": payLabel="미청구 종료"; break;
+case "REFUNDED": payLabel="환불 완료"; break;
+case "CANCELED": payLabel="예약 취소"; break;
+case "CANCELLED": payLabel="예약 취소"; break;
+default: payLabel="확인 필요"; }
+%><tr data-pay="<%= payLabel %>" data-day="<%= esc(o[10]) %>"><td>#<%= esc(o[0]) %></td><td><%= esc(o[10]) %></td><td><%= esc(o[2]) %></td><td><%= esc(o[4]) %> / <%= esc(o[5]) %></td><td><%= nf.format(parseLongSafe(o[7])) %>원</td><td><%= payLabel %></td><td><%= o[15]==null || o[15].isEmpty() ? "미등록" : "등록됨" %></td><td>
+<button type="button" class="adm-btn adm-btn-outline" onclick="openFinanceOrder(this)" data-v0="<%= esc(o[0]) %>"
+data-v1="<%= esc(o[4]) %>"
+data-v2="<%= esc(o[5] + " × " + o[6]) %>"
+data-v3="<%= esc(nf.format(parseLongSafe(o[7])) + "원") %>"
+data-v4="<%= esc(o[8]) %>"
+data-v5="<%= esc(payLabel) %>"
+data-v6="<%= esc(o[12]) %>"
+data-v7="<%= esc(o[13]) %>"
+data-v8="<%= esc(o[11]) %>"
+data-v9="<%= esc(o[14]) %>"
+data-v10="<%= esc(o[15]) %>">상세 보기</button></td></tr><% } %>
+</tbody></table></div></div>
+<dialog id="finance-detail" aria-labelledby="finance-title" style="border:0;border-radius:16px;padding:28px;width:min(480px,90vw);max-height:85vh;box-shadow:0 18px 70px #0003">
+<form method="dialog" style="float:right"><button aria-label="닫기" class="adm-btn">×</button></form><h2 id="finance-title">주문 상세</h2>
+<p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>주문번호</strong><span data-field="0"></span></p>
+<h3>결제 내역</h3><p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>프로젝트</strong><span data-field="1"></span></p>
+<p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>리워드</strong><span data-field="2"></span></p>
+<p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>금액</strong><span data-field="3"></span></p>
+<p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>결제 수단</strong><span data-field="4"></span></p>
+<p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>결제 상태</strong><span data-field="5"></span></p>
+<hr><h3>배송 정보</h3><p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>수령인</strong><span data-field="6"></span></p>
+<p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>연락처</strong><span data-field="7"></span></p>
+<p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>배송지</strong><span data-field="8"></span></p>
+<p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>택배사 코드</strong><span data-field="9"></span></p>
+<p style="display:grid;grid-template-columns:110px 1fr;gap:12px;margin:10px 0"><strong>운송장 번호</strong><span data-field="10"></span></p>
+<p><strong>배송 상태</strong>　<span id="finance-tracking" aria-live="polite"></span></p>
+<form method="dialog"><button class="adm-btn adm-btn-dark" style="width:100%">닫기</button></form></dialog>
+<style>#finance-detail::backdrop{background:rgba(18,29,46,.46)}</style>
+<script>
+function openFinanceOrder(button) {
+    const popup = document.getElementById('finance-detail');
+    popup.querySelectorAll('[data-field]').forEach(field => {
+        field.textContent = button.getAttribute('data-v' + field.dataset.field) || '미등록';
+    });
+    popup.showModal();
+    const status = document.getElementById('finance-tracking');
+    const id = button.dataset.v0;
+    popup.dataset.orderId = id;
+    status.textContent = button.dataset.v10 ? '조회 중…' : '운송장 미등록';
+    if (!button.dataset.v10) return;
+    fetch('DeliveryTrack.wa?view=finance&order_id=' + encodeURIComponent(id), {cache:'no-store'})
+        .then(response => {
+            if (!response.ok) throw new Error();
+            return response.json();
+        })
+        .then(result => {
+            if (popup.dataset.orderId !== id) return;
+            const tracking = result.tracking && JSON.parse(result.tracking);
+            status.textContent = tracking?.data?.track?.lastEvent?.status?.name || result.message || '배송 상태 확인 필요';
+        })
+        .catch(() => {
+            if (popup.dataset.orderId === id) status.textContent = '배송 조회 실패';
+        });
+}
+function filterFinanceOrders() {
+    const value = id => document.getElementById(id).value;
+    const query = value('fin-search').trim().toLowerCase();
+    document.querySelectorAll('#tbl-fin-3 tbody tr').forEach(row => {
+        const day = row.dataset.day.slice(0, 10);
+        row.hidden = !row.textContent.toLowerCase().includes(query)
+            || (value('fin-pay') && row.dataset.pay !== value('fin-pay'))
+            || (value('fin-from') && day < value('fin-from'))
+            || (value('fin-to') && day > value('fin-to'));
+    });
+}
+</script></div>
+<!-- 이상 거래(FDS) 모니터링 -->
             <div class="adm-sub-panel" id="sub-fin-4">
                 <div class="adm-card">
                     <div class="adm-card-head">
