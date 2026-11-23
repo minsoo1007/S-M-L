@@ -2,6 +2,9 @@ package wadiz.admin.action;
 
 import java.io.PrintWriter;
 import java.net.URLEncoder;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -10,6 +13,7 @@ import com.google.gson.Gson;
 import wadiz.admin.dao.AdminAutoPilotDAO;
 import wadiz.admin.dao.AdminAnalyticsDAO;
 import wadiz.admin.dao.AdminDAO;
+import wadiz.admin.dao.AdminPurchaseDAO;
 import wadiz.admin.dto.AdminAnalyticsDTO;
 import wadiz.admin.dto.AdminPeriodDTO;
 import wadiz.admin.dto.AdminProjectPerformanceDTO;
@@ -19,6 +23,7 @@ import wadiz.common.Action;
 import wadiz.common.ActionForward;
 import wadiz.product.dao.CommentDAO;
 import wadiz.product.dto.ProductDTO;
+import wadiz.order.payment.FundingWeb;
 
 public class WadizAdminAction implements Action {
     @Override
@@ -31,6 +36,11 @@ public class WadizAdminAction implements Action {
         Gson gson = new Gson();
 
         String mode = request.getParameter("mode");
+
+        if ("purchaseProjects".equals(mode) || "purchaseOrders".equals(mode)) {
+            purchaseHistory(request, response, gson, mode);
+            return null;
+        }
 
         // [기존 호환] 댓글 삭제 모드 유지
         if ("deleteComment".equals(mode)) {
@@ -129,7 +139,6 @@ public class WadizAdminAction implements Action {
         List<String[]> settlementList = adminDao.getSettlementProjects();
 
         // 4. 주문 및 결제 관제
-        List<String[]> orderLogs = adminDao.getFinanceOrderLogs();
         List<String[]> anomalyOrders = adminDao.getAnomalyOrders();
 
         // 5. 회원 및 메이커 CRM
@@ -168,7 +177,6 @@ public class WadizAdminAction implements Action {
         request.setAttribute("adminList", adminList);
         request.setAttribute("allProjects", allProjects);
         request.setAttribute("createdDates", createdDates);
-        request.setAttribute("orderLogs", orderLogs);
         request.setAttribute("viewLogs", viewLogs);
         request.setAttribute("commentLogs", commentLogs);
         request.setAttribute("filter", filter);
@@ -245,6 +253,55 @@ public class WadizAdminAction implements Action {
         lines.add(String.format("참고 신호로 이상거래 규칙 감지 주문 %d건, 저평점 리뷰 %d건이 기록되어 있습니다. 미처리 건수를 의미하지는 않습니다.",
                 overview.getAnomalySignals(), overview.getLowRatingSignals()));
         return lines;
+    }
+
+    private void purchaseHistory(HttpServletRequest request, HttpServletResponse response, Gson gson, String mode)
+            throws Exception {
+        response.setHeader("Cache-Control", "no-store");
+        HttpSession session = request.getSession(false);
+        if (FundingWeb.user(session) == null) {
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            return;
+        }
+        if (!"admin".equalsIgnoreCase(String.valueOf(session.getAttribute("role")))) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        AdminPurchaseDAO dao = new AdminPurchaseDAO();
+        int page = parseIntSafe(request.getParameter("page"), 1);
+        String keyword = purchaseParam(request, "keyword");
+        String payment = purchaseParam(request, "payment");
+        String sort = purchaseParam(request, "sort");
+        try {
+            Map<String, Object> data;
+            if ("purchaseProjects".equals(mode)) {
+                data = dao.projects(keyword, purchaseParam(request, "stage"), payment, sort, page,
+                        "all".equals(request.getParameter("scope")));
+            } else {
+                int productId = parseIntSafe(request.getParameter("productId"), 0);
+                String from = purchaseParam(request, "from");
+                String to = purchaseParam(request, "to");
+                LocalDate fromDate = from.isEmpty() ? null : LocalDate.parse(from);
+                LocalDate toDate = to.isEmpty() ? null : LocalDate.parse(to);
+                if (productId <= 0 || (fromDate != null && toDate != null && fromDate.isAfter(toDate))) {
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                    return;
+                }
+                data = dao.orders(productId, keyword, payment, purchaseParam(request, "reward"),
+                        fromDate, toDate, sort, page);
+            }
+            writeJson(response, gson.toJson(data));
+        } catch (DateTimeParseException e) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    private String purchaseParam(HttpServletRequest request, String name) {
+        String value = request.getParameter(name);
+        return value == null ? "" : value.trim();
     }
 
     private void writeJson(HttpServletResponse response, String json) throws Exception {
