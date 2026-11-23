@@ -8,17 +8,25 @@ import wadiz.common.DBManager;
 import wadiz.product.dto.ProductDTO;
 
 public class MakerDAO {
-	// 8. 판매자 신규 프로젝트 등록 (파일 업로드 대용량 이미지까지 100% 호환되도록 컬럼 자동 확장 통합)
+	// 기존 9개 인자 호환용 오버로딩 (기본 개당 가격 25,000원 적용)
 	public void createProject(String makerId, String makerName, String title, String category, String productType,
 			int remainingDay, long targetAmount, String coreMessage, String thumbnailUrl) {
+		createProject(makerId, makerName, title, category, productType,
+				remainingDay, targetAmount, 25000, coreMessage, thumbnailUrl);
+	}
+
+	// 8. 판매자 신규 프로젝트 등록 (개당 가격 price 저장 + 파일 업로드 대용량 이미지 컬럼 자동 확장)
+	public void createProject(String makerId, String makerName, String title, String category, String productType,
+			int remainingDay, long targetAmount, int price, String coreMessage, String thumbnailUrl) {
 		int newId = 900000 + (int) (Math.random() * 99999);
+		int validPrice = price > 0 ? price : 25000;
 		String prodSql = "INSERT INTO wadiz_product "
 		        + "(id, title, category, maker, total_amount, achievement_rate, "
 		        + "supporters, remaining_day, funding_end_at, funding_state, "
-		        + "product_type, core_message, thumbnail_url) "
+		        + "product_type, price, core_message, thumbnail_url) "
 		        + "VALUES (?, ?, ?, ?, 0, 0, 0, ?, "
 		        + "DATE_ADD(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR), INTERVAL ? DAY), "
-		        + "'OPEN', ?, ?, ?)";
+		        + "'OPEN', ?, ?, ?, ?)";
 		String metaSql = "INSERT INTO wadiz_project_meta (product_id, maker_id, target_amount, status) VALUES (?, ?, ?, 'PENDING')";
 		try (Connection conn = DBManager.getConnection()) {
 			// PC 파일 업로드(Base64 데이터)도 잘리지 않고 저장되도록 thumbnail_url 컬럼을 LONGTEXT로 자동 확장
@@ -35,8 +43,9 @@ public class MakerDAO {
 				pstmt.setInt(5, remainingDay);       // remaining_day 저장
 				pstmt.setInt(6, remainingDay);       // funding_end_at 계산에 사용할 일수
 				pstmt.setString(7, productType);
-				pstmt.setString(8, coreMessage);
-				pstmt.setString(9, thumbnailUrl);
+				pstmt.setInt(8, validPrice);         // 개당 가격 저장
+				pstmt.setString(9, coreMessage);
+				pstmt.setString(10, thumbnailUrl);
 				pstmt.executeUpdate();
 			}
 			try (PreparedStatement pstmt2 = conn.prepareStatement(metaSql)) {
