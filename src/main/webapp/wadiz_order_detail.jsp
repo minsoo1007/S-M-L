@@ -169,8 +169,9 @@
             <%
             String refundState = (String)detail.get("refundStatus");
             String projectState = (String)detail.get("projectStatus");
+            boolean fundingOpen = "OPEN".equals(detail.get("fundingState"));
             boolean requestable = "SUCCESS".equals(detail.get("paymentStatus"))
-                    && "SUCCESS".equals(detail.get("fundingState")) && projectState != null
+                    && (fundingOpen || "SUCCESS".equals(detail.get("fundingState"))) && projectState != null
                     && !"CANCELED".equals(projectState) && !"CANCEL_REQ".equals(projectState)
                     && (refundState == null || "REJECTED".equals(refundState) || "CANCELED".equals(refundState));
             %>
@@ -181,16 +182,12 @@
             <% if (requestable) { %>
                 <button type="button" class="order-detail-link compact" onclick="document.getElementById('refundRequestDialog').showModal()">환불 신청</button>
             <% } %>
-            <% if (!requestable && refundState == null && "SUCCESS".equals(detail.get("paymentStatus")) && "OPEN".equals(detail.get("fundingState"))) { %>
-                <button type="button" class="order-detail-link compact" disabled>환불 신청</button>
-                <span>펀딩 성공 후 신청할 수 있습니다.</span>
-            <% } %>
             </div>
             <% if (requestable) { %>
             <dialog id="refundRequestDialog" aria-labelledby="refundTitle">
                 <form method="post" action="OrderDetail.wa">
                     <h3 id="refundTitle">환불 신청</h3>
-                    <p class="refund-note">펀딩 성공 후 단순 변심으로 환불을 신청하면 결제 금액의 20%를 구매자가 수수료로 부담합니다.</p>
+                    <p class="refund-note"><%= fundingOpen ? "펀딩 성공 전에는 취소 수수료가 없습니다." : "펀딩 성공 후 단순 변심으로 환불을 신청하면 결제 금액의 20%를 구매자가 수수료로 부담합니다." %></p>
                     <input type="hidden" name="mode" value="requestRefund">
                     <input type="hidden" name="order_id" value="<%= orderId %>">
                     <input type="hidden" name="csrf" value="<%= FundingWeb.csrf(session) %>">
