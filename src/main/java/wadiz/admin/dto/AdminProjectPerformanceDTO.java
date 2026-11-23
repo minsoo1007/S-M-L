@@ -72,6 +72,7 @@ public class AdminProjectPerformanceDTO {
         private final Sort sort;
         private final List<String> categories;
         private final List<AdminProjectPerformanceDTO> rows;
+        private final List<AdminProjectPerformanceDTO> matchingRows;
         private final int totalCount;
         private final int page;
         private final int pageCount;
@@ -96,6 +97,7 @@ public class AdminProjectPerformanceDTO {
                 matching.add(row);
             }
             matching.sort(sort.comparator);
+            this.matchingRows = Collections.unmodifiableList(matching);
             this.totalCount = matching.size();
             this.pageCount = Math.max(1, (int) ((totalCount + (long) PAGE_SIZE - 1) / PAGE_SIZE));
             this.page = Math.max(1, Math.min(requestedPage, pageCount));
@@ -109,6 +111,7 @@ public class AdminProjectPerformanceDTO {
         public Sort getSort() { return sort; }
         public List<String> getCategories() { return categories; }
         public List<AdminProjectPerformanceDTO> getRows() { return rows; }
+        public List<AdminProjectPerformanceDTO> getMatchingRows() { return matchingRows; }
         public int getTotalCount() { return totalCount; }
         public int getPage() { return page; }
         public int getPageCount() { return pageCount; }

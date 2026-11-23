@@ -104,11 +104,11 @@
     }
 
     function emptyReason(key, data) {
-        if (data == null) return '데이터를 조회하지 못했습니다. 새로고침 후 다시 확인해 주세요.';
-        if (key === 'trend' && !data.some(row => row.applicationOrders > 0 || row.paymentOrders > 0)) return '선택 기간에 유효 신청 또는 정상 결제 데이터가 없습니다.';
-        if (key === 'projects' && !stages.some(stage => Number(data[stage[0]]) > 0)) return '집계할 프로젝트가 없습니다.';
-        if (key === 'categories' && data.length === 0) return '선택 기간에 정상 결제 데이터가 없습니다.';
-        if (typeof window.Chart !== 'function') return '차트 라이브러리를 불러오지 못했습니다. 연결 상태를 확인해 주세요.';
+        if (data == null) return { error: true, text: '집계 실패 · 새로고침 후 다시 확인해 주세요.' };
+        if (key === 'trend' && !data.some(row => row.applicationOrders > 0 || row.paymentOrders > 0)) return { error: false, text: '선택 기간에 유효 신청 또는 정상 결제 데이터가 없습니다.' };
+        if (key === 'projects' && !stages.some(stage => Number(data[stage[0]]) > 0)) return { error: false, text: '집계할 프로젝트가 없습니다.' };
+        if (key === 'categories' && data.length === 0) return { error: false, text: '선택 기간에 정상 결제 데이터가 없습니다.' };
+        if (typeof window.Chart !== 'function') return { error: true, text: '차트 라이브러리를 불러오지 못했습니다. 연결 상태를 확인해 주세요.' };
         return null;
     }
 
@@ -173,7 +173,8 @@
             const canvas = container.querySelector('canvas');
             const reason = emptyReason(key, payload[key]);
             if (reason) {
-                message.textContent = reason;
+                message.textContent = reason.text;
+                message.classList.add(reason.error ? 'adm-chart-error' : 'adm-chart-empty');
                 return;
             }
             try {
@@ -193,6 +194,7 @@
                 viewport.hidden = true;
                 message.hidden = false;
                 message.textContent = '차트를 표시하지 못했습니다.';
+                message.classList.add('adm-chart-error');
             }
         });
     }

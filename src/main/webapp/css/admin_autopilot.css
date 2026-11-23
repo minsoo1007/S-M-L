@@ -414,6 +414,82 @@ body.adm-body {
     #sub-dash-2 .adm-chart-grid { grid-template-columns: 1fr; }
 }
 
+/* 6차: 종합 브리핑·통계 전용 시각적 우선순위 및 반응형 구성 */
+#sec-dashboard { min-width: 0; }
+#sec-dashboard .adm-dashboard-subtitle { margin: 5px 0 0; color: var(--adm-muted); font-size: 13px; }
+#sec-dashboard .adm-card { min-width: 0; padding: 18px; }
+#sec-dashboard .adm-card-title { font-size: 16px; line-height: 1.4; }
+#sec-dashboard .adm-overview-grid, #sec-dashboard .adm-period-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+}
+#sec-dashboard .adm-overview-attention .adm-overview-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#sec-dashboard .adm-overview-metric, #sec-dashboard .adm-period-metric {
+    min-width: 0;
+    min-height: 132px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border-radius: 10px;
+    box-shadow: none;
+    background: #f8fafb;
+}
+#sec-dashboard .adm-kpi-label { margin: 0; font-size: 13px; line-height: 1.35; }
+#sec-dashboard .adm-kpi-val { font-size: clamp(18px, 1.65vw, 24px); font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#sec-dashboard .adm-kpi-sub { font-size: 12px; line-height: 1.55; margin-top: 0; overflow-wrap: anywhere; }
+#sec-dashboard .adm-metric-success .adm-kpi-val { color: #087f7f; }
+#sec-dashboard .adm-metric-pending { border-color: #f4d4a0; background: #fffbf2; }
+#sec-dashboard .adm-metric-pending .adm-kpi-val { color: #a65f00; }
+#sec-dashboard .adm-metric-risk { border-color: #f6c1c1; background: #fff5f5; }
+#sec-dashboard .adm-metric-risk .adm-kpi-val { color: #bd2929; }
+#sec-dashboard .adm-overview-link { align-self: flex-start; margin-top: auto; }
+#sec-dashboard .adm-analytics-details { margin-top: 0; }
+#sec-dashboard .adm-analytics-details > summary {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+#sec-dashboard .adm-analytics-details > summary::-webkit-details-marker { display: none; }
+#sec-dashboard .adm-analytics-details > summary::after { content: '+'; margin-left: auto; font-size: 20px; color: var(--adm-muted); line-height: 1; }
+#sec-dashboard .adm-analytics-details[open] > summary { margin-bottom: 16px; }
+#sec-dashboard .adm-analytics-details[open] > summary::after { content: '−'; }
+#sec-dashboard .adm-analytics-details > summary:focus-visible { outline: 2px solid var(--adm-mint-dark); outline-offset: 4px; }
+#sec-dashboard .adm-analytics-error { color: #a61b1b; background: #fff5f5; border-color: #f6c1c1; }
+#sec-dashboard .adm-chart-message.adm-chart-error { color: #a61b1b; background: #fff5f5; border: 1px solid #f6c1c1; border-radius: 8px; padding: 12px; }
+#sec-dashboard .adm-chart-message.adm-chart-empty { background: #f5f7fa; border-radius: 8px; padding: 12px; }
+#sec-dashboard p.adm-analytics-error { padding: 12px; border: 1px solid #f6c1c1; border-radius: 8px; margin: 0; font-size: 13px; }
+#sec-dashboard .adm-performance-empty { padding: 24px; text-align: center; }
+#sec-dashboard .adm-period-meta { padding: 10px 12px; border-radius: 8px; background: #f5f7fa; overflow-wrap: anywhere; }
+#sec-dashboard .adm-analytics-download { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--adm-border); }
+#sec-dashboard .adm-btn:disabled { opacity: .45; cursor: not-allowed; }
+#sec-dashboard .adm-table-wrap { max-width: 100%; overflow-x: auto; }
+#sec-dashboard .adm-table td, #sec-dashboard .adm-table th { white-space: nowrap; }
+#sec-dashboard #project-performance .adm-table td:nth-child(2) { white-space: normal; min-width: 170px; overflow-wrap: anywhere; }
+@media (max-width: 1350px) {
+    #sec-dashboard .adm-overview-grid, #sec-dashboard .adm-period-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+    #sec-dashboard .adm-overview-attention .adm-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #sec-dashboard .adm-card { padding: 13px; }
+    #sec-dashboard .adm-sec-header { flex-wrap: wrap; }
+    #sec-dashboard .adm-sub-tabs { flex-wrap: wrap; }
+    #sec-dashboard .adm-kpi-val { font-size: 20px; }
+}
+@media (max-width: 480px) {
+    #sec-dashboard .adm-overview-grid, #sec-dashboard .adm-period-grid,
+    #sec-dashboard .adm-overview-attention .adm-overview-grid { grid-template-columns: 1fr; }
+    #sec-dashboard .adm-overview-metric, #sec-dashboard .adm-period-metric { min-height: 0; }
+    #sec-dashboard .adm-period-picker, #sec-dashboard .adm-analytics-download { width: 100%; }
+    #sec-dashboard .adm-period-picker button { flex: 1 1 40%; }
+    #sec-dashboard .adm-switch-grid { grid-template-columns: 1fr; }
+    #sec-dashboard .adm-switch-card { flex-wrap: wrap; }
+}
+
 .adm-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
 .adm-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
 

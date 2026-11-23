@@ -343,6 +343,12 @@ public class AdminDAO {
     // 1-3A. 카테고리별 프로젝트 수 · 총 펀딩액 · 평균 달성률 (7-3 카테고리 편성에서도 재사용)
     // 인덱스: [0]category, [1]projectCount, [2]totalAmount, [3]avgRate, [4]supporters, [5]paidAmount
     public List<String[]> getCategoryStats() {
+        List<String[]> result = getCategoryStatsForAnalysis();
+        return result == null ? new ArrayList<String[]>() : result;
+    }
+
+    // 기존 호출자는 빈 목록을 유지하고 분석 화면만 실패와 빈 결과를 구분한다.
+    public List<String[]> getCategoryStatsForAnalysis() {
         List<String[]> list = new ArrayList<String[]>();
         String sql = "SELECT COALESCE(p.category, '기타') AS cat, COUNT(*) AS cnt, "
                    + "COALESCE(SUM(p.total_amount), 0) AS sum_amt, "
@@ -367,6 +373,7 @@ public class AdminDAO {
             }
         } catch (Exception e) {
             e.printStackTrace();
+            return null;
         }
         return list;
     }

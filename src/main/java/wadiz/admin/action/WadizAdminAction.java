@@ -14,6 +14,7 @@ import wadiz.admin.dto.AdminAnalyticsDTO;
 import wadiz.admin.dto.AdminPeriodDTO;
 import wadiz.admin.dto.AdminProjectPerformanceDTO;
 import wadiz.admin.dto.AdminStatDTO;
+import wadiz.admin.util.AdminAnalyticsCsv;
 import wadiz.common.Action;
 import wadiz.common.ActionForward;
 import wadiz.product.dao.CommentDAO;
@@ -80,6 +81,12 @@ public class WadizAdminAction implements Action {
             return null;
         }
 
+        // 분석 전용 다운로드: 기존 재무·시스템 백업과 별도로 처리한다.
+        if ("exportAnalyticsCsv".equals(mode)) {
+            exportAnalyticsCsv(request, response);
+            return null;
+        }
+
         // === [관리자 대시보드 8대 분류 · 32개 기능 + AI 자동화 데이터 통합 로드] ===
         String filter = request.getParameter("filter");
         if (filter == null || filter.isEmpty()) filter = "ALL";
@@ -107,7 +114,7 @@ public class WadizAdminAction implements Action {
                 request.getParameter("analyticsSort"), parseIntSafe(request.getParameter("analyticsPage"), 1));
         Map<String, Long> projectProgress = analyticsDao.getProjectProgress();
         Map<String, Integer> lifecycleStats = adminDao.getLifecycleStats();
-        List<String[]> categoryStats = adminDao.getCategoryStats();
+        List<String[]> categoryStats = adminDao.getCategoryStatsForAnalysis();
         List<String[]> payMethodStats = adminDao.getPaymentMethodStats();
         List<String[]> projectHistories = adminDao.getProjectChangeHistories();
 
@@ -275,6 +282,36 @@ public class WadizAdminAction implements Action {
             }
         }
         out.flush();
+    }
+
+    private void exportAnalyticsCsv(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        HttpSession session = request.getSession(false);
+        if (session == null || !("ADMIN".equalsIgnoreCase(String.valueOf(session.getAttribute("role")))
+                || "admin".equalsIgnoreCase(String.valueOf(session.getAttribute("user_id"))))) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "관리자 로그인 후 다운로드할 수 있습니다.");
+            return;
+        }
+        String target = request.getParameter("target");
+        if (!AdminAnalyticsCsv.isSupported(target)) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "지원하지 않는 분석 보고서입니다.");
+            return;
+        }
+        String selected = request.getParameter("period");
+        if (selected == null) selected = (String) session.getAttribute("adminAnalyticsPeriod");
+        AdminPeriodDTO.Range range = AdminPeriodDTO.Range.fromCode(selected);
+        AdminPeriodDTO period = new AdminAnalyticsDAO().getPeriodStats(range);
+        AdminProjectPerformanceDTO.Report report = "projects".equals(target) && period != null
+                ? new AdminProjectPerformanceDTO.Report(period.getProjectPerformance(), request.getParameter("analyticsKeyword"),
+                    request.getParameter("analyticsCategory"), request.getParameter("analyticsSort"), 1) : null;
+        if (!AdminAnalyticsCsv.isAvailable(target, period, report)) {
+            response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "분석 집계에 실패했습니다. 다시 조회해 주세요.");
+            return;
+        }
+        String stamp = period.getCurrentWindow().getUntil().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        response.setContentType("text/csv; charset=UTF-8");
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("Content-Disposition", "attachment; filename=\"wadiz_analytics_" + target + "_" + range.getCode() + "_" + stamp + ".csv\"");
+        AdminAnalyticsCsv.write(response.getWriter(), target, period, report);
     }
 
     private String csvJoin(String... cols) {
