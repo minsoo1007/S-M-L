@@ -24,11 +24,37 @@ public class AdminDAO {
         boolean bindParam = false;
         if ("CHANGE_REQ".equals(statusFilter)) {
             sql.append(" AND COALESCE(m.status, 'APPROVED') IN ('EDIT_REQ', 'CANCEL_REQ') ");
+        } else if ("PENDING".equals(statusFilter)) {
+            // 등록 신청 전체 (대기 + 등록승인 + 등록반려 / 수정·취소 건 제외)
+            sql.append(" AND COALESCE(m.status, 'APPROVED') IN ('PENDING', 'APPROVED', 'REJECTED') "
+                     + " AND COALESCE(m.reject_reason, '') NOT LIKE '[수정반려]%' "
+                     + " AND COALESCE(m.reject_reason, '') NOT LIKE '[취소반려]%' "
+                     + " AND COALESCE((SELECT h.action_type FROM wadiz_project_history h WHERE h.product_id = p.id ORDER BY h.history_id DESC LIMIT 1), '') NOT IN ('EDIT_REJECTED', 'CANCEL_REJECTED') ");
+        } else if ("EDIT_REQ".equals(statusFilter)) {
+            // 수정 신청 전체 (수정대기 + 수정승인 + 수정반려)
+            sql.append(" AND (COALESCE(m.status, 'APPROVED') IN ('EDIT_REQ', 'EDIT_ALLOWED') "
+                     + " OR COALESCE(m.reject_reason, '') LIKE '[수정반려]%' "
+                     + " OR COALESCE((SELECT h.action_type FROM wadiz_project_history h WHERE h.product_id = p.id ORDER BY h.history_id DESC LIMIT 1), '') = 'EDIT_REJECTED') ");
+        } else if ("CANCEL_REQ".equals(statusFilter)) {
+            // 취소 신청 전체 (취소대기 + 취소승인 + 취소반려)
+            sql.append(" AND (COALESCE(m.status, 'APPROVED') IN ('CANCEL_REQ', 'CANCELED') "
+                     + " OR COALESCE(m.reject_reason, '') LIKE '[취소반려]%' "
+                     + " OR COALESCE((SELECT h.action_type FROM wadiz_project_history h WHERE h.product_id = p.id ORDER BY h.history_id DESC LIMIT 1), '') = 'CANCEL_REJECTED') ");
+        } else if ("APPROVED".equals(statusFilter)) {
+            sql.append(" AND COALESCE(m.status, 'APPROVED') IN ('APPROVED', 'EDIT_ALLOWED', 'CANCELED') "
+                     + " AND COALESCE(m.reject_reason, '') NOT LIKE '[수정반려]%' "
+                     + " AND COALESCE(m.reject_reason, '') NOT LIKE '[취소반려]%' "
+                     + " AND COALESCE((SELECT h.action_type FROM wadiz_project_history h WHERE h.product_id = p.id ORDER BY h.history_id DESC LIMIT 1), '') NOT IN ('EDIT_REJECTED', 'CANCEL_REJECTED') ");
+        } else if ("REJECTED".equals(statusFilter)) {
+            sql.append(" AND (COALESCE(m.status, 'APPROVED') = 'REJECTED' "
+                     + " OR COALESCE(m.reject_reason, '') LIKE '[수정반려]%' "
+                     + " OR COALESCE(m.reject_reason, '') LIKE '[취소반려]%' "
+                     + " OR COALESCE((SELECT h.action_type FROM wadiz_project_history h WHERE h.product_id = p.id ORDER BY h.history_id DESC LIMIT 1), '') IN ('EDIT_REJECTED', 'CANCEL_REJECTED')) ");
         } else if (statusFilter != null && !"ALL".equals(statusFilter)) {
             sql.append(" AND COALESCE(m.status, 'APPROVED') = ? ");
             bindParam = true;
         }
-        sql.append(" ORDER BY FIELD(COALESCE(m.status, 'APPROVED'), 'CANCEL_REQ', 'EDIT_REQ', 'EDIT_ALLOWED', 'PENDING', 'REJECTED', 'APPROVED', 'CANCELED'), p.id DESC LIMIT 200");
+        sql.append(" ORDER BY COALESCE(m.updated_at, m.created_at) DESC, p.id DESC");
 
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);
@@ -579,7 +605,8 @@ public class AdminDAO {
 
     // 2-5A-2. 판매자 수정 신청 반려 -> 기존 승인 상태(APPROVED) 유지 + 판매자 알림 발송
     public void rejectEditRequest(int productId, String reason, String adminId) {
-        String msg = (reason != null && !reason.trim().isEmpty()) ? reason.trim() : "수정 요청 내용이 운영 기준에 맞지 않아 반려되었습니다.";
+    	String rawMsg = (reason != null && !reason.trim().isEmpty()) ? reason.trim() : "수정 요청 내용이 운영 기준에 맞지 않아 반려되었습니다.";
+        String msg = rawMsg.startsWith("[수정반려]") ? rawMsg : "[수정반려] " + rawMsg;
         String sql = "UPDATE wadiz_project_meta SET status = 'APPROVED', reject_reason = ?, updated_at = NOW() WHERE product_id = ?";
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);
@@ -635,7 +662,8 @@ public class AdminDAO {
 
     // 2-5C. 판매자 취소 신청 반려 -> 기존 승인 상태(APPROVED) 유지 + 판매자 알림 발송
     public void rejectCancelRequest(int productId, String reason, String adminId) {
-        String msg = (reason != null && !reason.trim().isEmpty()) ? reason.trim() : "관리자 검토 결과 취소 신청이 거절되어 기존 펀딩이 유지됩니다.";
+    	String rawMsg = (reason != null && !reason.trim().isEmpty()) ? reason.trim() : "관리자 검토 결과 취소 신청이 거절되어 기존 펀딩이 유지됩니다.";
+        String msg = rawMsg.startsWith("[취소반려]") ? rawMsg : "[취소반려] " + rawMsg;
         String sql = "UPDATE wadiz_project_meta SET status = 'APPROVED', reject_reason = ?, updated_at = NOW() WHERE product_id = ?";
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);

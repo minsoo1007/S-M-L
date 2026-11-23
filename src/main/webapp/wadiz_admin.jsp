@@ -271,31 +271,52 @@
 	                final Map<Integer, String> sortDateMap = createdDates;
 	                List<ProductDTO> sortedAdminList = new ArrayList<ProductDTO>(adminList);
 	                sortedAdminList.sort((a, b) -> {
-	                    String da = sortDateMap.getOrDefault(a.getId(), "");
-	                    String db = sortDateMap.getOrDefault(b.getId(), "");
-	                    int cmp = db.compareTo(da); // 등록일 최신순 (내림차순)
-	                    return cmp != 0 ? cmp : Integer.compare(b.getId(), a.getId());
+	                    String sa = a.getStatus() != null ? a.getStatus().toUpperCase() : "APPROVED";
+	                    String sb = b.getStatus() != null ? b.getStatus().toUpperCase() : "APPROVED";
+	                    boolean aWait = "PENDING".equals(sa) || "EDIT_REQ".equals(sa) || "CANCEL_REQ".equals(sa);
+	                    boolean bWait = "PENDING".equals(sb) || "EDIT_REQ".equals(sb) || "CANCEL_REQ".equals(sb);
+	                    if (aWait != bWait) return aWait ? -1 : 1; // 승인 대기 항목 최우선
+	                    return 0; // 나머지는 DB의 최근 처리일(updated_at) 최신순 그대로 유지
 	                });
 	                adminList = sortedAdminList;
-                	
-                    Map<Integer, List<String[]>> historyByPid = new HashMap<Integer, List<String[]>>();
-                    for (String[] h : projectHistories) {
-                        int hPid = parseIntSafe(h[1]);
-                        historyByPid.computeIfAbsent(hPid, k -> new ArrayList<String[]>()).add(h);
-                    }
-                    Map<String, Integer> titleCountMap = new HashMap<String, Integer>();
-                    for (ProductDTO p : adminList) {
-                        String normTitle = p.getTitle() != null ? p.getTitle().trim().toLowerCase() : "";
-                        if (!normTitle.isEmpty()) {
-                            titleCountMap.put(normTitle, titleCountMap.getOrDefault(normTitle, 0) + 1);
-                        }
-                    }
-                    int dupProductCnt = 0;
-                    for (ProductDTO p : adminList) {
-                        String normTitle = p.getTitle() != null ? p.getTitle().trim().toLowerCase() : "";
-                        if (titleCountMap.getOrDefault(normTitle, 0) > 1) dupProductCnt++;
-                    }
+
+	                Map<Integer, List<String[]>> historyByPid = new HashMap<Integer, List<String[]>>();
+	                for (String[] h : projectHistories) {
+	                    int hPid = parseIntSafe(h[1]);
+	                    historyByPid.computeIfAbsent(hPid, k -> new ArrayList<String[]>()).add(h);
+	                }
+	                Map<String, Integer> titleCountMap = new HashMap<String, Integer>();
+	                for (ProductDTO p : adminList) {
+	                    String normTitle = p.getTitle() != null ? p.getTitle().trim().toLowerCase() : "";
+	                    if (!normTitle.isEmpty()) {
+	                        titleCountMap.put(normTitle, titleCountMap.getOrDefault(normTitle, 0) + 1);
+	                    }
+	                }
+	                int dupProductCnt = 0;
+	                for (ProductDTO p : adminList) {
+	                    String normTitle = p.getTitle() != null ? p.getTitle().trim().toLowerCase() : "";
+	                    if (titleCountMap.getOrDefault(normTitle, 0) > 1) dupProductCnt++;
+	                }
+	                int regTotalCnt = 0, editTotalCnt = 0, cancelTotalCnt = 0;
+	                for (ProductDTO ap : allProjects) {
+	                    String ast = ap.getStatus() != null ? ap.getStatus().toUpperCase() : "APPROVED";
+	                    String[] ameta = projectMetaMap.get(ap.getId());
+	                    String areason = (ameta != null && ameta[0] != null) ? ameta[0] : "";
+	                    List<String[]> ahist = historyByPid.get(ap.getId());
+	                    String alast = (ahist != null && !ahist.isEmpty() && ahist.get(0)[2] != null) ? ahist.get(0)[2].toUpperCase() : "";
+	                    boolean aEditRej = "EDIT_REJECTED".equals(alast) || areason.startsWith("[수정반려]");
+	                    boolean aCancelRej = "CANCEL_REJECTED".equals(alast) || areason.startsWith("[취소반려]");
+
+	                    if ("EDIT_REQ".equals(ast) || "EDIT_ALLOWED".equals(ast) || ("APPROVED".equals(ast) && aEditRej)) {
+	                        editTotalCnt++;
+	                    } else if ("CANCEL_REQ".equals(ast) || "CANCELED".equals(ast) || ("APPROVED".equals(ast) && aCancelRej)) {
+	                        cancelTotalCnt++;
+	                    } else {
+	                        regTotalCnt++;
+	                    }
+	                }
                 %>
+                
                 <div class="adm-card" style="border: 1.5px solid #00c4c4; background: #f3fdfc; margin-bottom: 14px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <div>
@@ -324,9 +345,9 @@
                     <div class="adm-toolbar">
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=ALL" class="adm-btn adm-btn-sm <%= "ALL".equals(filter) ? "adm-btn-dark" : "adm-btn-outline" %>">전체</a>
-                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=PENDING" class="adm-btn adm-btn-sm <%= "PENDING".equals(filter) ? "adm-btn-amber" : "adm-btn-outline" %>">📝 등록 신청 (<%= stat.getPendingProjects() %>)</a>
-                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=EDIT_REQ" class="adm-btn adm-btn-sm <%= "EDIT_REQ".equals(filter) ? "adm-btn-purple" : "adm-btn-outline" %>">✏️ 수정 신청 (<%= stat.getEditReqProjects() %>)</a>
-                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=CANCEL_REQ" class="adm-btn adm-btn-sm <%= "CANCEL_REQ".equals(filter) ? "adm-btn-red" : "adm-btn-outline" %>">🚫 취소 신청 (<%= stat.getCancelReqProjects() %>)</a>
+                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=PENDING" class="adm-btn adm-btn-sm <%= "PENDING".equals(filter) ? "adm-btn-amber" : "adm-btn-outline" %>">📝 등록 신청 (<%= regTotalCnt %>)</a>
+                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=EDIT_REQ" class="adm-btn adm-btn-sm <%= "EDIT_REQ".equals(filter) ? "adm-btn-purple" : "adm-btn-outline" %>">✏️ 수정 신청 (<%= editTotalCnt %>)</a>
+                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=CANCEL_REQ" class="adm-btn adm-btn-sm <%= "CANCEL_REQ".equals(filter) ? "adm-btn-red" : "adm-btn-outline" %>">🚫 취소 신청 (<%= cancelTotalCnt %>)</a>
                             <a href="Admin.wa?tab=projects&sub=proj-1&filter=APPROVED" class="adm-btn adm-btn-sm <%= "APPROVED".equals(filter) ? "adm-btn-green" : "adm-btn-outline" %>">승인 완료</a>
                             <a href="Admin.wa?tab=projects&sub=proj-1&filter=REJECTED" class="adm-btn adm-btn-sm <%= "REJECTED".equals(filter) ? "adm-btn-red" : "adm-btn-outline" %>">승인 거부</a>
                         </div>
@@ -376,14 +397,18 @@
 
                                     String st = p.getStatus() != null ? p.getStatus().toUpperCase() : "APPROVED";
 
+                                    String latestAct = (hasHistory && pHistList.get(0)[2] != null) ? pHistList.get(0)[2].toUpperCase() : "";
+                                    boolean isEditRejected = "EDIT_REJECTED".equals(latestAct) || metaReason.startsWith("[수정반려]");
+                                    boolean isCancelRejected = "CANCEL_REJECTED".equals(latestAct) || metaReason.startsWith("[취소반려]");
+
                                     String reqType = "등록요청";
                                     String reqKey = "NEW";
                                     String reqBtnStyle = "background:#e7f5ff; color:#1971c2; border:1px solid #a5d8ff;";
-                                    if ("EDIT_REQ".equals(st) || "EDIT_ALLOWED".equals(st)) {
+                                    if ("EDIT_REQ".equals(st) || "EDIT_ALLOWED".equals(st) || ("APPROVED".equals(st) && isEditRejected)) {
                                         reqType = "수정요청";
                                         reqKey = "EDIT";
                                         reqBtnStyle = "background:#f3f0ff; color:#7950f2; border:1px solid #d0bfff;";
-                                    } else if ("CANCEL_REQ".equals(st) || "CANCELED".equals(st)) {
+                                    } else if ("CANCEL_REQ".equals(st) || "CANCELED".equals(st) || ("APPROVED".equals(st) && isCancelRejected)) {
                                         reqType = "취소요청";
                                         reqKey = "CANCEL";
                                         reqBtnStyle = "background:#fff5f5; color:#e03131; border:1px solid #ffc9c9;";
@@ -394,10 +419,10 @@
                                     if ("PENDING".equals(st) || "EDIT_REQ".equals(st) || "CANCEL_REQ".equals(st)) {
                                         stateLabel = "승인 대기";
                                         statePill = "pill-warn";
-                                    } else if ("REJECTED".equals(st)) {
+                                    } else if ("REJECTED".equals(st) || ("APPROVED".equals(st) && (isEditRejected || isCancelRejected))) {
                                         stateLabel = "승인 거부";
                                         statePill = "pill-bad";
-                                    }
+                                    } 
                                 %>
                                     <tr data-date="<%= esc(dateOnly) %>" data-dup="<%= (isDupTitle || hasHistory) ? "true" : "false" %>">
                                         <!-- 1. 날짜 -->
@@ -1564,7 +1589,7 @@
             <input type="hidden" name="action" id="rfAction" value="">
             <input type="hidden" name="tab" value="projects">
             <input type="hidden" name="sub" value="proj-1">
-            <input type="hidden" name="filter" value="ALL">
+            <input type="hidden" name="filter" value="<%= esc(filter) %>">
             <input type="hidden" name="productId" id="rfProductId" value="">
 
             <div style="margin-bottom:14px;">
