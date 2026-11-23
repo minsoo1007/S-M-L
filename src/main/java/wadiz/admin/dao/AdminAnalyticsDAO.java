@@ -163,6 +163,23 @@ public class AdminAnalyticsDAO {
 
     /** 심사 상태를 우선 분류하고 승인된 프로젝트만 펀딩 단계로 나눈다. 프로젝트마다 한 상태에만 속한다. */
     public Map<String, Long> getProjectProgress() {
+        try (Connection conn = DBManager.getConnection()) {
+            return queryProjectProgress(conn, readCutoff(conn));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    private String readCutoff(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT DATE_FORMAT(" + KOREA_NOW + ", '%Y-%m-%d %H:%i:%s')");
+                ResultSet rs = ps.executeQuery()) {
+            if (!rs.next()) throw new SQLException("집계 기준 시각 조회 실패");
+            return rs.getString(1);
+        }
+    }
+
+    private Map<String, Long> queryProjectProgress(Connection conn, String cutoff) throws SQLException {
         Map<String, Long> stages = new LinkedHashMap<>();
         for (String key : new String[] {"PENDING", "EDIT", "CANCEL_REQ", "RECRUITING", "CLOSING", "SUCCESS", "FAILED", "INACTIVE", "OTHER"}) {
             stages.put(key, 0L);
@@ -173,18 +190,19 @@ public class AdminAnalyticsDAO {
                 + "WHEN m.status = 'CANCEL_REQ' THEN 'CANCEL_REQ' "
                 + "WHEN m.status IN ('REJECTED','CANCELED') THEN 'INACTIVE' "
                 + "WHEN COALESCE(m.status, 'APPROVED') <> 'APPROVED' THEN 'OTHER' "
-                + "WHEN p.funding_state = 'OPEN' AND p.funding_end_at > " + KOREA_NOW + " THEN 'RECRUITING' "
-                + "WHEN p.funding_state = 'OPEN' AND p.funding_end_at <= " + KOREA_NOW + " THEN 'CLOSING' "
+                + "WHEN p.funding_state = 'OPEN' AND p.funding_end_at > ? THEN 'RECRUITING' "
+                + "WHEN p.funding_state = 'OPEN' AND p.funding_end_at <= ? THEN 'CLOSING' "
                 + "WHEN p.funding_state = 'SUCCESS' THEN 'SUCCESS' "
                 + "WHEN p.funding_state = 'FAILED' THEN 'FAILED' ELSE 'OTHER' END AS stage "
                 + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON m.product_id = p.id) project_stages GROUP BY stage";
-        try (Connection conn = DBManager.getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) stages.put(rs.getString("stage"), rs.getLong("project_count"));
-            return stages;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, cutoff);
+            ps.setString(2, cutoff);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) stages.put(rs.getString("stage"), rs.getLong("project_count"));
+            }
         }
+        return stages;
     }
 
     // 전체 기간은 실제 첫 기록부터, 제한 기간은 선택한 시작일부터 빈 날을 0으로 채운다.
@@ -205,8 +223,16 @@ public class AdminAnalyticsDAO {
         AdminAnalyticsDTO dto = new AdminAnalyticsDTO();
         // FundingService의 유효 신청 상태와 1차 정상 결제 기준(구 주문 NULL 호환)을 유지한다.
         String valid = "COALESCE(o.payment_status, 'SUCCESS') IN ('PENDING', 'SUCCESS', 'PROCESSING', 'UNKNOWN')";
+        String paid = "COALESCE(o.payment_status, 'SUCCESS') = 'SUCCESS'";
         String ordersSql = "SELECT COALESCE(SUM(CASE WHEN " + valid + " THEN o.amount ELSE 0 END), 0) AS application_amt, "
                 + "SUM(CASE WHEN " + valid + " THEN 1 ELSE 0 END) AS application_cnt, "
+                + "COUNT(*) AS total_orders, SUM(CASE WHEN " + paid + " THEN 1 ELSE 0 END) AS paid_count, "
+                + "COALESCE(SUM(CASE WHEN " + paid + " THEN o.amount ELSE 0 END), 0) AS paid_amount, "
+                + "SUM(CASE WHEN o.payment_status = 'REFUNDED' THEN 1 ELSE 0 END) AS refund_state_count, "
+                + "COALESCE(SUM(CASE WHEN o.payment_status = 'REFUNDED' THEN o.amount ELSE 0 END), 0) AS refund_state_amount, "
+                + "SUM(CASE WHEN o.payment_status = 'REFUNDED' AND o.paid_at IS NOT NULL THEN 1 ELSE 0 END) AS refund_paid_count, "
+                + "COALESCE(SUM(CASE WHEN o.payment_status = 'REFUNDED' AND o.paid_at IS NOT NULL THEN o.amount ELSE 0 END), 0) AS refund_paid_amount, "
+                + "SUM(CASE WHEN o.payment_status IN ('CANCELED','CANCELLED') THEN 1 ELSE 0 END) AS canceled_count, "
                 + "SUM(CASE WHEN p.funding_state = 'SUCCESS' AND o.payment_status = 'PENDING' THEN 1 ELSE 0 END) AS bill_pending, "
                 + "SUM(CASE WHEN o.payment_status = 'PROCESSING' THEN 1 ELSE 0 END) AS bill_processing, "
                 + "SUM(CASE WHEN o.payment_status = 'UNKNOWN' THEN 1 ELSE 0 END) AS bill_unknown, "
@@ -216,19 +242,27 @@ public class AdminAnalyticsDAO {
         // 마감 판정과 실제 결제가 끝난 후 READY인 프로젝트만 정산 검토 대상으로 집계한다.
         String projectSql = "SELECT "
                 + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'APPROVED' AND p.funding_state = 'OPEN' "
-                + "AND p.funding_end_at > " + KOREA_NOW + " THEN 1 ELSE 0 END) AS recruiting, "
+                + "AND p.funding_end_at > ? THEN 1 ELSE 0 END) AS recruiting, "
                 + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'APPROVED' AND p.funding_state = 'OPEN' "
-                + "AND p.funding_end_at <= " + KOREA_NOW + " THEN 1 ELSE 0 END) AS closing, "
-                + "SUM(CASE WHEN p.funding_state = 'SUCCESS' THEN 1 ELSE 0 END) AS funding_success, "
-                + "SUM(CASE WHEN p.funding_state = 'FAILED' THEN 1 ELSE 0 END) AS funding_failed, "
+                + "AND p.funding_end_at <= ? THEN 1 ELSE 0 END) AS closing, "
+                + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'APPROVED' AND p.funding_state = 'SUCCESS' THEN 1 ELSE 0 END) AS funding_success, "
+                + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'APPROVED' AND p.funding_state = 'FAILED' THEN 1 ELSE 0 END) AS funding_failed, "
+                + "SUM(CASE WHEN m.status = 'PENDING' THEN 1 ELSE 0 END) AS pending_projects, "
+                + "SUM(CASE WHEN m.status = 'EDIT_REQ' THEN 1 ELSE 0 END) AS edit_requests, "
+                + "SUM(CASE WHEN m.status = 'CANCEL_REQ' THEN 1 ELSE 0 END) AS cancel_requests, "
                 + "SUM(CASE WHEN COALESCE(m.status, 'APPROVED') = 'APPROVED' AND p.funding_state = 'SUCCESS' "
                 + "AND COALESCE(m.settle_status, 'READY') = 'READY' AND COALESCE(o.paid_cnt, 0) > 0 "
                 + "AND COALESCE(o.unresolved_cnt, 0) = 0 THEN 1 ELSE 0 END) AS settle_review, "
-                + "SUM(CASE WHEN m.status = 'CANCEL_REQ' AND COALESCE(o.paid_cnt, 0) > 0 THEN 1 ELSE 0 END) AS paid_cancel "
+                + "SUM(CASE WHEN m.status = 'CANCEL_REQ' AND COALESCE(o.paid_cnt, 0) > 0 THEN 1 ELSE 0 END) AS paid_cancel, "
+                + "SUM(CASE WHEN m.status = 'EDIT_REQ' AND COALESCE(o.affected_cnt, 0) > 0 THEN 1 ELSE 0 END) AS affected_edit, "
+                + "SUM(CASE WHEN m.status = 'CANCEL_REQ' AND COALESCE(o.affected_cnt, 0) > 0 THEN 1 ELSE 0 END) AS affected_cancel, "
+                + "SUM(CASE WHEN m.status = 'EDIT_REQ' AND COALESCE(o.unresolved_cnt, 0) > 0 THEN 1 ELSE 0 END) AS unresolved_edit, "
+                + "SUM(CASE WHEN m.status = 'CANCEL_REQ' AND COALESCE(o.unresolved_cnt, 0) > 0 THEN 1 ELSE 0 END) AS unresolved_cancel "
                 + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON m.product_id = p.id "
                 + "LEFT JOIN (SELECT product_id, "
                 + "SUM(CASE WHEN COALESCE(payment_status, 'SUCCESS') = 'SUCCESS' THEN 1 ELSE 0 END) AS paid_cnt, "
-                + "SUM(CASE WHEN payment_status IN ('PENDING','PROCESSING','UNKNOWN') THEN 1 ELSE 0 END) AS unresolved_cnt "
+                + "SUM(CASE WHEN payment_status IN ('PENDING','PROCESSING','UNKNOWN','SCHEDULED','READY') THEN 1 ELSE 0 END) AS unresolved_cnt, "
+                + "SUM(CASE WHEN COALESCE(payment_status, 'SUCCESS') IN ('PENDING','PROCESSING','UNKNOWN','SUCCESS','SCHEDULED','READY') THEN 1 ELSE 0 END) AS affected_cnt "
                 + "FROM wadiz_orders GROUP BY product_id) o ON o.product_id = p.id";
 
         // 기존 FDS/저평점 규칙에 걸린 누적 참고 신호(처리 여부 컬럼이 없으므로 미처리 건수가 아니다).
@@ -237,33 +271,65 @@ public class AdminAnalyticsDAO {
                 + "LEFT JOIN (SELECT user_id, COUNT(*) AS u_cnt FROM wadiz_orders GROUP BY user_id) uc ON o.user_id = uc.user_id "
                 + "WHERE o.amount >= 500000 OR COALESCE(uc.u_cnt, 0) >= 3 OR o.payment_status IN ('REFUNDED','CANCELLED')) AS anomaly_signals, "
                 + "(SELECT COUNT(*) FROM wadiz_comment WHERE COALESCE(rating, 5) <= 2) AS low_rating_signals, "
-                + "(SELECT COUNT(*) FROM wadiz_qna WHERE status = 'WAITING') AS waiting_qna";
+                + "(SELECT COUNT(*) FROM wadiz_qna WHERE status = 'WAITING') AS waiting_qna, "
+                + "(SELECT COUNT(*) FROM wadiz_view_log) AS views";
 
         try (Connection conn = DBManager.getConnection()) {
+            conn.setReadOnly(true);
+            conn.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            conn.setAutoCommit(false);
+            String cutoff = readCutoff(conn);
+            dto.setAggregatedAt(cutoff);
             try (PreparedStatement ps = conn.prepareStatement(ordersSql); ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
                 dto.setApplicationAmount(rs.getLong("application_amt"));
                 dto.setApplicationOrders(rs.getInt("application_cnt"));
+                dto.setTotalOrders(rs.getLong("total_orders"));
+                dto.setSuccessfulOrders(rs.getLong("paid_count"));
+                dto.setPaymentAmount(rs.getLong("paid_amount"));
+                dto.setRefundStateOrders(rs.getLong("refund_state_count"));
+                dto.setRefundStateAmount(rs.getLong("refund_state_amount"));
+                dto.setRefundWithPaidAtOrders(rs.getLong("refund_paid_count"));
+                dto.setRefundWithPaidAtAmount(rs.getLong("refund_paid_amount"));
+                dto.setCanceledOrders(rs.getLong("canceled_count"));
                 dto.setBillingPending(rs.getInt("bill_pending"));
                 dto.setBillingProcessing(rs.getInt("bill_processing"));
                 dto.setBillingUnknown(rs.getInt("bill_unknown"));
                 dto.setBillingFailed(rs.getInt("bill_failed"));
             }
-            try (PreparedStatement ps = conn.prepareStatement(projectSql); ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-                dto.setRecruitingProjects(rs.getInt("recruiting"));
-                dto.setAwaitingClosure(rs.getInt("closing"));
-                dto.setSuccessfulProjects(rs.getInt("funding_success"));
-                dto.setFailedProjects(rs.getInt("funding_failed"));
-                dto.setSettlementReviewProjects(rs.getInt("settle_review"));
-                dto.setPaidCancelRequests(rs.getInt("paid_cancel"));
+            try (PreparedStatement ps = conn.prepareStatement(projectSql)) {
+                ps.setString(1, cutoff);
+                ps.setString(2, cutoff);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) return null;
+                    dto.setRecruitingProjects(rs.getInt("recruiting"));
+                    dto.setAwaitingClosure(rs.getInt("closing"));
+                    dto.setSuccessfulProjects(rs.getInt("funding_success"));
+                    dto.setFailedProjects(rs.getInt("funding_failed"));
+                    dto.setSettlementReviewProjects(rs.getInt("settle_review"));
+                    dto.setPaidCancelRequests(rs.getInt("paid_cancel"));
+                    dto.setPendingProjects(rs.getInt("pending_projects"));
+                    dto.setEditRequests(rs.getInt("edit_requests"));
+                    dto.setCancelRequests(rs.getInt("cancel_requests"));
+                    dto.setAffectedEditRequests(rs.getInt("affected_edit"));
+                    dto.setAffectedCancelRequests(rs.getInt("affected_cancel"));
+                    dto.setUnresolvedEditRequests(rs.getInt("unresolved_edit"));
+                    dto.setUnresolvedCancelRequests(rs.getInt("unresolved_cancel"));
+                }
             }
             try (PreparedStatement ps = conn.prepareStatement(signalsSql); ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
                 dto.setAnomalySignals(rs.getInt("anomaly_signals"));
                 dto.setLowRatingSignals(rs.getInt("low_rating_signals"));
                 dto.setWaitingQnaCount(rs.getInt("waiting_qna"));
+                dto.setViews(rs.getLong("views"));
             }
+            try {
+                dto.setProjectProgress(queryProjectProgress(conn, cutoff));
+            } catch (SQLException e) {
+                e.printStackTrace(); // 현재 상태 차트 실패만 분리한다.
+            }
+            conn.commit();
             return dto;
         } catch (Exception e) {
             e.printStackTrace();

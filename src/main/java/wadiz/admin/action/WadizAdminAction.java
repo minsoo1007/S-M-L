@@ -100,7 +100,7 @@ public class WadizAdminAction implements Action {
         // 1. 대시보드 & 통계
         AdminStatDTO stat = adminDao.getAdminStatSummary();
         AdminAnalyticsDAO analyticsDao = new AdminAnalyticsDAO();
-        AdminAnalyticsDTO overview = stat.isSummaryAvailable() ? analyticsDao.getOverview() : null;
+        AdminAnalyticsDTO overview = analyticsDao.getOverview();
         // URL에서 선택한 기간을 세션에 보관해 다른 탭이나 업무 처리 후에도 유지한다.
         HttpSession periodSession = request.getSession();
         String selectedPeriod = request.getParameter("period");
@@ -112,7 +112,7 @@ public class WadizAdminAction implements Action {
                 periodStats == null ? null : periodStats.getProjectPerformance(),
                 request.getParameter("analyticsKeyword"), request.getParameter("analyticsCategory"),
                 request.getParameter("analyticsSort"), parseIntSafe(request.getParameter("analyticsPage"), 1));
-        Map<String, Long> projectProgress = analyticsDao.getProjectProgress();
+        Map<String, Long> projectProgress = overview == null ? null : overview.getProjectProgress();
         Map<String, Integer> lifecycleStats = adminDao.getLifecycleStats();
         List<String[]> categoryStats = adminDao.getCategoryStatsForAnalysis();
         List<String[]> payMethodStats = adminDao.getPaymentMethodStats();
@@ -155,7 +155,7 @@ public class WadizAdminAction implements Action {
 
         // [AI · 오토파일럿] 자동화 스위치 상태 & 일일 자연어 브리핑
         Map<String, String[]> autoConfigs = autoDao.getAutoConfigs();
-        List<String> aiBriefing = buildOverviewBriefing(stat, overview);
+        List<String> aiBriefing = buildOverviewBriefing(overview);
 
         // 세션 알림(토스트 메시지) 꺼내고 비우기
         HttpSession session = request.getSession(false);
@@ -222,24 +222,26 @@ public class WadizAdminAction implements Action {
     }
 
     // 화면 브리핑과 상단 음성 브리핑은 동일한 실제 집계값을 사용한다.
-    private List<String> buildOverviewBriefing(AdminStatDTO stat, AdminAnalyticsDTO overview) {
+    private List<String> buildOverviewBriefing(AdminAnalyticsDTO overview) {
         List<String> lines = new ArrayList<String>();
         if (overview == null) {
             lines.add("종합 현황 집계에 실패했습니다. 데이터를 다시 조회한 후 판단해 주세요.");
             return lines;
         }
         lines.add(String.format("유효 펀딩 신청액은 %,d원, 현재 정상 결제액은 %,d원입니다. 결제액 기준 예상 수수료는 %,d원입니다.",
-                overview.getApplicationAmount(), stat.getTotalGmv(), stat.getPlatformFee()));
+                overview.getApplicationAmount(), overview.getPaymentAmount(), overview.getPlatformFee()));
         String rate = overview.getDecidedProjects() == 0 ? "마감 판정 데이터가 없습니다."
-                : String.format("판정 완료 %d건 중 성공 %d건, 실패 %d건으로 펀딩 성공률은 %.1f%%입니다.",
+                : String.format("현재 승인 상태인 마감 판정 완료 %d건 중 성공 %d건, 실패 %d건으로 펀딩 성공률은 %.1f%%입니다.",
                         overview.getDecidedProjects(), overview.getSuccessfulProjects(), overview.getFailedProjects(), overview.getFundingSuccessRate());
         lines.add(rate);
         lines.add(String.format("신규 심사 %d건, 수정 신청 %d건, 모집 진행 %d건, 마감 판정 대기 %d건입니다.",
-                stat.getPendingProjects(), stat.getEditReqProjects(), overview.getRecruitingProjects(), overview.getAwaitingClosure()));
+                overview.getPendingProjects(), overview.getEditRequests(), overview.getRecruitingProjects(), overview.getAwaitingClosure()));
         lines.add(String.format("마감 성공 후 결제 대기 %d건, 결제 처리 중 %d건, 결과 미확인 %d건, 정산 검토 대기 프로젝트 %d건입니다.",
                 overview.getBillingPending(), overview.getBillingProcessing(), overview.getBillingUnknown(), overview.getSettlementReviewProjects()));
-        lines.add(String.format("프로젝트 취소 신청 %d건(정상 결제 포함 %d건), 미답변 문의 %d건은 해당 업무 메뉴에서 확인해 주세요.",
-                stat.getCancelReqProjects(), overview.getPaidCancelRequests(), overview.getWaitingQnaCount()));
+        lines.add(String.format("수정 신청 %d건 중 기존 결제·예약·미확정 주문이 포함된 신청은 %d건, 취소 신청 %d건 중 해당 주문이 포함된 신청은 %d건입니다. 미답변 문의는 %d건입니다.",
+                overview.getEditRequests(), overview.getAffectedEditRequests(), overview.getCancelRequests(), overview.getAffectedCancelRequests(), overview.getWaitingQnaCount()));
+        lines.add(String.format("환불 상태 주문은 %d건이며, 결제 완료일 미기록 주문 %d건이 포함되어 있습니다. 실제 환불 완료액은 이 상태만으로 확인할 수 없습니다.",
+                overview.getRefundStateOrders(), overview.getRefundWithoutPaidAtOrders()));
         lines.add(String.format("참고 신호로 이상거래 규칙 감지 주문 %d건, 저평점 리뷰 %d건이 기록되어 있습니다. 미처리 건수를 의미하지는 않습니다.",
                 overview.getAnomalySignals(), overview.getLowRatingSignals()));
         return lines;

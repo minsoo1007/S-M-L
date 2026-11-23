@@ -199,5 +199,21 @@
         });
     }
 
-    window.AdminDashboardCharts = { render };
+    // 분석 화면에서만 기존 재무 탭/필터를 호출한다. 재무 페이지 로직은 변경하지 않는다.
+    function openFinance(label) {
+        if (typeof window.switchTab !== 'function') return;
+        window.switchTab('finance', 'fin-3');
+        const select = document.getElementById('fin-pay');
+        if (!select || typeof window.filterFinanceOrders !== 'function') return;
+        const matching = Array.from(select.options).find(option => option.value === label);
+        if (!matching) return;
+        ['fin-search', 'fin-from', 'fin-to'].forEach(id => {
+            const field = document.getElementById(id);
+            if (field) field.value = '';
+        });
+        select.value = matching.value;
+        window.filterFinanceOrders();
+    }
+
+    window.AdminDashboardCharts = { render, openFinance };
 }());

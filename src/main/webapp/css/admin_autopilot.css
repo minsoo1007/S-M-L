@@ -424,7 +424,7 @@ body.adm-body {
     gap: 12px;
     align-items: stretch;
 }
-#sec-dashboard .adm-overview-attention .adm-overview-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#sec-dashboard .adm-overview-attention .adm-overview-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #sec-dashboard .adm-overview-metric, #sec-dashboard .adm-period-metric {
     min-width: 0;
     min-height: 132px;
@@ -445,6 +445,7 @@ body.adm-body {
 #sec-dashboard .adm-metric-risk { border-color: #f6c1c1; background: #fff5f5; }
 #sec-dashboard .adm-metric-risk .adm-kpi-val { color: #bd2929; }
 #sec-dashboard .adm-overview-link { align-self: flex-start; margin-top: auto; }
+#sec-dashboard .adm-overview-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
 #sec-dashboard .adm-analytics-details { margin-top: 0; }
 #sec-dashboard .adm-analytics-details > summary {
     list-style: none;
@@ -472,6 +473,7 @@ body.adm-body {
 #sec-dashboard #project-performance .adm-table td:nth-child(2) { white-space: normal; min-width: 170px; overflow-wrap: anywhere; }
 @media (max-width: 1350px) {
     #sec-dashboard .adm-overview-grid, #sec-dashboard .adm-period-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #sec-dashboard .adm-overview-attention .adm-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
     #sec-dashboard .adm-overview-attention .adm-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

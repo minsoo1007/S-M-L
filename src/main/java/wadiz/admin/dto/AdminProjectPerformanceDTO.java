@@ -86,7 +86,8 @@ public class AdminProjectPerformanceDTO {
             TreeSet<String> uniqueCategories = new TreeSet<>();
             for (AdminProjectPerformanceDTO row : all) uniqueCategories.add(row.getCategory());
             this.categories = Collections.unmodifiableList(new ArrayList<>(uniqueCategories));
-            this.category = category != null && uniqueCategories.contains(category) ? category : "";
+            // 존재하지 않는 카테고리를 전체 조회로 확대하지 않는다(다운로드도 같은 조건 유지).
+            this.category = category == null ? "" : category;
 
             List<AdminProjectPerformanceDTO> matching = new ArrayList<>();
             String needle = this.keyword.toLowerCase(Locale.ROOT);
