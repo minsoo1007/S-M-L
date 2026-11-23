@@ -276,13 +276,7 @@
                             상세 보기 · 영수증
                         </a>
                         <% if (!reservedV2 && !isCanceled) { %>
-                            <form action="MyPage.wa" method="post" style="display:inline;" onsubmit="return confirm('이 펀딩 주문을 취소하시겠습니까?\n취소 시 결제 금액이 환불되며 프로젝트 모금액에서 차감됩니다.');">
-                                <input type="hidden" name="mode" value="cancelOrder">
-                                <input type="hidden" name="order_id" value="<%= o[0] %>">
-                                <button type="submit" style="padding:7px 12px; border:1px solid #ffc9c9; border-radius:6px; font-size:12.5px; font-weight:700; color:#e03131; background:#fff5f5; cursor:pointer;">
-                                    펀딩 취소
-                                </button>
-                            </form>
+                            <a href="OrderDetail.wa?order_id=<%= o[0] %>#buyer-refund" style="font-size:12px;color:#495057;">환불 신청 내역</a>
                         <% } %>
                     </div>
                 </div>

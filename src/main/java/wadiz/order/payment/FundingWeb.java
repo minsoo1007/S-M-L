@@ -41,6 +41,7 @@ public final class FundingWeb {
         if ("UNKNOWN".equals(s)) return "결제 결과 확인 중";
         if ("FAIL".equals(s)) return "결제 실패";
         if ("FUNDING_FAILED".equals(s)) return "펀딩 실패 · 결제하지 않음";
+        if ("REFUNDED".equals(s)) return "환불 완료";
         if ("CANCELED".equals(s)) return "신청 취소";
         return "상태 확인 필요";
     }

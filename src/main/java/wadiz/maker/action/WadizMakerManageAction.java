@@ -38,6 +38,30 @@ public class WadizMakerManageAction implements Action {
             return forward;
         }
 
+        if ("payments".equals(request.getParameter("tab"))) {
+            wadiz.maker.dao.MakerRefundDAO refunds = new wadiz.maker.dao.MakerRefundDAO();
+            String token = (String) session.getAttribute("refundToken");
+            if ("POST".equals(request.getMethod())) {
+                if (token == null || !token.equals(request.getParameter("token"))) {
+                    response.sendError(403);
+                    return null;
+                }
+                int refundId;
+                try { refundId = Integer.parseInt(request.getParameter("refundId")); }
+                catch (NumberFormatException e) { response.sendError(400); return null; }
+                if (!refunds.approve(productId, refundId, userId, request.getParameter("category"))) {
+                    response.sendError(409);
+                    return null;
+                }
+                forward.setRedirect(true);
+                forward.setPath("./MakerManage.wa?id=" + productId + "&tab=payments");
+                return forward;
+            } else {
+                if (token == null) session.setAttribute("refundToken", UUID.randomUUID().toString());
+                request.setAttribute("projectId", productId);
+                request.setAttribute("paymentRows", refunds.list(productId, userId));
+            }
+        }
         String mode = request.getParameter("mode");
         if ("POST".equalsIgnoreCase(request.getMethod()) && mode != null) {
             if ("updateImage".equals(mode)) {
