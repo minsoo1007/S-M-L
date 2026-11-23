@@ -6,7 +6,7 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-
+import wadiz.maker.action.WadizMakerManageAction;
 import wadiz.product.action.WadizMainAction;
 import wadiz.product.action.WadizDetailAction;
 import wadiz.product.action.WadizCommentAddAction;
@@ -130,6 +130,11 @@ public class WadizFrontController extends HttpServlet {
         }
         else if (command.equals("/MakerAddAction.wa") || command.equals("/MakerCreateAction.wa")) {
             action = new WadizMakerAddAction();
+            try { forward = action.execute(request, response); } catch (Exception e) { e.printStackTrace(); }
+        }
+        
+        else if (command.equals("/MakerManage.wa")) {
+            action = new WadizMakerManageAction();
             try { forward = action.execute(request, response); } catch (Exception e) { e.printStackTrace(); }
         }
 
