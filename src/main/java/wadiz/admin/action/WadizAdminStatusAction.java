@@ -34,6 +34,24 @@ public class WadizAdminStatusAction implements Action {
             // =================================================================
             // [AI · 오토파일럿 자동화 제어]
             // =================================================================
+        
+        case "SAVE_ALERT_EMAIL": {
+            String alertEmail = request.getParameter("alertEmail");
+            autoDao.saveAutoConfig("ALERT_EMAIL", alertEmail, adminId);
+            toastMsg = "알림 수신 이메일 주소가 저장되었습니다.";
+            break;
+        }
+        case "TEST_ALERT_EMAIL": {
+            boolean sent = autoDao.sendEmailNotification(
+                "✅ [S-M-L 관리자 알림] 이메일 연동 테스트 성공!",
+                "S-M-L AI 관제센터 이메일 알림이 정상적으로 연동되었습니다.\n앞으로 환불 동반 취소, 이상 거래(FDS), 저평점 리뷰 발생 시 이곳으로 즉시 보고됩니다."
+            );
+            toastMsg = sent
+                ? "테스트 메일을 발송했습니다! 수신함을 확인해 보세요."
+                : "메일 발송에 실패했습니다. 수신 이메일 주소와 발신용 앱 비밀번호 설정을 확인해 주세요.";
+            break;
+        }
+        
         case "UNDO_AI_PROJECT": {
             int productId = parseIntSafe(request.getParameter("productId"), 0);
             String undoStatus = request.getParameter("undoStatus");

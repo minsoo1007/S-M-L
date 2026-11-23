@@ -173,6 +173,96 @@
 .sml-terms-confirm:hover {
     background: #00a8a8;
 }
+
+/* =========================================================
+   전 기기 호환 반응형 (폴더블 · 모바일 · 태블릿 · 스마트 디스플레이)
+   ========================================================= */
+html, body {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+}
+
+/* 1. 태블릿 & 폴더블 펼침 (1024px 이하: iPad Mini, Surface Pro, Z Fold 펼침) */
+@media (max-width: 1024px) {
+    .sml-common-footer {
+        padding: 28px 20px 36px !important;
+    }
+
+    /* 푸터 2단 그리드 → 1단 세로 배치로 강제 전환 */
+    .sml-common-footer .footer-content {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 20px !important;
+    }
+
+    .sml-common-footer .footer-cs-box,
+    .sml-common-footer .footer-company-box {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        word-break: keep-all !important;
+        overflow-wrap: break-word !important;
+    }
+
+    /* 챗봇 창이 화면보다 커지지 않도록 방어 */
+    .sml-chatbot-window {
+        max-width: calc(100vw - 32px) !important;
+        max-height: calc(100dvh - 120px) !important;
+    }
+}
+
+/* 2. 모바일 & 폴더블 접힘 (768px 이하: iPhone SE, Galaxy A55, Z Fold 접힘) */
+@media (max-width: 768px) {
+    /* 상단 헤더가 3~4줄로 쌓여 화면을 가리는 현상 방지 */
+    header {
+        position: relative !important;
+    }
+
+    .sml-common-footer .footer-top-nav {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
+    }
+
+    .sml-common-footer .f-nav-left,
+    .sml-common-footer .f-nav-right {
+        gap: 10px 14px !important;
+        font-size: 12px !important;
+    }
+
+    /* 챗봇 창: 344px~430px 전 기기 화면 폭에 자동 맞춤 */
+    .sml-chatbot-window {
+        left: 10px !important;
+        right: 10px !important;
+        bottom: 78px !important;
+        width: auto !important;
+        height: 70dvh !important;
+        border-radius: 16px !important;
+    }
+
+    .sml-chatbot-fab {
+        bottom: 16px !important;
+        right: 16px !important;
+        width: 52px !important;
+        height: 52px !important;
+        font-size: 22px !important;
+    }
+
+    .chat-quick-chips {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .chat-chip-btn {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    .chat-input-area input {
+        min-width: 0 !important;
+    }
+}
 </style>
 
 <div id="smlTermsBackdrop" class="sml-terms-backdrop no-print" onclick="if(event.target === this) closeTermsModal()">
@@ -388,6 +478,52 @@ document.addEventListener('keydown', function(e) {
     background: #adb5bd !important;
     cursor: not-allowed !important;
 }
+
+/* 모바일 환경(768px 이하) 챗봇 반응형 */
+@media (max-width: 768px) {
+    .sml-chatbot-fab {
+        bottom: 18px !important;
+        right: 18px !important;
+        width: 54px !important;
+        height: 54px !important;
+        font-size: 22px !important;
+    }
+
+    .sml-chatbot-window {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: 82px !important;
+        width: auto !important;
+        height: 72vh !important;
+        max-height: calc(100dvh - 100px) !important;
+        border-radius: 16px !important;
+    }
+
+    .chat-header {
+        padding: 13px 15px !important;
+    }
+
+    .chat-messages-box {
+        padding: 12px !important;
+    }
+
+    .chat-quick-chips {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 8px 12px !important;
+    }
+
+    .chat-chip-btn {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    .chat-input-area input {
+        min-width: 0 !important;
+        font-size: 13px !important;
+    }
+}
 </style>
 
 <!-- 우측 하단 플로팅 S-M-L Local AI 챗봇 버튼 -->
@@ -404,7 +540,7 @@ document.addEventListener('keydown', function(e) {
             </div>
             <div>
                 <div style="font-size:14.5px; font-weight:900;">S-M-L Local AI AGENT</div>
-                <div style="font-size:11px; color:#a3e635; font-weight:700;">● Jaemin's LLM 응답 중</div>
+                <div style="font-size:11px; color:#a3e635; font-weight:700;">● 재민 전용AI 응답 중</div>
             </div>
         </div>
         <button type="button" onclick="toggleSmlChatbot()" style="width:auto; background:none; border:none; color:#fff; font-size:22px; cursor:pointer; line-height:1; padding:0; margin:0;">&times;</button>
@@ -415,7 +551,7 @@ document.addEventListener('keydown', function(e) {
             <div class="chat-bot-avatar">🤖</div>
             <div class="chat-bubble bot">
                 안녕하세요, <strong><%= chatUserName %></strong>님! 👋<br>
-                S-M-L 실시간 DB와 연동된 <strong>AI 컨시어지 챗봇</strong>입니다.<br><br>
+                S-M-L 실시간 DB와 연동된 <strong>재민's AI 챗봇</strong>입니다.<br><br>
                 선물 추천, 인기 프로젝트 질문, 환불·배송 문의 등 무엇이든 자연스럽게 물어보세요!
             </div>
         </div>

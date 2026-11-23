@@ -383,3 +383,25 @@ body {
     line-height: 1.45;
 }
 
+/* ==========================================================================
+   모바일 반응형 (768px 이하)
+   ========================================================================== */
+@media (max-width: 768px) {
+    html, body {
+        overflow-x: hidden;
+    }
+
+    .sml-common-footer {
+        padding: 28px 16px 36px;
+    }
+
+    /* 280px 1fr 2단 그리드 → 세로 1단으로 변경 */
+    .sml-common-footer .footer-content {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .sml-common-footer .footer-cs-box {
+        width: 100%;
+    }
+}
