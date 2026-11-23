@@ -38,7 +38,7 @@
     int reviewOnlyCount = 0;
     int ratingSum = 0;
     for (String[] c : comments) {
-        if (c[2] != null && !c[2].startsWith("[문의")) {
+        if (c[2] != null && !c[2].startsWith("[문의") && !c[2].startsWith("[메이커 답변]")) {
             reviewOnlyCount++;
             try { ratingSum += Integer.parseInt(c[4]); } catch (Exception e) { ratingSum += 5; }
         }
@@ -50,11 +50,17 @@
     LocalDate today = LocalDate.now();
     LocalDate endDate = today.plusDays(Math.max(1, p.getRemainingDay()));
     LocalDate shipDate = endDate.plusDays(7);
+
+    wadiz.maker.dao.MakerManageDAO mmDao = new wadiz.maker.dao.MakerManageDAO();
+    String customStory = mmDao.getCustomStory(p.getId());
+    List<String[]> customNewsList = mmDao.getProjectNews(p.getId());
+    int totalNewsCount = 3 + customNewsList.size();
 %>
 <!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= p.getTitle() %> - S-M-L</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -86,7 +92,7 @@
 <div class="container" style="max-width:1200px; margin-top:28px;">
 
     <div style="margin-bottom:22px;">
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
             <span style="background:#e6fcf5; color:#0ca678; font-size:12px; font-weight:800; padding:4px 10px; border-radius:20px;">
                 <%= "PREORDER".equals(p.getProductType()) ? "프리오더" : "펀딩+" %> · <%= p.getCategory() %>
             </span>
@@ -98,7 +104,7 @@
         </h1>
     </div>
 
-    <div style="display:grid; grid-template-columns:1fr 390px; gap:32px; align-items:start;">
+    <div class="detail-main-grid" style="display:grid; grid-template-columns:1fr 390px; gap:32px; align-items:start;">
 
         <!-- 좌측 컬럼: 4대 시그니처 탭 -->
         <div>
@@ -123,7 +129,7 @@
                     📖 스토리
                 </button>
                 <button type="button" class="detail-tab-btn" id="dtab-btn-news" onclick="switchDetailTab('news')">
-                    📣 새소식 <span class="detail-tab-badge">3</span>
+                    📣 새소식 <span class="detail-tab-badge"><%= totalNewsCount %></span>
                 </button>
                 <button type="button" class="detail-tab-btn" id="dtab-btn-community" onclick="switchDetailTab('community')">
                     💬 서포터 리뷰 · 문의 <span class="detail-tab-badge"><%= comments.size() %></span>
@@ -137,12 +143,16 @@
             <div class="detail-tab-pane active" id="dtab-pane-story">
                 <div class="panel">
                     <h3>✨ 왜 이 프로젝트를 후원해야 할까요?</h3>
-                    <p style="font-size:14.5px; color:#495057; line-height:1.8; margin-bottom:20px;">
-                        안녕하세요, 서포터 여러분! <strong><%= p.getMaker() %></strong>입니다.<br>
-                        저희는 기존 시장의 유통 마진과 불필요한 거품을 걷어내고, 오직 제품의 본질과 성능에만 집중하여 이번 <strong>[<%= p.getTitle() %>]</strong> 프로젝트를 기획했습니다. 수개월간의 샘플 테스트와 서포터 사전 피드백을 거쳐 완성된 리워드를 S-M-L 단독 혜택가로 가장 먼저 경험해 보세요!
+                    <p style="font-size:14.5px; color:#495057; line-height:1.8; margin-bottom:20px; white-space:pre-line;">
+                        <% if (customStory != null && !customStory.trim().isEmpty()) { %>
+                            <%= customStory %>
+                        <% } else { %>
+                            안녕하세요, 서포터 여러분! <strong><%= p.getMaker() %></strong>입니다.<br>
+                            저희는 기존 시장의 유통 마진과 불필요한 거품을 걷어내고, 오직 제품의 본질과 성능에만 집중하여 이번 <strong>[<%= p.getTitle() %>]</strong> 프로젝트를 기획했습니다. 수개월간의 샘플 테스트와 서포터 사전 피드백을 거쳐 완성된 리워드를 S-M-L 단독 혜택가로 가장 먼저 경험해 보세요!
+                        <% } %>
                     </p>
 
-                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:24px;">
+                    <div class="detail-feature-grid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:24px;">
                         <div style="background:#f8f9fa; padding:16px; border-radius:12px; text-align:center;">
                             <div style="font-size:22px; margin-bottom:6px;">🔬</div>
                             <div style="font-size:13px; font-weight:800; color:#212529;">엄격한 품질 검수</div>
@@ -194,11 +204,24 @@
             <div class="detail-tab-pane" id="dtab-pane-news">
                 <div class="panel">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                        <h3 style="margin:0; border:none; padding:0;">📣 메이커 새소식 (총 3건)</h3>
+                        <h3 style="margin:0; border:none; padding:0;">📣 메이커 새소식 (총 <%= totalNewsCount %>건)</h3>
                         <span style="font-size:12px; color:#868e96; font-weight:700;">리워드 생산 현황 및 이벤트 공지</span>
                     </div>
 
-                    <div class="news-item-card open">
+                    <% for (String[] cn : customNewsList) { %>
+                        <div class="news-item-card open">
+                            <div class="news-item-header" onclick="this.parentElement.classList.toggle('open')">
+                                <div>
+                                    <span class="news-cat-tag"><%= cn[1] %></span>
+                                    <strong style="font-size:14.5px; color:#212529;"><%= cn[2] %></strong>
+                                </div>
+                                <span style="font-size:12px; color:#868e96; white-space:nowrap;"><%= cn[4] %> <i class="fa-solid fa-chevron-down" style="margin-left:6px;"></i></span>
+                            </div>
+                            <div class="news-item-body" style="white-space:pre-line;"><%= cn[3] %></div>
+                        </div>
+                    <% } %>
+
+                    <div class="news-item-card <%= customNewsList.isEmpty() ? "open" : "" %>">
                         <div class="news-item-header" onclick="this.parentElement.classList.toggle('open')">
                             <div>
                                 <span class="news-cat-tag">🎁 이벤트</span>
@@ -242,7 +265,7 @@
                 </div>
             </div>
 
-            <!-- [탭 3] 서포터 리뷰 · 문의 (WadizFrontController의 CommentAdd.wa로 정확히 연결!) -->
+            <!-- [탭 3] 서포터 리뷰 · 문의 -->
             <div class="detail-tab-pane" id="dtab-pane-community">
                 <div class="panel">
                     <h3>💬 서포터 응원 리뷰 · 메이커 문의 (<%= comments.size() %>건)</h3>
@@ -251,7 +274,7 @@
                         <input type="hidden" name="id" value="<%= p.getId() %>">
                         <input type="hidden" name="product_id" value="<%= p.getId() %>">
                         <input type="hidden" name="productId" value="<%= p.getId() %>">
-                        <div style="display:flex; gap:10px; margin-bottom:10px;">
+                        <div class="detail-comment-row" style="display:flex; gap:10px; margin-bottom:10px;">
                             <select name="rating" style="width:165px; margin:0; padding:9px 12px; font-weight:800; color:#f59f00;">
                                 <option value="5">★★★★★ (5점 최고예요)</option>
                                 <option value="4">★★★★☆ (4점 만족해요)</option>
@@ -271,7 +294,48 @@
                             아직 작성된 응원 리뷰가 없습니다. 첫 번째 응원 주인공이 되어보세요!
                         </div>
                     <% } else { 
-                        for (String[] c : comments) { 
+                        // 1. 원글(질문/리뷰)과 메이커 답변 분리
+                        List<String[]> parentList = new ArrayList<String[]>();
+                        List<String[]> replyList = new ArrayList<String[]>();
+                        for (String[] c : comments) {
+                            if (c[2] != null && c[2].startsWith("[메이커 답변")) {
+                                replyList.add(c);
+                            } else {
+                                parentList.add(c);
+                            }
+                        }
+
+                        // 2. 답변을 해당 원글(comment_id) 아래로 매핑
+                        Map<String, List<String[]>> replyMap = new HashMap<String, List<String[]>>();
+                        Collections.reverse(replyList); // 답변은 작성 시간순(오래된 순)으로 정렬
+                        for (String[] r : replyList) {
+                            String rc = r[2];
+                            String targetParentId = null;
+
+                            // [메이커 답변#123] 형식에서 부모 ID 추출
+                            if (rc.startsWith("[메이커 답변#")) {
+                                int closeIdx = rc.indexOf("]");
+                                if (closeIdx > 8) targetParentId = rc.substring(8, closeIdx).trim();
+                            }
+                            // 기존 구버전 답변([메이커 답변] @이름 ...)은 해당 작성자의 최신 글에 자동 연결
+                            if (targetParentId == null) {
+                                for (String[] par : parentList) {
+                                    if (rc.contains("@" + par[0])) {
+                                        targetParentId = par.length > 5 ? par[5] : "0";
+                                        break;
+                                    }
+                                }
+                            }
+                            if (targetParentId == null && !parentList.isEmpty()) {
+                                targetParentId = parentList.get(0).length > 5 ? parentList.get(0)[5] : "0";
+                            }
+                            if (targetParentId != null) {
+                                replyMap.computeIfAbsent(targetParentId, k -> new ArrayList<String[]>()).add(r);
+                            }
+                        }
+
+                        // 3. 원글 출력 후 바로 아래에 해당 답변들 계단식 출력
+                        for (String[] c : parentList) { 
                             String cWriterName = c[0];
                             String cWriterId = c[1];
                             String cContent = c[2];
@@ -281,21 +345,26 @@
                             String cId = c.length > 5 ? c[5] : "0";
                             boolean isInq = cContent != null && cContent.startsWith("[문의");
                             boolean canDel = isAdmin || (sessionUserId != null && sessionUserId.equals(cWriterId));
+                            List<String[]> childReplies = replyMap.get(cId);
                     %>
-                        <div style="padding:14px 16px; border-bottom:1px solid #f1f3f5; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+                        <!-- 원글 (질문 / 리뷰) -->
+                        <div style="padding:16px; border-bottom:<%= (childReplies != null && !childReplies.isEmpty()) ? "none" : "1px solid #f1f3f5" %>; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
                             <div>
-                                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                                    <strong style="font-size:13.5px; color:#212529;"><%= cWriterName %></strong>
+                                <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px; flex-wrap:wrap;">
                                     <% if (isInq) { %>
-                                        <span style="background:#e7f5ff; color:#1971c2; font-size:11px; font-weight:800; padding:2px 7px; border-radius:6px;">💬 메이커 1:1 문의</span>
+                                        <span style="background:#495057; color:#fff; font-size:11px; font-weight:800; padding:2px 7px; border-radius:4px;">질문</span>
                                     <% } else { %>
+                                        <span style="background:#fff3bf; color:#e67700; font-size:11px; font-weight:800; padding:2px 7px; border-radius:4px;">리뷰</span>
+                                    <% } %>
+                                    <strong style="font-size:13.5px; color:#212529;"><%= cWriterName %></strong>
+                                    <% if (!isInq) { %>
                                         <span style="color:#f59f00; font-size:12.5px; font-weight:800;">
                                             <% for (int s = 0; s < cRating; s++) { %>★<% } %><% for (int s = cRating; s < 5; s++) { %>☆<% } %>
                                         </span>
                                     <% } %>
                                     <span style="font-size:11.5px; color:#adb5bd;"><%= cDate %></span>
                                 </div>
-                                <div style="font-size:13.5px; color:#495057; line-height:1.55;"><%= cContent %></div>
+                                <div style="font-size:13.5px; color:#495057; line-height:1.6;"><%= cContent %></div>
                             </div>
                             <% if (canDel && !"0".equals(cId)) { %>
                                 <form action="CommentAdd.wa" method="post" onsubmit="return confirm('이 글을 삭제하시겠습니까?');">
@@ -307,6 +376,41 @@
                                 </form>
                             <% } %>
                         </div>
+
+                        <!-- 해당 원글에 달린 메이커 답변 목록 -->
+                        <% if (childReplies != null && !childReplies.isEmpty()) {
+                            for (String[] r : childReplies) {
+                                String rWriterName = r[0];
+                                String rWriterId = r[1];
+                                String rContent = r[2].replaceFirst("^\\[메이커 답변(?:#\\d+)?\\]\\s*", "");
+                                String rDate = r[3];
+                                String rId = r.length > 5 ? r[5] : "0";
+                                boolean canDelReply = isAdmin || (sessionUserId != null && sessionUserId.equals(rWriterId));
+                        %>
+                            <div style="margin:0 0 10px 26px; padding:14px 16px; background:#f8f9fa; border-radius:8px; border-left:3px solid #3b82f6; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+                                <div style="display:flex; align-items:flex-start; gap:10px;">
+                                    <span style="color:#868e96; font-size:15px; font-weight:900; line-height:1.2;">↳</span>
+                                    <div>
+                                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                                            <span style="background:#3b82f6; color:#fff; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:4px;">답변</span>
+                                            <strong style="font-size:13.5px; color:#212529;"><%= rWriterName %></strong>
+                                            <span style="font-size:11.5px; color:#868e96;"><%= rDate %></span>
+                                        </div>
+                                        <div style="font-size:13.5px; color:#343a40; line-height:1.6;"><%= rContent %></div>
+                                    </div>
+                                </div>
+                                <% if (canDelReply && !"0".equals(rId)) { %>
+                                    <form action="CommentAdd.wa" method="post" onsubmit="return confirm('이 답변을 삭제하시겠습니까?');">
+                                        <input type="hidden" name="mode" value="delete">
+                                        <input type="hidden" name="comment_id" value="<%= rId %>">
+                                        <input type="hidden" name="id" value="<%= p.getId() %>">
+                                        <input type="hidden" name="product_id" value="<%= p.getId() %>">
+                                        <button type="submit" class="btn-review-del">삭제</button>
+                                    </form>
+                                <% } %>
+                            </div>
+                        <%  }
+                           } %>
                     <%  }
                        } %>
                 </div>
@@ -445,7 +549,6 @@
                     <strong id="detailTotalPriceText" style="font-size:22px; font-weight:900; color:#00c4c4;">39,000원</strong>
                 </div>
 
-                <!-- ★ WadizFrontController 14번 매핑인 OrderForm.wa로 정확히 연결 ★ -->
                 <form id="directOrderForm" action="OrderForm.wa" method="post">
                     <input type="hidden" name="id" value="<%= p.getId() %>">
                     <input type="hidden" name="product_id" value="<%= p.getId() %>">
@@ -487,7 +590,7 @@
         <h3 style="font-size:20px; font-weight:900; color:#212529; margin-bottom:16px;">
             🔥 서포터님이 좋아할 만한 연관 프로젝트
         </h3>
-        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:18px;">
+        <div class="detail-related-grid" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:18px;">
             <% for (int i = 0; i < Math.min(4, relatedList.size()); i++) { 
                 ProductDTO rp = relatedList.get(i);
             %>
@@ -511,7 +614,7 @@
 
 </div>
 
-<!-- 메이커 1:1 문의 모달 (CommentAdd.wa로 연결) -->
+<!-- 메이커 1:1 문의 모달 -->
 <div id="makerInquiryModal" class="modal-overlay">
     <div class="modal-box" style="max-width:440px;">
         <button type="button" class="modal-close" onclick="closeMakerInquiryModal()">&times;</button>
