@@ -1,0 +1,73 @@
+<%@ page pageEncoding="UTF-8" %>
+                <div class="adm-card">
+                    <div class="adm-card-head purchase-heading">
+                        <div>
+                            <h3 class="adm-card-title">프로젝트별 수수료(20%) · 메이커 정산(80%) 승인 및 명세서</h3>
+                            <p>정산 대상 프로젝트를 조회하고 승인 여부 및 정산 명세서를 확인하세요.</p>
+                        </div>
+                        <button type="button" class="adm-btn adm-btn-outline" id="settlement-refresh">새로고침</button>
+                    </div>
+                    <form id="settlement-form" class="purchase-filters">
+                        <label class="purchase-wide">프로젝트 검색
+                            <input name="keyword" type="search" placeholder="프로젝트명, 메이커, ID">
+                        </label>
+                        <label>조회 범위
+                            <select name="scope">
+                                <option value="eligible">정산 가능 프로젝트</option>
+                                <option value="all">전체 승인 프로젝트</option>
+                            </select>
+                        </label>
+                        <label>프로젝트 상태
+                            <select name="stage">
+                                <option value="">전체</option><option value="RECRUITING">모집 중</option>
+                                <option value="CLOSING">마감 처리 중</option><option value="SUCCESS">달성 종료</option>
+                                <option value="FAILED">미달성 종료</option><option value="OTHER">기타</option>
+                            </select>
+                        </label>
+                        <label>정산 상태
+                            <select name="status">
+                                <option value="">전체</option><option value="READY">정산 대기</option>
+                                <option value="SETTLED">정산 완료</option><option value="REFUNDED">일괄 환불</option>
+                            </select>
+                        </label>
+                        <label>정렬
+                            <select name="sort">
+                                <option value="fundedDesc">모금액 높은순</option><option value="fundedAsc">모금액 낮은순</option>
+                                <option value="achievementDesc">달성률 높은순</option><option value="achievementAsc">달성률 낮은순</option>
+                                <option value="settledDesc">정산 처리일 최신순</option><option value="settledAsc">정산 처리일 오래된순</option>
+                                <option value="idDesc">프로젝트 ID 최신순</option><option value="idAsc">프로젝트 ID 오래된순</option>
+                            </select>
+                        </label>
+                        <button type="submit" class="adm-btn adm-btn-dark">조회</button>
+                        <button type="button" class="adm-btn adm-btn-outline" id="settlement-reset">초기화</button>
+                    </form>
+                    <div class="purchase-meta">
+                        <strong id="settlement-count" role="status" aria-live="polite">프로젝트 목록</strong>
+                        <span>조회 조건은 목록에만 적용 · 상단 지표, AI 일괄 승인, CSV는 기존 기준 유지</span>
+                    </div>
+                    <div class="purchase-meta settlement-note">
+                        <span id="settlement-scope-note">달성 종료 · 정산 대기 · 결제 완료 건 존재 · 미확정 결제 없음</span>
+                    </div>
+                    <form id="settlement-batch-form" class="settlement-batch" action="AdminStatusAction.wa" method="post">
+                        <input type="hidden" name="cmd" value="SETTLE_APPROVE_SELECTED">
+                        <input type="hidden" name="tab" value="finance">
+                        <input type="hidden" name="sub" value="fin-1">
+                        <input type="hidden" name="csrf" value="<%= esc(wadiz.order.payment.FundingWeb.csrf(session)) %>">
+                        <strong id="settlement-selected-count" role="status" aria-live="polite">선택 0건</strong>
+                        <span>현재 페이지의 정산 가능 건만 선택할 수 있습니다.</span>
+                        <button type="button" id="settlement-clear-selection" class="adm-btn adm-btn-sm adm-btn-outline" disabled>선택 해제</button>
+                        <button type="submit" id="settlement-batch-approve" class="adm-btn adm-btn-sm adm-btn-green" disabled>선택 정산 승인</button>
+                    </form>
+                    <div class="adm-table-wrap">
+                        <table class="adm-table purchase-table settlement-table">
+                            <thead><tr>
+                                <th class="settlement-select-cell"><input type="checkbox" id="settlement-select-all" aria-label="현재 페이지의 정산 가능 프로젝트 전체 선택" disabled></th>
+                                <th>ID</th><th>프로젝트 / 메이커</th><th class="purchase-number">달성률</th>
+                                <th class="purchase-number">모금액</th><th class="purchase-number">수수료(20%)</th>
+                                <th class="purchase-number">메이커 지급(80%)</th><th>정산 상태</th><th>관리</th>
+                            </tr></thead>
+                            <tbody id="settlement-rows"><tr><td colspan="9" class="purchase-empty">정산 목록 불러오는 중…</td></tr></tbody>
+                        </table>
+                    </div>
+                    <nav id="settlement-pages" class="purchase-pages" aria-label="정산 프로젝트 페이지 이동"></nav>
+                </div>
