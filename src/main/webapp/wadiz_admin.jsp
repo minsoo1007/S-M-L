@@ -57,8 +57,6 @@
     AdminProjectPerformanceDTO.Report projectReport = (AdminProjectPerformanceDTO.Report) request.getAttribute("projectPerformanceReport");
     if (projectReport == null) projectReport = new AdminProjectPerformanceDTO.Report(null, null, null, null, 1);
 
-    List<String[]> settlementList = (List<String[]>) request.getAttribute("settlementList");
-    if (settlementList == null) settlementList = new ArrayList<String[]>();
 
 
     List<String[]> anomalyOrders = (List<String[]>) request.getAttribute("anomalyOrders");
@@ -131,7 +129,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="wadiz_style.css?v=12">
     <link rel="stylesheet" href="css/admin_autopilot.css?v=6">
-    <link rel="stylesheet" href="css/admin_purchase_history.css?v=2">
+    <link rel="stylesheet" href="css/admin_purchase_history.css?v=4">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="adm-body">
@@ -623,52 +621,7 @@
                     <div class="adm-kpi"><div class="adm-kpi-label">플랫폼 수수료 수익 (20%)</div><div class="adm-kpi-val" style="color:#3182f6;"><%= nf.format(stat.getPlatformFee()) %>원</div></div>
                     <div class="adm-kpi"><div class="adm-kpi-label">메이커 지급 예정·완료액 (80%)</div><div class="adm-kpi-val" style="color:#0ca678;"><%= nf.format(stat.getMakerSettlement()) %>원</div></div>
                 </div>
-                <div class="adm-card">
-                    <div class="adm-card-head"><h3 class="adm-card-title">프로젝트별 수수료(20%) · 메이커 정산(80%) 승인 및 명세서</h3></div>
-                    <div class="adm-table-wrap">
-                        <table class="adm-table">
-                            <thead><tr><th>ID</th><th>프로젝트 / 메이커</th><th>확정 모금액</th><th>수수료(20%)</th><th>메이커 지급(80%)</th><th>상태</th><th>승인 · 명세서</th></tr></thead>
-                            <tbody>
-                                <% for (String[] s : settlementList) {
-                                    boolean settled = "SETTLED".equals(s[10]);
-                                    boolean refunded = "REFUNDED".equals(s[10]);
-                                    String stPill = settled ? "pill-ok" : (refunded ? "pill-bad" : "pill-warn");
-                                    String stTxt = settled ? "정산완료" : (refunded ? "일괄환불" : "정산대기");
-                                %>
-                                    <tr>
-                                        <td>#<%= s[0] %></td>
-                                        <td><strong><%= esc(s[1]) %></strong><div style="font-size:12px; color:#6b7684;">메이커: <%= esc(s[2]) %> · 달성 <%= s[5] %>%</div></td>
-                                        <td><%= nf.format(parseLongSafe(s[4])) %>원</td>
-                                        <td style="color:#3182f6; font-weight:800;"><%= nf.format(parseLongSafe(s[6])) %>원</td>
-                                        <td style="color:#0ca678; font-weight:900;"><%= nf.format(parseLongSafe(s[7])) %>원</td>
-                                        <td><span class="adm-pill <%= stPill %>"><%= stTxt %></span></td>
-                                        <td style="white-space:nowrap;">
-                                            <% if (!settled && !refunded) { %>
-                                                <form action="AdminStatusAction.wa" method="post" style="display:inline;">
-                                                    <input type="hidden" name="cmd" value="SETTLE_APPROVE">
-                                                    <input type="hidden" name="tab" value="finance">
-                                                    <input type="hidden" name="sub" value="fin-1">
-                                                    <input type="hidden" name="productId" value="<%= s[0] %>">
-                                                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-green">정산 승인</button>
-                                                </form>
-                                            <% } %>
-                                            <button type="button" class="adm-btn adm-btn-sm adm-btn-outline"
-                                                    data-id="<%= s[0] %>"
-                                                    data-title="<%= esc(s[1]) %>"
-                                                    data-maker="<%= esc(s[2]) %>"
-                                                    data-total="<%= nf.format(parseLongSafe(s[4])) %>"
-                                                    data-fee="<%= nf.format(parseLongSafe(s[6])) %>"
-                                                    data-payout="<%= nf.format(parseLongSafe(s[7])) %>"
-                                                    data-status="<%= esc(s[10]) %>"
-                                                    data-date="<%= esc(s[11]) %>"
-                                                    onclick="openStatementModal(this)">📄 명세서</button>
-                                        </td>
-                                    </tr>
-                                <% } %>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                <%@ include file="includes/admin_settlement_list.jspf" %>
             </div>
 
             <%@ include file="includes/admin_purchase_history.jspf" %>
@@ -1687,9 +1640,9 @@
             <tbody>
                 <tr><th>프로젝트</th><td id="stTitle"></td></tr>
                 <tr><th>메이커</th><td id="stMaker"></td></tr>
-                <tr><th>확정 모금액</th><td id="stTotal"></td></tr>
+                <tr><th id="stTotalLabel">결제 완료 금액</th><td id="stTotal"></td></tr>
                 <tr><th>플랫폼 수수료 (20%)</th><td id="stFee" style="color:#c92a2a;"></td></tr>
-                <tr><th>메이커 실지급액 (80%)</th><td id="stPayout" style="font-weight:900; color:#0ca678; font-size:16px;"></td></tr>
+                <tr><th>메이커 정산액 (80%)</th><td id="stPayout" style="font-weight:900; color:#0ca678; font-size:16px;"></td></tr>
                 <tr><th>정산 상태 / 일시</th><td id="stMeta"></td></tr>
             </tbody>
         </table>
@@ -1715,6 +1668,7 @@
 <script type="application/json" id="adminChartData"><%= adminChartDataJson %></script>
 <script src="wadiz_admin_charts.js?v=3"></script>
 <script src="wadiz_admin_purchase.js?v=2"></script>
+<script src="wadiz_admin_settlement.js?v=2"></script>
 <script>
 const INITIAL_TAB = '<%= esc(activeTab) %>';
 const INITIAL_SUB = '<%= esc(activeSub) %>';
@@ -1771,6 +1725,7 @@ function switchSub(tab, subId) {
 
     if (subId === 'dash-2' && window.AdminDashboardCharts) window.AdminDashboardCharts.render();
     if (subId === 'fin-3' && window.AdminPurchaseHistory) window.AdminPurchaseHistory.activate();
+    if (subId === 'fin-1' && window.AdminSettlementList) window.AdminSettlementList.activate();
 }
 
 function filterTable(tableId, keyword) {
@@ -2171,6 +2126,7 @@ function toggleProjHistory(pid, btn) {
 }
 
 function openStatementModal(btn) {
+    document.getElementById('stTotalLabel').textContent = btn.dataset.fallback === 'true' ? '기존 모금액 (참고)' : '결제 완료 금액';
     document.getElementById('stTitle').textContent = '[#' + btn.getAttribute('data-id') + '] ' + btn.getAttribute('data-title');
     document.getElementById('stMaker').textContent = btn.getAttribute('data-maker');
     document.getElementById('stTotal').textContent = btn.getAttribute('data-total') + '원';
