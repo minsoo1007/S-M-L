@@ -93,20 +93,30 @@ public class AdminDAO {
     // 전체 펀딩 구매·결제 로그 조회 (4-1 실시간 결제 스트림, 4-2 환불 내역, 4-3 배송지 조회)
     // 인덱스: [0]orderId, [1]userId, [2]userName, [3]productId, [4]title, [5]rewardName, [6]qty, [7]amount, [8]payMethod, [9]payStatus, [10]fundedAt, [11]address
     public List<String[]> getAllOrderLogs() {
+        return getAllOrderLogs(false);
+    }
+
+    public List<String[]> getFinanceOrderLogs() {
+        return getAllOrderLogs(true);
+    }
+
+    private List<String[]> getAllOrderLogs(boolean includeDelivery) {
         List<String[]> list = new ArrayList<String[]>();
         String sql = "SELECT o.order_id, o.user_id, COALESCE(u.name, o.receiver_name, o.user_id) AS u_name, "
                    + "o.product_id, p.title, o.reward_name, COALESCE(o.quantity, 1) AS qty, o.amount, "
                    + "COALESCE(o.payment_method, 'CARD') AS pay_method, COALESCE(o.payment_status, 'SUCCESS') AS pay_status, "
                    + "DATE_FORMAT(o.funded_at, '%Y-%m-%d %H:%i:%s') AS f_date, COALESCE(o.address, '-') AS addr "
+                   + (includeDelivery ? ", o.receiver_name, o.receiver_phone, d.carrier_code, d.tracking_number " : "")
                    + "FROM wadiz_orders o "
                    + "LEFT JOIN wadiz_product p ON o.product_id = p.id "
                    + "LEFT JOIN wadiz_user u ON o.user_id = u.user_id "
+                   + (includeDelivery ? "LEFT JOIN wadiz_delivery d ON d.order_id=o.order_id " : "")
                    + "ORDER BY o.order_id DESC LIMIT 200";
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
             while (rs.next()) {
-                String[] row = new String[12];
+                String[] row = new String[includeDelivery ? 16 : 12];
                 row[0] = String.valueOf(rs.getInt("order_id"));
                 row[1] = rs.getString("user_id");
                 row[2] = rs.getString("u_name");
@@ -119,6 +129,12 @@ public class AdminDAO {
                 row[9] = rs.getString("pay_status");
                 row[10] = rs.getString("f_date");
                 row[11] = rs.getString("addr");
+                if (includeDelivery) {
+                    row[12] = rs.getString("receiver_name");
+                    row[13] = rs.getString("receiver_phone");
+                    row[14] = rs.getString("carrier_code");
+                    row[15] = rs.getString("tracking_number");
+                }
                 list.add(row);
             }
         } catch (Exception e) {
