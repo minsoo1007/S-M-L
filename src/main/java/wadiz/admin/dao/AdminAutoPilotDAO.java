@@ -679,13 +679,14 @@ public class AdminAutoPilotDAO {
         return count;
     }
 
+ // 무결제(서포터 0명) 안전 수정 신청만 AI 자동 승인 (결제자 있으면 관리자 직접 확인)
     public int autoApproveSafeEditRequests(String adminId) {
         List<ProductDTO> editReqs = adminDao.getAdminProjects("EDIT_REQ");
         Map<Integer, String[]> scores = evaluateAllProjects(editReqs);
         int count = 0;
         for (ProductDTO p : editReqs) {
             String[] sc = scores.get(p.getId());
-            if (sc != null && parseIntSafe(sc[0], 0) >= 85) {
+            if (sc != null && parseIntSafe(sc[0], 0) >= 85 && p.getSupporters() == 0 && p.getTotalAmount() == 0) {
                 adminDao.approveEditRequest(p.getId(), adminId + "(AI)");
                 count++;
             }
