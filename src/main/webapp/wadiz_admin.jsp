@@ -259,7 +259,12 @@
 	                // ▼ 추가: 상태(수정/신규) 상관없이 등록일 최신순으로 정렬 ▼
 	                final Map<Integer, String> sortDateMap = createdDates;
 	                List<ProductDTO> sortedAdminList = new ArrayList<ProductDTO>(adminList);
-	                sortedAdminList.sort((a, b) -> Integer.compare(b.getId(), a.getId())); // 기본값: 프로젝트 ID 최신순
+	                sortedAdminList.sort((a, b) -> {
+	                    String da = sortDateMap.getOrDefault(a.getId(), "");
+	                    String db = sortDateMap.getOrDefault(b.getId(), "");
+	                    int cmp = db.compareTo(da); // 기본값: 날짜 최신순
+	                    return cmp != 0 ? cmp : Integer.compare(b.getId(), a.getId());
+	                });
 	                Set<String> projCategories = new TreeSet<String>();
 	                for (ProductDTO cp : sortedAdminList) {
 	                    if (cp.getCategory() != null && !cp.getCategory().trim().isEmpty()) {
@@ -373,9 +378,10 @@
                             <div style="min-width:160px;">
                                 <label style="display:block; font-size:12px; font-weight:800; color:#495057; margin-bottom:5px;">정렬</label>
                                 <select id="projSortFilter" class="adm-select" style="background:#fff;">
-                                    <option value="ID_DESC" selected>프로젝트 ID 최신순</option>
+                                    <option value="DATE_DESC" selected>날짜 최신순</option>
+                                    <option value="DATE_ASC">날짜 오래된순</option>
                                     <option value="WAIT_FIRST">승인 대기 우선</option>
-                                    <option value="DATE_DESC">등록일 최신순</option>
+                                    <option value="ID_DESC">프로젝트 ID 최신순</option>
                                     <option value="ID_ASC">프로젝트 ID 오래된순</option>
                                 </select>
                             </div>
@@ -1837,7 +1843,7 @@ function resetProjFilters() {
     document.getElementById('projCategoryFilter').value = '';
     document.getElementById('projReqFilter').value = '';
     document.getElementById('projStateFilter').value = '';
-    document.getElementById('projSortFilter').value = 'ID_DESC';
+    document.getElementById('projSortFilter').value = 'DATE_DESC';
     applyProjFilters();
 }
 
@@ -1848,7 +1854,7 @@ function applyProjFilters() {
     const cat = (document.getElementById('projCategoryFilter')?.value || '').trim();
     const req = (document.getElementById('projReqFilter')?.value || '').trim();
     const st = (document.getElementById('projStateFilter')?.value || '').trim();
-    const sortBy = (document.getElementById('projSortFilter')?.value || 'ID_DESC');
+    const sortBy = (document.getElementById('projSortFilter')?.value || 'DATE_DESC');
 
     const tbody = document.querySelector('#tbl-proj-1 tbody');
     if (!tbody) return;
@@ -1859,18 +1865,18 @@ function applyProjFilters() {
     mainRows.sort((a, b) => {
         const idA = parseInt(a.getAttribute('data-pid') || '0', 10);
         const idB = parseInt(b.getAttribute('data-pid') || '0', 10);
+        const dA = a.getAttribute('data-date') || '';
+        const dB = b.getAttribute('data-date') || '';
+
+        if (sortBy === 'DATE_ASC') return dA.localeCompare(dB) || (idA - idB);
+        if (sortBy === 'ID_DESC') return idB - idA;
         if (sortBy === 'ID_ASC') return idA - idB;
-        if (sortBy === 'DATE_DESC') {
-            const dA = a.getAttribute('data-date') || '';
-            const dB = b.getAttribute('data-date') || '';
-            return dB.localeCompare(dA) || (idB - idA);
-        }
         if (sortBy === 'WAIT_FIRST') {
             const wA = a.getAttribute('data-state') === '승인 대기' ? 0 : 1;
             const wB = b.getAttribute('data-state') === '승인 대기' ? 0 : 1;
-            return (wA - wB) || (idB - idA);
+            return (wA - wB) || dB.localeCompare(dA) || (idB - idA);
         }
-        return idB - idA; // 기본값: ID_DESC (프로젝트 ID 최신순)
+        return dB.localeCompare(dA) || (idB - idA); // 기본값: DATE_DESC (날짜 최신순)
     });
 
     // 2) 필터링 및 이력 행 함께 재배치
