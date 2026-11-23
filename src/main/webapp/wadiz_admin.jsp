@@ -270,14 +270,13 @@
 	                // ▼ 추가: 상태(수정/신규) 상관없이 등록일 최신순으로 정렬 ▼
 	                final Map<Integer, String> sortDateMap = createdDates;
 	                List<ProductDTO> sortedAdminList = new ArrayList<ProductDTO>(adminList);
-	                sortedAdminList.sort((a, b) -> {
-	                    String sa = a.getStatus() != null ? a.getStatus().toUpperCase() : "APPROVED";
-	                    String sb = b.getStatus() != null ? b.getStatus().toUpperCase() : "APPROVED";
-	                    boolean aWait = "PENDING".equals(sa) || "EDIT_REQ".equals(sa) || "CANCEL_REQ".equals(sa);
-	                    boolean bWait = "PENDING".equals(sb) || "EDIT_REQ".equals(sb) || "CANCEL_REQ".equals(sb);
-	                    if (aWait != bWait) return aWait ? -1 : 1; // 승인 대기 항목 최우선
-	                    return 0; // 나머지는 DB의 최근 처리일(updated_at) 최신순 그대로 유지
-	                });
+	                sortedAdminList.sort((a, b) -> Integer.compare(b.getId(), a.getId())); // 기본값: 프로젝트 ID 최신순
+	                Set<String> projCategories = new TreeSet<String>();
+	                for (ProductDTO cp : sortedAdminList) {
+	                    if (cp.getCategory() != null && !cp.getCategory().trim().isEmpty()) {
+	                        projCategories.add(cp.getCategory().trim());
+	                    }
+	                }
 	                adminList = sortedAdminList;
 
 	                Map<Integer, List<String[]>> historyByPid = new HashMap<Integer, List<String[]>>();
@@ -342,31 +341,86 @@
                 </div>
 
                 <div class="adm-card">
-                    <div class="adm-toolbar">
-                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                           <a href="Admin.wa?tab=projects&sub=proj-1&filter=ALL" class="adm-btn adm-btn-sm <%= "ALL".equals(filter) ? "adm-btn-dark" : "adm-btn-outline" %>">전체</a>
-                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=PENDING" class="adm-btn adm-btn-sm <%= "PENDING".equals(filter) ? "adm-btn-amber" : "adm-btn-outline" %>">📝 등록 신청 (<%= regTotalCnt %>)</a>
-                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=EDIT_REQ" class="adm-btn adm-btn-sm <%= "EDIT_REQ".equals(filter) ? "adm-btn-purple" : "adm-btn-outline" %>">✏️ 수정 신청 (<%= editTotalCnt %>)</a>
-                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=CANCEL_REQ" class="adm-btn adm-btn-sm <%= "CANCEL_REQ".equals(filter) ? "adm-btn-red" : "adm-btn-outline" %>">🚫 취소 신청 (<%= cancelTotalCnt %>)</a>
-                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=APPROVED" class="adm-btn adm-btn-sm <%= "APPROVED".equals(filter) ? "adm-btn-green" : "adm-btn-outline" %>">승인 완료</a>
-                            <a href="Admin.wa?tab=projects&sub=proj-1&filter=REJECTED" class="adm-btn adm-btn-sm <%= "REJECTED".equals(filter) ? "adm-btn-red" : "adm-btn-outline" %>">승인 거부</a>
-                        </div>
-
-                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                            <div style="display:flex; align-items:center; gap:4px;">
-                                <input type="date" id="projDateFilter" class="adm-input" style="width:150px; padding:6px 10px;" onchange="applyProjFilters()" title="등록일 날짜 필터">
-                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" onclick="resetProjDate()" title="선택된 날짜 해제">전체 날짜</button>
+                    <!-- 프로젝트 심사 통합 검색 · 필터 바 -->
+                    <div style="background:#f8f9fa; border:1px solid #e9ecef; border-radius:10px; padding:16px; margin-bottom:14px;">
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+                            <div style="flex:1; min-width:220px;">
+                                <label style="display:block; font-size:12px; font-weight:800; color:#495057; margin-bottom:5px;">프로젝트 검색</label>
+                                <input type="text" id="projSearchInput" class="adm-input" placeholder="프로젝트명, 메이커, ID"
+                                       onkeydown="if(event.key==='Enter'){ applyProjFilters(); }" style="width:100%; background:#fff;">
                             </div>
-                            <button type="button" id="projDupBtn" class="adm-btn adm-btn-sm adm-btn-outline" onclick="toggleDupFilter()">
-                                <i class="fa-solid fa-clone"></i> 중복 상품 로그 (<%= dupProductCnt %>)
+                            <div style="min-width:130px;">
+                                <label style="display:block; font-size:12px; font-weight:800; color:#495057; margin-bottom:5px;">카테고리</label>
+                                <select id="projCategoryFilter" class="adm-select" style="background:#fff;">
+                                    <option value="">전체</option>
+                                    <% for (String cat : projCategories) { %>
+                                        <option value="<%= esc(cat) %>"><%= esc(cat) %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+                            <div style="min-width:250px;">
+                                <label style="display:block; font-size:12px; font-weight:800; color:#495057; margin-bottom:5px;">등록일 기간</label>
+                                <div style="display:flex; align-items:center; gap:4px;">
+                                    <input type="date" id="projDateFrom" class="adm-input" style="background:#fff; padding:6px 8px; width:125px;">
+                                    <span style="color:#868e96; font-weight:700;">~</span>
+                                    <input type="date" id="projDateTo" class="adm-input" style="background:#fff; padding:6px 8px; width:125px;">
+                                </div>
+                            </div>
+                            <div style="min-width:120px;">
+                                <label style="display:block; font-size:12px; font-weight:800; color:#495057; margin-bottom:5px;">요청사항</label>
+                                <select id="projReqFilter" class="adm-select" style="background:#fff;">
+                                    <option value="">전체</option>
+                                    <option value="NEW">등록요청</option>
+                                    <option value="EDIT">수정요청</option>
+                                    <option value="CANCEL">취소요청</option>
+                                </select>
+                            </div>
+                            <div style="min-width:120px;">
+                                <label style="display:block; font-size:12px; font-weight:800; color:#495057; margin-bottom:5px;">심사 상태</label>
+                                <select id="projStateFilter" class="adm-select" style="background:#fff;">
+                                    <option value="">전체</option>
+                                    <option value="승인 대기">승인 대기</option>
+                                    <option value="승인 완료">승인 완료</option>
+                                    <option value="승인 거부">승인 거부</option>
+                                </select>
+                            </div>
+                            <div style="min-width:160px;">
+                                <label style="display:block; font-size:12px; font-weight:800; color:#495057; margin-bottom:5px;">정렬</label>
+                                <select id="projSortFilter" class="adm-select" style="background:#fff;">
+                                    <option value="ID_DESC" selected>프로젝트 ID 최신순</option>
+                                    <option value="WAIT_FIRST">승인 대기 우선</option>
+                                    <option value="DATE_DESC">등록일 최신순</option>
+                                    <option value="ID_ASC">프로젝트 ID 오래된순</option>
+                                </select>
+                            </div>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="adm-btn adm-btn-dark" onclick="applyProjFilters()" style="height:38px; padding:0 16px;">조회</button>
+                                <button type="button" class="adm-btn adm-btn-outline" onclick="resetProjFilters()" style="height:38px; padding:0 14px; background:#fff;">초기화</button>
+                            </div>
+                        </div>
+                    </div>
+					<!--일괄 승인, 일괄 반려 체크박스 기능 추가-->
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-size:13px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <strong id="projResultCount" style="color:#191f28;">프로젝트 <%= adminList.size() %>건</strong>
+                            <span id="projSelectedCount" style="font-size:12px; color:#00a2a2; font-weight:800;">(선택 0건)</span>
+                            <button type="button" class="adm-btn adm-btn-sm adm-btn-green" onclick="runBulkReview('APPROVE')">
+                                <i class="fa-solid fa-check"></i> 선택 일괄 승인
+                            </button>
+                            <button type="button" class="adm-btn adm-btn-sm adm-btn-amber" onclick="runBulkReview('REJECT')">
+                                <i class="fa-solid fa-xmark"></i> 선택 일괄 반려
                             </button>
                         </div>
+                        <span style="color:#868e96; font-size:12px;">요청사항 버튼을 클릭하면 상세 폼 확인 및 개별 승인·반려가 가능합니다.</span>
                     </div>
 
                     <div class="adm-table-wrap">
                       <table class="adm-table" id="tbl-proj-1">
                             <thead>
                                 <tr>
+                                <th style="width:36px; text-align:center;">
+                                        <input type="checkbox" id="projCheckAll" onclick="toggleAllProjCheck(this)" title="현재 목록 전체 선택">
+                                    </th>
                                     <th>날짜</th>
                                     <th>ID</th>
                                     <th>프로젝트</th>
@@ -377,7 +431,7 @@
                             </thead>
                             <tbody>
                                 <% if (adminList.isEmpty()) { %>
-                                    <tr><td colspan="6" style="text-align:center; padding:32px; color:#868e96;">해당 조건의 프로젝트가 없습니다.</td></tr>
+                                    <tr><td colspan="7" style="text-align:center; padding:32px; color:#868e96;">해당 조건의 프로젝트가 없습니다.</td></tr>
                                 <% } else { for (ProductDTO p : adminList) {
                                     String[] ai = aiProjectScores.get(p.getId());
                                     String rejectDraft = ai != null ? ai[3] : "";
@@ -424,7 +478,20 @@
                                         statePill = "pill-bad";
                                     } 
                                 %>
-                                    <tr data-date="<%= esc(dateOnly) %>" data-dup="<%= (isDupTitle || hasHistory) ? "true" : "false" %>">
+                                    <tr class="proj-main-row"
+                                        data-pid="<%= p.getId() %>"
+                                        data-date="<%= esc(regDate) %>"
+                                        data-category="<%= esc(p.getCategory() != null ? p.getCategory().trim() : "") %>"
+                                        data-req="<%= reqKey %>"
+                                        data-state="<%= stateLabel %>"
+                                        data-search="<%= esc((p.getTitle() + " " + p.getMaker() + " " + p.getId()).toLowerCase()) %>">
+                                        <!-- 0. 선택 체크박스 -->
+                                        <td style="text-align:center;">
+                                            <input type="checkbox" class="proj-row-chk"
+                                                   value="<%= p.getId() %>"
+                                                   data-req="<%= reqKey %>"
+                                                   onchange="updateBulkSelectionCount()">
+                                        </td>
                                         <!-- 1. 날짜 -->
                                         <td style="font-size:12px; color:#6b7684; white-space:nowrap;"><%= esc(regDate) %></td>
 
@@ -499,6 +566,7 @@
                                             String hDateOnly = (h[15] != null && h[15].length() >= 10) ? h[15].substring(0, 10) : "";
                                     %>
                                     <tr class="proj-hist-row-<%= p.getId() %>" style="display:none; background:#f8fafc;" data-date="<%= esc(hDateOnly) %>" data-dup="true">
+                                        <td></td>
                                         <td style="font-size:12px; color:#868e96; white-space:nowrap;"><%= esc(h[15]) %></td>
                                         <td style="padding-left:14px; color:#868e96; font-size:12px; white-space:nowrap;">↳ #<%= p.getId() %></td>
                                         <td style="font-size:12.5px; color:#495057;"><%= esc(h[5]) %></td>
@@ -1714,32 +1782,156 @@ function filterTable(tableId, keyword) {
     });
 }
 
-let projDupOnly = false;
-function toggleDupFilter() {
-    projDupOnly = !projDupOnly;
-    const btn = document.getElementById('projDupBtn');
-    if (btn) {
-        btn.classList.toggle('adm-btn-amber', projDupOnly);
-        btn.classList.toggle('adm-btn-outline', !projDupOnly);
-    }
-    applyProjFilters();
-}
-function resetProjDate() {
-    const el = document.getElementById('projDateFilter');
-    if (el) el.value = '';
-    applyProjFilters();
-}
-function applyProjFilters() {
-    const dateVal = (document.getElementById('projDateFilter')?.value || '').trim();
-    const tbl = document.getElementById('tbl-proj-1');
-    if (!tbl) return;
-    tbl.querySelectorAll('tbody tr').forEach(tr => {
-        const rowDate = tr.getAttribute('data-date') || '';
-        const isDup = tr.getAttribute('data-dup') === 'true';
-        const matchDate = !dateVal || rowDate === dateVal;
-        const matchDup = !projDupOnly || isDup;
-        tr.style.display = (matchDate && matchDup) ? '' : 'none';
+function toggleAllProjCheck(master) {
+    const checked = master.checked;
+    document.querySelectorAll('#tbl-proj-1 tbody tr.proj-main-row').forEach(tr => {
+        if (tr.style.display === 'none') return; // 필터로 숨겨진 행은 제외
+        const chk = tr.querySelector('.proj-row-chk');
+        if (chk) chk.checked = checked;
     });
+    updateBulkSelectionCount();
+}
+
+function updateBulkSelectionCount() {
+    const checkedList = document.querySelectorAll('#tbl-proj-1 tbody tr.proj-main-row .proj-row-chk:checked');
+    const el = document.getElementById('projSelectedCount');
+    if (el) el.textContent = '(선택 ' + checkedList.length + '건)';
+}
+
+async function runBulkReview(type) {
+    const checkedBoxes = Array.from(document.querySelectorAll('#tbl-proj-1 tbody tr.proj-main-row .proj-row-chk:checked'))
+        .filter(chk => chk.closest('tr').style.display !== 'none');
+
+    if (checkedBoxes.length === 0) {
+        alert('먼저 일괄 처리할 프로젝트를 체크박스로 선택해 주세요.');
+        return;
+    }
+
+    let rejectReason = '';
+    if (type === 'APPROVE') {
+        if (!confirm('선택한 ' + checkedBoxes.length + '건의 프로젝트를 모두 승인 처리할까요?\n(수정/취소 요청 건은 기존 결제 자동 환불 및 알림이 함께 발송됩니다.)')) {
+            return;
+        }
+    } else {
+        const input = prompt('선택한 ' + checkedBoxes.length + '건에 적용할 공통 반려 사유를 입력해 주세요:', '운영 기준 검토 결과 보완이 필요하여 반려되었습니다.');
+        if (input === null) return;
+        rejectReason = input.trim();
+        if (!rejectReason) {
+            alert('반려 사유를 입력해 주세요.');
+            return;
+        }
+    }
+
+    for (const chk of checkedBoxes) {
+        const pid = chk.value;
+        const reqKey = chk.getAttribute('data-req') || 'NEW';
+        const params = new URLSearchParams();
+        params.append('tab', 'projects');
+        params.append('sub', 'proj-1');
+        params.append('filter', 'ALL');
+        params.append('productId', pid);
+
+        if (type === 'APPROVE') {
+            if (reqKey === 'EDIT') {
+                params.append('cmd', 'EDIT_APPROVE');
+            } else if (reqKey === 'CANCEL') {
+                params.append('cmd', 'CANCEL_APPROVE');
+            } else {
+                params.append('cmd', 'PROJECT_STATUS');
+                params.append('action', 'APPROVED');
+            }
+        } else {
+            params.append('rejectReason', rejectReason);
+            if (reqKey === 'EDIT') {
+                params.append('cmd', 'EDIT_REJECT');
+            } else if (reqKey === 'CANCEL') {
+                params.append('cmd', 'CANCEL_REJECT');
+            } else {
+                params.append('cmd', 'PROJECT_STATUS');
+                params.append('action', 'REJECTED');
+            }
+        }
+
+        await fetch('AdminStatusAction.wa', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: params.toString()
+        });
+    }
+
+    alert('선택한 ' + checkedBoxes.length + '건의 일괄 ' + (type === 'APPROVE' ? '승인' : '반려') + ' 처리가 완료되었습니다.');
+    location.reload();
+}
+
+function resetProjFilters() {
+    document.getElementById('projSearchInput').value = '';
+    document.getElementById('projDateFrom').value = '';
+    document.getElementById('projDateTo').value = '';
+    document.getElementById('projCategoryFilter').value = '';
+    document.getElementById('projReqFilter').value = '';
+    document.getElementById('projStateFilter').value = '';
+    document.getElementById('projSortFilter').value = 'ID_DESC';
+    applyProjFilters();
+}
+
+function applyProjFilters() {
+    const kw = (document.getElementById('projSearchInput')?.value || '').trim().toLowerCase();
+    const dateFrom = (document.getElementById('projDateFrom')?.value || '').trim();
+    const dateTo = (document.getElementById('projDateTo')?.value || '').trim();
+    const cat = (document.getElementById('projCategoryFilter')?.value || '').trim();
+    const req = (document.getElementById('projReqFilter')?.value || '').trim();
+    const st = (document.getElementById('projStateFilter')?.value || '').trim();
+    const sortBy = (document.getElementById('projSortFilter')?.value || 'ID_DESC');
+
+    const tbody = document.querySelector('#tbl-proj-1 tbody');
+    if (!tbody) return;
+
+    const mainRows = Array.from(tbody.querySelectorAll('tr.proj-main-row'));
+
+    // 1) 정렬
+    mainRows.sort((a, b) => {
+        const idA = parseInt(a.getAttribute('data-pid') || '0', 10);
+        const idB = parseInt(b.getAttribute('data-pid') || '0', 10);
+        if (sortBy === 'ID_ASC') return idA - idB;
+        if (sortBy === 'DATE_DESC') {
+            const dA = a.getAttribute('data-date') || '';
+            const dB = b.getAttribute('data-date') || '';
+            return dB.localeCompare(dA) || (idB - idA);
+        }
+        if (sortBy === 'WAIT_FIRST') {
+            const wA = a.getAttribute('data-state') === '승인 대기' ? 0 : 1;
+            const wB = b.getAttribute('data-state') === '승인 대기' ? 0 : 1;
+            return (wA - wB) || (idB - idA);
+        }
+        return idB - idA; // 기본값: ID_DESC (프로젝트 ID 최신순)
+    });
+
+    // 2) 필터링 및 이력 행 함께 재배치
+    let visibleCnt = 0;
+    mainRows.forEach(tr => {
+        const pid = tr.getAttribute('data-pid');
+        const rowDate = (tr.getAttribute('data-date') || '').slice(0, 10); // YYYY-MM-DD
+
+        const matchKw = !kw || (tr.getAttribute('data-search') || '').includes(kw);
+        const matchDate = (!dateFrom || (rowDate && rowDate >= dateFrom))
+                       && (!dateTo || (rowDate && rowDate <= dateTo));
+        const matchCat = !cat || (tr.getAttribute('data-category') || '') === cat;
+        const matchReq = !req || (tr.getAttribute('data-req') || '') === req;
+        const matchSt = !st || (tr.getAttribute('data-state') || '') === st;
+
+        const show = matchKw && matchDate && matchCat && matchReq && matchSt;
+        tr.style.display = show ? '' : 'none';
+        if (show) visibleCnt++;
+
+        tbody.appendChild(tr);
+        tbody.querySelectorAll('tr.proj-hist-row-' + pid).forEach(hRow => {
+            hRow.style.display = 'none';
+            tbody.appendChild(hRow);
+        });
+    });
+
+    const cntEl = document.getElementById('projResultCount');
+    if (cntEl) cntEl.textContent = '프로젝트 ' + visibleCnt + '건';
 }
 
 function escapeHtml(str) {
