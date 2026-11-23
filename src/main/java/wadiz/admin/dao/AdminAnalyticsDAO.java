@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 import wadiz.admin.dto.AdminAnalyticsDTO;
 import wadiz.admin.dto.AdminPeriodDTO;
+import wadiz.admin.dto.AdminProjectPerformanceDTO;
 import wadiz.common.DBManager;
 
 /** 분석 화면 전용 읽기 집계. 목록의 LIMIT 및 화면 필터에 영향을 받지 않는다. */
@@ -47,8 +48,14 @@ public class AdminAnalyticsDAO {
             } catch (SQLException e) {
                 e.printStackTrace(); // 차트 집계 오류와 기존 기간별 통계 오류를 구분한다.
             }
+            List<AdminProjectPerformanceDTO> projectPerformance = null;
+            try {
+                projectPerformance = queryProjectPerformance(conn, current, kstOffset);
+            } catch (SQLException e) {
+                e.printStackTrace(); // 상세 성과 표만 조회 실패로 표시한다.
+            }
             conn.commit();
-            return new AdminPeriodDTO(current, previous, currentRows, previousRows, categoryPayments);
+            return new AdminPeriodDTO(current, previous, currentRows, previousRows, categoryPayments, projectPerformance);
         } catch (Exception e) {
             e.printStackTrace();
             return null;
@@ -98,6 +105,40 @@ public class AdminAnalyticsDAO {
 
     private String koreanDate(String column, int kstOffset) {
         return kstOffset == 0 ? column : "TIMESTAMPADD(SECOND, " + kstOffset + ", " + column + ")";
+    }
+
+    /** 조회·신청·결제를 각각 프로젝트 단위로 먼저 집계해 중복 합산을 방지한다. */
+    private List<AdminProjectPerformanceDTO> queryProjectPerformance(Connection conn, AdminPeriodDTO.Window window, int kstOffset) throws SQLException {
+        String viewedDate = koreanDate("viewed_at", kstOffset);
+        String fundedDate = koreanDate("funded_at", kstOffset);
+        String paidDate = "COALESCE(paid_at, " + fundedDate + ")";
+        String sql = "SELECT p.id, p.title, COALESCE(NULLIF(TRIM(p.category), ''), '미분류') AS category_name, "
+                + "COALESCE(v.view_count, 0) AS views, COALESCE(a.application_count, 0) AS applications, "
+                + "COALESCE(o.payment_count, 0) AS payment_count, COALESCE(o.payment_amount, 0) AS payment_amount, p.achievement_rate "
+                + "FROM wadiz_product p "
+                + "LEFT JOIN (SELECT product_id, COUNT(*) AS view_count FROM wadiz_view_log WHERE "
+                + dateCondition(viewedDate, window) + " GROUP BY product_id) v ON v.product_id = p.id "
+                + "LEFT JOIN (SELECT product_id, COUNT(*) AS application_count FROM wadiz_orders WHERE "
+                + VALID_APPLICATION + " AND " + dateCondition(fundedDate, window) + " GROUP BY product_id) a ON a.product_id = p.id "
+                + "LEFT JOIN (SELECT product_id, COUNT(*) AS payment_count, SUM(amount) AS payment_amount FROM wadiz_orders WHERE "
+                + "COALESCE(payment_status, 'SUCCESS') = 'SUCCESS' AND " + dateCondition(paidDate, window) + " GROUP BY product_id) o ON o.product_id = p.id";
+        List<AdminProjectPerformanceDTO> rows = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            int index = 1;
+            for (int source = 0; source < 3; source++) {
+                if (window.getFrom() != null) ps.setString(index++, window.getFrom().format(SQL_DATETIME));
+                ps.setString(index++, window.getUntil().format(SQL_DATETIME));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int rate = rs.getInt("achievement_rate");
+                    Integer achievement = rs.wasNull() ? null : rate;
+                    rows.add(new AdminProjectPerformanceDTO(rs.getInt("id"), rs.getString("title"), rs.getString("category_name"),
+                            rs.getLong("views"), rs.getLong("applications"), rs.getLong("payment_count"), rs.getLong("payment_amount"), achievement));
+                }
+            }
+        }
+        return rows;
     }
 
     /** 기존 일별 정상 결제와 같은 기간/결제 상태/기준 시각으로 분류별 금액을 집계한다. */

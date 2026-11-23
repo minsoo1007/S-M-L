@@ -371,6 +371,15 @@ body.adm-body {
 #sub-dash-2 .adm-period-daily summary { cursor: pointer; font-size: 13px; font-weight: 700; padding: 8px 0; }
 #sub-dash-2 .adm-period-daily .adm-table-wrap { max-height: 360px; overflow: auto; }
 
+/* 분석 > 프로젝트별 성과 검색·필터·페이지 */
+#project-performance { scroll-margin-top: 90px; }
+#project-performance .adm-performance-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0 0 16px; }
+#project-performance .adm-performance-filter label { display: grid; flex: 1 1 160px; gap: 5px; min-width: 0; font-size: 12px; font-weight: 700; color: var(--adm-muted); }
+#project-performance .adm-performance-filter input, #project-performance .adm-performance-filter select { width: 100%; min-width: 0; box-sizing: border-box; }
+#project-performance .adm-performance-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 12px; color: var(--adm-muted); }
+#project-performance .adm-performance-pages button:disabled { opacity: .45; cursor: default; }
+#project-performance td.adm-performance-empty { text-align: center; padding: 24px; color: var(--adm-muted); }
+
 /* 분석 > 핵심 통계 3종 및 확대 다이얼로그 */
 #sub-dash-2 .adm-chart-grid {
     display: grid;

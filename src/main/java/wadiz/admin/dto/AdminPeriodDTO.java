@@ -132,6 +132,7 @@ public class AdminPeriodDTO {
     private final Metrics previous;
     private final List<Daily> daily;
     private final List<CategoryPayment> categoryPayments;
+    private final List<AdminProjectPerformanceDTO> projectPerformance;
 
     public AdminPeriodDTO(Window currentWindow, Window previousWindow, List<Daily> daily, List<Daily> previousDaily) {
         this(currentWindow, previousWindow, daily, previousDaily, null);
@@ -139,12 +140,18 @@ public class AdminPeriodDTO {
 
     public AdminPeriodDTO(Window currentWindow, Window previousWindow, List<Daily> daily, List<Daily> previousDaily,
             List<CategoryPayment> categoryPayments) {
+        this(currentWindow, previousWindow, daily, previousDaily, categoryPayments, null);
+    }
+
+    public AdminPeriodDTO(Window currentWindow, Window previousWindow, List<Daily> daily, List<Daily> previousDaily,
+            List<CategoryPayment> categoryPayments, List<AdminProjectPerformanceDTO> projectPerformance) {
         this.currentWindow = currentWindow;
         this.previousWindow = previousWindow;
         this.current = Metrics.total(daily);
         this.previous = previousWindow == null ? null : Metrics.total(previousDaily);
         this.daily = Collections.unmodifiableList(new ArrayList<>(daily));
         this.categoryPayments = categoryPayments == null ? null : Collections.unmodifiableList(new ArrayList<>(categoryPayments));
+        this.projectPerformance = projectPerformance == null ? null : Collections.unmodifiableList(new ArrayList<>(projectPerformance));
     }
 
     public Window getCurrentWindow() { return currentWindow; }
@@ -153,6 +160,7 @@ public class AdminPeriodDTO {
     public Metrics getPrevious() { return previous; }
     public List<Daily> getDaily() { return daily; }
     public List<CategoryPayment> getCategoryPayments() { return categoryPayments; }
+    public List<AdminProjectPerformanceDTO> getProjectPerformance() { return projectPerformance; }
     public String getAggregatedAt() { return currentWindow.getUntil().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")); }
 
     /** 이전 값이 0인 경우 증감률은 산출하지 않는다. */

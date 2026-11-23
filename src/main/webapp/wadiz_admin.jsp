@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.admin.dto.AdminStatDTO, wadiz.admin.dto.AdminAnalyticsDTO, wadiz.admin.dto.AdminPeriodDTO" %>
+<%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.admin.dto.AdminStatDTO, wadiz.admin.dto.AdminAnalyticsDTO, wadiz.admin.dto.AdminPeriodDTO, wadiz.admin.dto.AdminProjectPerformanceDTO" %>
 <%!
     private String esc(String s) {
         if (s == null) return "";
@@ -55,8 +55,8 @@
     List<String[]> categoryStats = (List<String[]>) request.getAttribute("categoryStats");
     if (categoryStats == null) categoryStats = new ArrayList<String[]>();
 
-    List<String[]> conversionReport = (List<String[]>) request.getAttribute("conversionReport");
-    if (conversionReport == null) conversionReport = new ArrayList<String[]>();
+    AdminProjectPerformanceDTO.Report projectReport = (AdminProjectPerformanceDTO.Report) request.getAttribute("projectPerformanceReport");
+    if (projectReport == null) projectReport = new AdminProjectPerformanceDTO.Report(null, null, null, null, 1);
 
     List<String[]> settlementList = (List<String[]>) request.getAttribute("settlementList");
     if (settlementList == null) settlementList = new ArrayList<String[]>();
@@ -133,7 +133,7 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="wadiz_style.css?v=12">
-    <link rel="stylesheet" href="css/admin_autopilot.css?v=3">
+    <link rel="stylesheet" href="css/admin_autopilot.css?v=4">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="adm-body">
@@ -1274,6 +1274,9 @@
                             <input type="hidden" name="tab" value="dashboard">
                             <input type="hidden" name="sub" value="dash-2">
                             <input type="hidden" name="filter" value="<%= esc(filter) %>">
+                            <input type="hidden" name="analyticsKeyword" value="<%= esc(projectReport.getKeyword()) %>">
+                            <input type="hidden" name="analyticsCategory" value="<%= esc(projectReport.getCategory()) %>">
+                            <input type="hidden" name="analyticsSort" value="<%= projectReport.getSort().getCode() %>">
                             <% for (AdminPeriodDTO.Range option : AdminPeriodDTO.Range.values()) { %>
                                 <button type="submit" name="period" value="<%= option.getCode() %>" class="adm-btn adm-btn-sm <%= periodRange == option ? "adm-btn-dark" : "adm-btn-outline" %>" aria-pressed="<%= periodRange == option %>"><%= option.getLabel() %></button>
                             <% } %>
@@ -1392,32 +1395,64 @@
                     </div>
                 </div>
 
-                <div class="adm-card">
+                <div class="adm-card" id="project-performance">
                     <div class="adm-card-head">
-                        <h3 class="adm-card-title">프로젝트별 조회 대비 정상 결제 비율 (결제건수 TOP 20)</h3>
-                        <span class="adm-pill pill-info">전체 기간 · 정상 결제건수 / 조회 로그 수</span>
+                        <h3 class="adm-card-title">프로젝트별 상세 성과</h3>
+                        <span class="adm-pill pill-info"><%= periodRange.getLabel() %> · 달성률은 현재 상태</span>
                     </div>
-                    <p style="font-size:12px; color:#6b7684;">조회 로그와 결제 주문의 단순 비율이며, 사용자별 구매 전환율은 아닙니다. 조회수가 없으면 비율을 표시하지 않습니다.</p>
+                    <p class="adm-chart-note">조회·신청은 조회일·신청일, 결제는 완료일(미기록 시 신청일) 기준입니다. 신청 비율 = 유효 신청건수 / 상세페이지 조회 로그 수로, 사용자별 전환율이 아니므로 100%를 넘을 수 있으며 조회수가 0이면 비율을 표시하지 않습니다. 달성률은 현재 프로젝트에 저장된 수치입니다. 활동이 없는 프로젝트도 표시하며, 삭제된 프로젝트의 로그 및 주문은 목록에 포함되지 않습니다.</p>
+                    <form method="get" action="Admin.wa#project-performance" id="project-performance-filter" class="adm-performance-filter">
+                        <input type="hidden" name="tab" value="dashboard">
+                        <input type="hidden" name="sub" value="dash-2">
+                        <input type="hidden" name="period" value="<%= periodRange.getCode() %>">
+                        <input type="hidden" name="filter" value="<%= esc(filter) %>">
+                        <label>프로젝트 검색<input type="search" name="analyticsKeyword" value="<%= esc(projectReport.getKeyword()) %>" class="adm-input" placeholder="프로젝트명 또는 ID" maxlength="100"></label>
+                        <label>카테고리<select name="analyticsCategory" class="adm-select">
+                            <option value="">전체 카테고리</option>
+                            <% for (String category : projectReport.getCategories()) { %>
+                                <option value="<%= esc(category) %>" <%= category.equals(projectReport.getCategory()) ? "selected" : "" %>><%= esc(category) %></option>
+                            <% } %>
+                        </select></label>
+                        <label>정렬<select name="analyticsSort" class="adm-select">
+                            <% for (AdminProjectPerformanceDTO.Sort sort : AdminProjectPerformanceDTO.Sort.values()) { %>
+                                <option value="<%= sort.getCode() %>" <%= sort == projectReport.getSort() ? "selected" : "" %>><%= sort.getLabel() %></option>
+                            <% } %>
+                        </select></label>
+                        <button type="submit" class="adm-btn adm-btn-dark">조회</button>
+                    </form>
                     <div class="adm-table-wrap">
                         <table class="adm-table">
-                            <thead><tr><th>ID</th><th>프로젝트명</th><th>카테고리</th><th>조회수</th><th>결제건수</th><th>결제 비율</th><th>결제액</th></tr></thead>
+                            <thead><tr><th>ID</th><th>프로젝트명</th><th>카테고리</th><th>조회수</th><th>유효 신청건수</th><th>신청 비율</th><th>결제건수</th><th>정상 결제액</th><th>현재 달성률</th></tr></thead>
                             <tbody>
-                                <% if (conversionReport.isEmpty()) { %>
-                                    <tr><td colspan="7" style="text-align:center; padding:24px; color:#868e96;">집계된 전환 데이터가 없습니다.</td></tr>
-                                <% } else { for (String[] r : conversionReport) { %>
+                                <% if (!projectReport.isAvailable()) { %>
+                                    <tr><td colspan="9" class="adm-performance-empty">프로젝트 성과를 조회하지 못했습니다. 다시 조회해 주세요.</td></tr>
+                                <% } else if (projectReport.getRows().isEmpty()) { %>
+                                    <tr><td colspan="9" class="adm-performance-empty">검색 조건에 맞는 프로젝트가 없습니다.</td></tr>
+                                <% } else { for (AdminProjectPerformanceDTO row : projectReport.getRows()) { %>
                                     <tr>
-                                        <td>#<%= r[0] %></td>
-                                        <td><a href="Detail.wa?id=<%= r[0] %>" style="font-weight:700; color:#191f28; text-decoration:none;"><%= esc(r[1]) %></a></td>
-                                        <td><%= esc(r[2]) %></td>
-                                        <td><%= r[3] %>회</td>
-                                        <td><%= r[4] %>건</td>
-                                        <td><span class="adm-pill pill-info"><%= parseIntSafe(r[3]) > 0 ? r[5] + "%" : "—" %></span></td>
-                                        <td style="font-weight:800;"><%= nf.format(parseLongSafe(r[6])) %>원</td>
+                                        <td>#<%= row.getId() %></td>
+                                        <td><a href="Detail.wa?id=<%= row.getId() %>" style="font-weight:700; color:#191f28; text-decoration:none;"><%= esc(row.getTitle().isEmpty() ? "제목 없음" : row.getTitle()) %></a></td>
+                                        <td><%= esc(row.getCategory()) %></td>
+                                        <td><%= nf.format(row.getViews()) %>회</td>
+                                        <td><%= nf.format(row.getApplications()) %>건</td>
+                                        <td><span class="adm-pill pill-info"><%= row.getApplicationRate() == null ? "—" : String.format(Locale.KOREA, "%.1f%%", row.getApplicationRate()) %></span></td>
+                                        <td><%= nf.format(row.getPaymentOrders()) %>건</td>
+                                        <td style="font-weight:800;"><%= nf.format(row.getPaymentAmount()) %>원</td>
+                                        <td><%= row.getAchievementRate() == null ? "—" : nf.format(row.getAchievementRate()) + "%" %></td>
                                     </tr>
                                 <% }} %>
                             </tbody>
                         </table>
                     </div>
+                    <% if (projectReport.isAvailable()) { %>
+                        <div class="adm-performance-pages">
+                            <span>검색 결과 <%= nf.format(projectReport.getTotalCount()) %>건 · <%= projectReport.getPage() %> / <%= projectReport.getPageCount() %> 페이지</span>
+                            <div>
+                                <button type="submit" form="project-performance-filter" name="analyticsPage" value="<%= projectReport.getPage() - 1 %>" class="adm-btn adm-btn-sm adm-btn-outline" <%= projectReport.getPage() <= 1 ? "disabled" : "" %>>이전</button>
+                                <button type="submit" form="project-performance-filter" name="analyticsPage" value="<%= projectReport.getPage() + 1 %>" class="adm-btn adm-btn-sm adm-btn-outline" <%= projectReport.getPage() >= projectReport.getPageCount() ? "disabled" : "" %>>다음</button>
+                            </div>
+                        </div>
+                    <% } %>
                 </div>
             </div>
         </section>
@@ -1656,6 +1691,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!DEFAULT_SUB[tab]) tab = 'dashboard';
     const sub = INITIAL_SUB || DEFAULT_SUB[tab];
     switchTab(tab, sub);
+    if (tab === 'dashboard' && sub === 'dash-2' && window.location.hash === '#project-performance') {
+        const performance = document.getElementById('project-performance');
+        if (performance) requestAnimationFrame(() => performance.scrollIntoView({ block: 'start' }));
+    }
 });
 
 function switchTab(tab, sub) {

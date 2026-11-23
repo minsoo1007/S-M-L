@@ -12,6 +12,7 @@ import wadiz.admin.dao.AdminAnalyticsDAO;
 import wadiz.admin.dao.AdminDAO;
 import wadiz.admin.dto.AdminAnalyticsDTO;
 import wadiz.admin.dto.AdminPeriodDTO;
+import wadiz.admin.dto.AdminProjectPerformanceDTO;
 import wadiz.admin.dto.AdminStatDTO;
 import wadiz.common.Action;
 import wadiz.common.ActionForward;
@@ -100,11 +101,14 @@ public class WadizAdminAction implements Action {
         AdminPeriodDTO.Range periodRange = AdminPeriodDTO.Range.fromCode(selectedPeriod);
         periodSession.setAttribute("adminAnalyticsPeriod", periodRange.getCode());
         AdminPeriodDTO periodStats = analyticsDao.getPeriodStats(periodRange);
+        AdminProjectPerformanceDTO.Report projectReport = new AdminProjectPerformanceDTO.Report(
+                periodStats == null ? null : periodStats.getProjectPerformance(),
+                request.getParameter("analyticsKeyword"), request.getParameter("analyticsCategory"),
+                request.getParameter("analyticsSort"), parseIntSafe(request.getParameter("analyticsPage"), 1));
         Map<String, Long> projectProgress = analyticsDao.getProjectProgress();
         Map<String, Integer> lifecycleStats = adminDao.getLifecycleStats();
         List<String[]> categoryStats = adminDao.getCategoryStats();
         List<String[]> payMethodStats = adminDao.getPaymentMethodStats();
-        List<String[]> conversionReport = adminDao.getConversionReport();
         List<String[]> projectHistories = adminDao.getProjectChangeHistories();
 
         // 2. 프로젝트 심사 + AI 적합도 자동 채점
@@ -172,7 +176,7 @@ public class WadizAdminAction implements Action {
         request.setAttribute("periodStats", periodStats);
         request.setAttribute("categoryStats", categoryStats);
         request.setAttribute("payMethodStats", payMethodStats);
-        request.setAttribute("conversionReport", conversionReport);
+        request.setAttribute("projectPerformanceReport", projectReport);
         request.setAttribute("projectMetaMap", projectMetaMap);
         request.setAttribute("aiProjectScores", aiProjectScores);
         request.setAttribute("settlementList", settlementList);
