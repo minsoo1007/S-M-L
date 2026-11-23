@@ -206,7 +206,7 @@ public class AdminAutoPilotDAO {
         }
 
         lines.add(String.format(
-            "현재 누적 펀딩 매출은 %,d원이며, 플랫폼 예상 순수익(수수료 20%%)은 %,d원, 메이커 정산 예정액(80%%)은 %,d원입니다.",
+            "현재 누적 정상 결제액은 %,d원이며, 플랫폼 예상 수수료(20%%)는 %,d원, 예상 메이커 정산액(80%%)은 %,d원입니다.",
             stat.getTotalGmv(), stat.getPlatformFee(), stat.getMakerSettlement()
         ));
 
@@ -301,7 +301,7 @@ public class AdminAutoPilotDAO {
         List<String[]> settlementList = adminDao.getSettlementProjects();
         List<String[]> anomalyOrders = adminDao.getAnomalyOrders();
 
-        int validOrderCnt = Math.max(0, stat.getTotalOrders() - stat.getRefundCount());
+        int validOrderCnt = stat.getSuccessfulOrders();
         long avgOrderAmt = validOrderCnt > 0 ? (stat.getTotalGmv() / validOrderCnt) : 0L;
 
         // 1) 실행 명령 감지
@@ -365,8 +365,8 @@ public class AdminAutoPilotDAO {
                 stat.getTotalProjects(), stat.getPendingProjects(), stat.getEditReqProjects(), stat.getCancelReqProjects()
             );
         } else if (q.contains("환불") || q.contains("취소") || q.contains("이상") || q.contains("결제")) {
-            answer = String.format("전체 주문 %d건 중 환불 및 취소는 %d건, 이상 거래 의심 건은 %d건입니다.",
-                stat.getTotalOrders(), stat.getRefundCount(), anomalyOrders.size());
+            answer = String.format("전체 주문 %d건 중 환불 상태는 %d건, 취소 상태는 %d건, 이상 거래 의심 건은 %d건입니다.",
+                stat.getTotalOrders(), stat.getRefundCount(), stat.getCanceledOrders(), anomalyOrders.size());
         } else if (q.contains("문의") || q.contains("고객") || q.contains("리뷰") || q.contains("cs") || q.contains("CS")) {
             answer = String.format("답변을 기다리는 고객 1대1 문의는 %d건, 등록된 리뷰는 %d건입니다.", stat.getWaitingQnaCount(), stat.getTotalComments());
         } else if (q.contains("서버") || q.contains("상태") || q.contains("오류")) {

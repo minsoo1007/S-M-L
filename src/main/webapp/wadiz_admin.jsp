@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.admin.dto.AdminStatDTO" %>
+<%@ page import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.admin.dto.AdminStatDTO, wadiz.admin.dto.AdminAnalyticsDTO, wadiz.admin.dto.AdminPeriodDTO, wadiz.admin.dto.AdminProjectPerformanceDTO" %>
 <%!
     private String esc(String s) {
         if (s == null) return "";
@@ -14,6 +14,13 @@
     }
     private int parseIntSafe(String s) {
         try { return Integer.parseInt(s); } catch (Exception e) { return 0; }
+    }
+    private String periodComparison(long current, Long previous, String unit) {
+        if (previous == null) return "전체 기간은 비교 대상 없음";
+        String prior = "이전 동일 기간 " + NumberFormat.getInstance(Locale.KOREA).format(previous) + unit;
+        Double rate = AdminPeriodDTO.changeRate(current, previous);
+        if (rate == null) return prior + " · " + (current == 0 ? "증감 없음" : "증감률 산정 불가(기준 0)");
+        return prior + " · " + String.format(Locale.KOREA, "%+.1f%%", rate);
     }
 %>
 <%
@@ -31,6 +38,10 @@
 
     AdminStatDTO stat = (AdminStatDTO) request.getAttribute("stat");
     if (stat == null) stat = new AdminStatDTO();
+    AdminAnalyticsDTO overview = (AdminAnalyticsDTO) request.getAttribute("overview");
+    AdminPeriodDTO.Range periodRange = (AdminPeriodDTO.Range) request.getAttribute("periodRange");
+    if (periodRange == null) periodRange = AdminPeriodDTO.Range.WEEK;
+    AdminPeriodDTO periodStats = (AdminPeriodDTO) request.getAttribute("periodStats");
 
     Map<Integer, String> createdDates = (Map<Integer, String>) request.getAttribute("createdDates");
     if (createdDates == null) createdDates = new HashMap<Integer, String>();
@@ -42,10 +53,9 @@
     if (aiProjectScores == null) aiProjectScores = new HashMap<Integer, String[]>();
 
     List<String[]> categoryStats = (List<String[]>) request.getAttribute("categoryStats");
-    if (categoryStats == null) categoryStats = new ArrayList<String[]>();
 
-    List<String[]> conversionReport = (List<String[]>) request.getAttribute("conversionReport");
-    if (conversionReport == null) conversionReport = new ArrayList<String[]>();
+    AdminProjectPerformanceDTO.Report projectReport = (AdminProjectPerformanceDTO.Report) request.getAttribute("projectPerformanceReport");
+    if (projectReport == null) projectReport = new AdminProjectPerformanceDTO.Report(null, null, null, null, 1);
 
     List<String[]> settlementList = (List<String[]>) request.getAttribute("settlementList");
     if (settlementList == null) settlementList = new ArrayList<String[]>();
@@ -104,8 +114,8 @@
 
     String adminToast = (String) request.getAttribute("adminToast");
 
-    String dailyTrendJson = (String) request.getAttribute("dailyTrendJson");
-    if (dailyTrendJson == null) dailyTrendJson = "[]";
+    String adminChartDataJson = (String) request.getAttribute("adminChartDataJson");
+    if (adminChartDataJson == null) adminChartDataJson = "{}";
 
     NumberFormat nf = NumberFormat.getInstance();
 
@@ -122,7 +132,7 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="wadiz_style.css?v=12">
-    <link rel="stylesheet" href="css/admin_autopilot.css?v=2">
+    <link rel="stylesheet" href="css/admin_autopilot.css?v=6">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="adm-body">
@@ -1043,117 +1053,160 @@ function filterFinanceOrders() {
 
 
         <!-- =================================================================
-             [3. 분석 > 종합 브리핑 · 통계] (차트 최소화: 매출 추이 1개 + 핵심 표)
+             [3. 분석 > 종합 브리핑 · 통계] 핵심 성과 · 차트 3종 · 상세 성과
              ================================================================= -->
         <section class="adm-section" id="sec-dashboard">
             <div class="adm-sec-header">
-                <h2>📊 종합 브리핑 및 핵심 통계</h2>
-                <a href="Admin.wa?mode=exportCsv&target=orders" class="adm-btn adm-btn-green">
-                    <i class="fa-solid fa-file-excel"></i> 전체 매출 엑셀(CSV) 저장
-                </a>
+                <div><h2>종합 브리핑 및 핵심 통계</h2><p class="adm-dashboard-subtitle">플랫폼 성과와 현재 운영 상태를 확인합니다.</p></div>
+                <button type="button" class="adm-btn adm-btn-outline" onclick="window.location.reload()">새로고침</button>
             </div>
             <div class="adm-sub-tabs">
-                <button type="button" class="adm-sub-btn" id="subbtn-dash-1" onclick="switchSub('dashboard','dash-1')">실시간 브리핑 · 결재함</button>
-                <button type="button" class="adm-sub-btn" id="subbtn-dash-2" onclick="switchSub('dashboard','dash-2')">매출 · 카테고리 · 전환율 통계</button>
+                <button type="button" class="adm-sub-btn" id="subbtn-dash-1" onclick="switchSub('dashboard','dash-1')">종합 현황 · 운영 브리핑</button>
+                <button type="button" class="adm-sub-btn" id="subbtn-dash-2" onclick="switchSub('dashboard','dash-2')">기간별 통계 · 성과 분석</button>
             </div>
 
-            <!-- 실시간 브리핑 · 결재함 -->
+            <!-- 종합 현황 · 운영 브리핑 -->
             <div class="adm-sub-panel" id="sub-dash-1">
-                <%
-                    List<ProductDTO> paidCancelList = new ArrayList<ProductDTO>();
-                    for (ProductDTO p : allProjects) {
-                        if ("CANCEL_REQ".equalsIgnoreCase(p.getStatus()) && (p.getSupporters() > 0 || p.getTotalAmount() > 0)) {
-                            paidCancelList.add(p);
-                        }
-                    }
-                    int lowRatingCnt = 0;
-                    for (String[] d : disputeList) {
-                        if ("LOW_RATING".equals(d[0])) lowRatingCnt++;
-                    }
-                    int bossTodoTotal = paidCancelList.size() + anomalyOrders.size() + lowRatingCnt;
-                %>
-                <div class="adm-card" style="border: 2px solid <%= bossTodoTotal > 0 ? "#fa5252" : "#0ca678" %>; background: <%= bossTodoTotal > 0 ? "#fff5f5" : "#f3fdfc" %>;">
-                    <div class="adm-card-head" style="margin-bottom: 10px;">
-                        <h3 class="adm-card-title" style="color: <%= bossTodoTotal > 0 ? "#c92a2a" : "#087f5b" %>;">
-                            <i class="fa-solid <%= bossTodoTotal > 0 ? "fa-bell" : "fa-circle-check" %>"></i>
-                            사장님 결재함 (AI 자동 처리 제외 · 직접 확인 필요)
-                        </h3>
-                        <span class="adm-pill <%= bossTodoTotal > 0 ? "pill-bad" : "pill-ok" %>">
-                            <%= bossTodoTotal > 0 ? ("확인 필요 " + bossTodoTotal + "건") : "모두 정상 (0건)" %>
-                        </span>
+                <% if (overview == null) { %>
+                    <div class="adm-card adm-analytics-error" role="alert">
+                        <h3 class="adm-card-title">종합 현황 집계 실패</h3>
+                        <p>데이터를 조회하지 못했습니다. 실제 0건과 다르므로 새로고침 후 다시 확인해 주세요.</p>
                     </div>
-
-                    <% if (bossTodoTotal == 0) { %>
-                        <div style="font-size: 13.5px; color: #087f5b; font-weight: 700;">
-                            현재 환불 동반 취소 신청, 이상 거래, 저평점 분쟁 건이 없습니다. AI가 정상적으로 무인 운영 중입니다.
+                <% } else { %>
+                    <div class="adm-card">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title">핵심 성과</h3>
+                            <span class="adm-pill pill-info">전체 기간 · 현재 상태 기준</span>
                         </div>
-                    <% } else { %>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;">
-                            <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #ffc9c9; display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <div style="font-size:12px; color:#868e96; font-weight:700;">🚫 환불 동반 취소 신청</div>
-                                    <div style="font-size:18px; font-weight:900; color:#c92a2a;"><%= paidCancelList.size() %>건</div>
-                                </div>
-                                <button type="button" class="adm-btn adm-btn-sm adm-btn-red" onclick="location.href='Admin.wa?tab=projects&sub=proj-1&filter=CANCEL_REQ'">결재하기 →</button>
+                        <p class="adm-chart-note">집계 기준 시각 <%= esc(overview.getAggregatedAt()) %> (KST)</p>
+                        <div class="adm-kpi-grid adm-overview-grid">
+                            <div class="adm-kpi adm-overview-metric adm-metric-success">
+                                <div class="adm-kpi-label">유효 펀딩 신청액</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getApplicationAmount()) %>원</div>
+                                <div class="adm-kpi-sub">예약·처리·미확인·정상 결제 <%= nf.format(overview.getApplicationOrders()) %>건</div>
                             </div>
-                            <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #ffc9c9; display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <div style="font-size:12px; color:#868e96; font-weight:700;">🚨 이상 거래(FDS) 감지</div>
-                                    <div style="font-size:18px; font-weight:900; color:#c92a2a;"><%= anomalyOrders.size() %>건</div>
-                                </div>
-                                <button type="button" class="adm-btn adm-btn-sm adm-btn-red" onclick="switchTab('finance','fin-4')">확인하기 →</button>
+                            <div class="adm-kpi adm-overview-metric adm-metric-success">
+                                <div class="adm-kpi-label">결제 성공액</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getPaymentAmount()) %>원</div>
+                                <div class="adm-kpi-sub">정상 결제 <%= nf.format(overview.getSuccessfulOrders()) %>건 / 전체 주문 <%= nf.format(overview.getTotalOrders()) %>건</div>
                             </div>
-                            <div style="background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #ffe066; display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <div style="font-size:12px; color:#868e96; font-weight:700;">⚖️ 저평점(1~2점) 불만 리뷰</div>
-                                    <div style="font-size:18px; font-weight:900; color:#d9480f;"><%= lowRatingCnt %>건</div>
-                                </div>
-                                <button type="button" class="adm-btn adm-btn-sm adm-btn-amber" onclick="switchTab('cs','cs-4')">조치하기 →</button>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">예상 플랫폼 수수료 (20%)</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getPlatformFee()) %>원</div>
+                                <div class="adm-kpi-sub">예상 메이커 정산액 <%= nf.format(overview.getMakerSettlement()) %>원</div>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric adm-metric-success">
+                                <div class="adm-kpi-label">펀딩 성공률</div>
+                                <div class="adm-kpi-val"><%= overview.getDecidedProjects() > 0 ? String.format(Locale.KOREA, "%.1f%%", overview.getFundingSuccessRate()) : "—" %></div>
+                                <div class="adm-kpi-sub">현재 승인 상태의 마감 판정 중 성공 <%= nf.format(overview.getSuccessfulProjects()) %>건 / 실패 <%= nf.format(overview.getFailedProjects()) %>건</div>
                             </div>
                         </div>
-                    <% } %>
-                </div>
+                        <div class="adm-kpi-sub">유효 신청액은 취소·환불·실패를 제외한 현재 주문 금액입니다. 펀딩 성공률은 현재 승인 상태의 마감 판정 기준으로, 수정·취소·반려 등의 상태는 제외하며 결제 성공률과 다릅니다. 기간별 실적은 <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" onclick="switchSub('dashboard','dash-2')">기간별 통계</button>에서 확인할 수 있습니다.</div>
+                    </div>
 
-                <div class="adm-kpi-grid">
-                    <div class="adm-kpi" onclick="switchTab('finance','fin-1')">
-                        <div class="adm-kpi-label">누적 펀딩 결제 매출</div>
-                        <div class="adm-kpi-val" style="color:#00a2a2;"><%= nf.format(stat.getTotalGmv()) %>원</div>
-                        <div class="adm-kpi-sub">총 주문 <%= nf.format(stat.getTotalOrders()) %>건</div>
+                    <div class="adm-card adm-overview-attention">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title">운영 확인 필요</h3>
+                            <% boolean needsAttention = overview.getBillingUnknown() > 0 || overview.getEditRequests() > 0 || overview.getCancelRequests() > 0 || overview.getWaitingQnaCount() > 0; %>
+                            <span class="adm-pill <%= needsAttention ? "pill-warn" : "pill-ok" %>"><%= needsAttention ? "확인할 업무 있음" : "해당 확인 업무 0건" %></span>
+                        </div>
+                        <div class="adm-kpi-grid adm-overview-grid">
+                            <div class="adm-kpi adm-overview-metric <%= overview.getBillingUnknown() > 0 ? "adm-metric-risk" : "" %>">
+                                <div class="adm-kpi-label">결제 결과 미확인</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getBillingUnknown()) %>건</div>
+                                <div class="adm-kpi-sub">UNKNOWN 상태 주문 · 실패 상태 <%= overview.getBillingFailed() %>건</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="AdminDashboardCharts.openFinance('확인 필요')">확인 필요 주문</button>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric <%= overview.getAffectedEditRequests() > 0 ? "adm-metric-risk" : overview.getEditRequests() > 0 ? "adm-metric-pending" : "" %>">
+                                <div class="adm-kpi-label">프로젝트 수정 신청</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getEditRequests()) %>건</div>
+                                <div class="adm-kpi-sub">영향 주문 포함 <%= overview.getAffectedEditRequests() %>건 · 예약/미확정 포함 <%= overview.getUnresolvedEditRequests() %>건</div>
+                                <a class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" href="Admin.wa?tab=projects&sub=proj-1&filter=EDIT_REQ">수정 신청 확인</a>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric <%= overview.getAffectedCancelRequests() > 0 ? "adm-metric-risk" : overview.getCancelRequests() > 0 ? "adm-metric-pending" : "" %>">
+                                <div class="adm-kpi-label">프로젝트 취소 신청</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getCancelRequests()) %>건</div>
+                                <div class="adm-kpi-sub">영향 주문 포함 <%= overview.getAffectedCancelRequests() %>건 · 예약/미확정 포함 <%= overview.getUnresolvedCancelRequests() %>건</div>
+                                <a class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" href="Admin.wa?tab=projects&sub=proj-1&filter=CANCEL_REQ">취소 신청 확인</a>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric <%= overview.getWaitingQnaCount() > 0 ? "adm-metric-pending" : "" %>">
+                                <div class="adm-kpi-label">미답변 고객 문의</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getWaitingQnaCount()) %>건</div>
+                                <div class="adm-kpi-sub">WAITING 상태의 1:1 문의</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchTab('cs','cs-1')">문의 확인</button>
+                            </div>
+                        </div>
+                        <div class="adm-kpi-sub">영향 주문은 정상 결제·예약·미확정 상태 주문을 뜻합니다. 각 신청 건수는 프로젝트 단위이며 예약/미확정 포함은 그 일부입니다. 확인 필요 목록에는 UNKNOWN 외 기타 상태도 포함될 수 있습니다. 주문 원장은 최근 최대 200건 내 상태별 필터 결과이므로 전체 집계와 다를 수 있습니다.</div>
                     </div>
-                    <div class="adm-kpi" onclick="switchTab('finance','fin-1')">
-                        <div class="adm-kpi-label">플랫폼 수익 (수수료 20%)</div>
-                        <div class="adm-kpi-val" style="color:#3182f6;"><%= nf.format(stat.getPlatformFee()) %>원</div>
-                        <div class="adm-kpi-sub">메이커 정산(80%): <%= nf.format(stat.getMakerSettlement()) %>원</div>
+
+                    <div class="adm-card">
+                        <div class="adm-card-head"><h3 class="adm-card-title">운영 흐름 현황</h3></div>
+                        <div class="adm-kpi-grid adm-overview-grid">
+                            <div class="adm-kpi adm-overview-metric <%= overview.getPendingProjects() + overview.getEditRequests() > 0 ? "adm-metric-pending" : "" %>">
+                                <div class="adm-kpi-label">01. 심사 대기</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getPendingProjects() + overview.getEditRequests()) %>건</div>
+                                <div class="adm-kpi-sub">신규 <a href="Admin.wa?tab=projects&sub=proj-1&filter=PENDING"><%= overview.getPendingProjects() %>건</a> · 수정 <a href="Admin.wa?tab=projects&sub=proj-1&filter=EDIT_REQ"><%= overview.getEditRequests() %>건</a></div>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric adm-metric-success">
+                                <div class="adm-kpi-label">02. 모집 진행</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getRecruitingProjects()) %>건</div>
+                                <div class="adm-kpi-sub">마감 판정 대기 <%= nf.format(overview.getAwaitingClosure()) %>건</div>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric <%= overview.getBillingPending() + overview.getBillingProcessing() > 0 ? "adm-metric-pending" : "" %>">
+                                <div class="adm-kpi-label">03. 결제 처리</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getBillingPending() + overview.getBillingProcessing()) %>건</div>
+                                <div class="adm-kpi-sub">마감 성공 후 대기 <%= overview.getBillingPending() %>건 · 처리 중 <%= overview.getBillingProcessing() %>건</div>
+                                <div class="adm-overview-actions"><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" onclick="AdminDashboardCharts.openFinance('결제 예약')">예약 전체</button><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" onclick="AdminDashboardCharts.openFinance('청구 중')">청구 중</button></div>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric <%= overview.getSettlementReviewProjects() > 0 ? "adm-metric-pending" : "" %>">
+                                <div class="adm-kpi-label">04. 정산 검토 대기</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getSettlementReviewProjects()) %>건</div>
+                                <div class="adm-kpi-sub">성공 마감 · 정상 결제 있음 · 미확정 결제 없음</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchTab('finance','fin-1')">정산 내역 확인</button>
+                            </div>
+                        </div>
+                        <div class="adm-kpi-sub">심사·모집·정산은 프로젝트 건수, 결제 처리는 주문 건수입니다. 각 단계는 업무 관제용 상태이며 단순 합산하지 않습니다.</div>
                     </div>
-                    <div class="adm-kpi" onclick="switchTab('projects','proj-1')">
-                        <div class="adm-kpi-label">등록 대기 / 수정·취소 신청</div>
-                        <div class="adm-kpi-val" style="color:#f08c00;"><%= totalReviewTodo %>건</div>
-                        <div class="adm-kpi-sub">신규 <%= stat.getPendingProjects() %>건 · 수정 <%= stat.getEditReqProjects() %> · 취소 <%= stat.getCancelReqProjects() %></div>
-                    </div>
-                    <div class="adm-kpi" onclick="switchTab('cs','cs-1')">
-                        <div class="adm-kpi-label">미답변 고객 문의</div>
-                        <div class="adm-kpi-val" style="color:#7950f2;"><%= stat.getWaitingQnaCount() %>건</div>
-                        <div class="adm-kpi-sub">전체 리뷰 <%= stat.getTotalComments() %>건</div>
-                    </div>
-                    <div class="adm-kpi" onclick="switchTab('finance','fin-4')">
-                        <div class="adm-kpi-label">이상 거래 주의 / 환불</div>
-                        <div class="adm-kpi-val" style="color:#f03e3e;"><%= anomalyOrders.size() %>건</div>
-                        <div class="adm-kpi-sub">환불 <%= stat.getRefundCount() %>건 (<%= nf.format(stat.getRefundedAmount()) %>원)</div>
-                    </div>
-                    <div class="adm-kpi" onclick="switchSub('dashboard','dash-2')">
-                        <div class="adm-kpi-label">조회 대비 구매 전환율</div>
-                        <div class="adm-kpi-val"><%= stat.getConversionRate() %>%</div>
-                        <div class="adm-kpi-sub">상세페이지 조회 <%= nf.format(stat.getTotalViews()) %>회</div>
-                    </div>
-                </div>
+
+                    <details class="adm-card adm-analytics-details">
+                        <summary><span class="adm-card-title">참고 지표 및 운영 신호</span><span class="adm-kpi-sub">누적 기록 · 자세히 보기</span></summary>
+                        <div class="adm-kpi-grid adm-overview-grid">
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">이상거래 규칙 감지 주문</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getAnomalySignals()) %>건</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchTab('finance','fin-4')">참고 목록 (최대 100건)</button>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">저평점 리뷰 (1~2점)</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getLowRatingSignals()) %>건</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchTab('cs','cs-4')">참고 목록 (최대 30건)</button>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">환불 상태 / 취소 상태 주문</div>
+                                <div class="adm-kpi-val"><%= nf.format(overview.getRefundStateOrders()) %> / <%= nf.format(overview.getCanceledOrders()) %>건</div>
+                                <div class="adm-kpi-sub">환불 상태 금액 <%= nf.format(overview.getRefundStateAmount()) %>원</div>
+                                <div class="adm-kpi-sub">결제 완료일 기록 있음 <%= nf.format(overview.getRefundWithPaidAtOrders()) %>건 · <%= nf.format(overview.getRefundWithPaidAtAmount()) %>원</div>
+                                <div class="adm-kpi-sub">결제 완료일 미기록 <%= nf.format(overview.getRefundWithoutPaidAtOrders()) %>건 · <%= nf.format(overview.getRefundWithoutPaidAtAmount()) %>원</div>
+                            </div>
+                            <div class="adm-kpi adm-overview-metric">
+                                <div class="adm-kpi-label">조회 대비 정상 결제 비율</div>
+                                <div class="adm-kpi-val"><%= overview.getPaymentViewRatio() == null ? "—" : String.format(Locale.KOREA, "%.2f%%", overview.getPaymentViewRatio()) %></div>
+                                <div class="adm-kpi-sub">상세페이지 조회 <%= nf.format(overview.getViews()) %>회</div>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-overview-link" onclick="switchSub('dashboard','dash-2')">상세 통계</button>
+                            </div>
+                        </div>
+                        <div class="adm-kpi-sub">감지 주문과 저평점 리뷰는 기존 참고 규칙의 누적 기록이며 확정된 이상거래나 미처리 업무가 아닙니다. 환불 상태에는 예약 취소가 포함될 수 있습니다. 결제 완료일 미기록은 미결제의 확증이 아니며, 완료일 기록 유무만으로 실제 환불 완료액을 산정할 수 없습니다.</div>
+                    </details>
+                <% } %>
 
                 <!-- AI 오늘의 운영 브리핑 -->
                 <div class="adm-card">
                     <div class="adm-card-head">
-                        <h3 class="adm-card-title"><i class="fa-solid fa-newspaper" style="color:#00c4c4;"></i> AI 오늘의 운영 브리핑 (쉬운 요약)</h3>
-                        <span class="adm-pill pill-ok">실시간 DB 자동 분석</span>
+                        <h3 class="adm-card-title">오늘의 운영 브리핑</h3>
+                        <span class="adm-pill <%= overview != null ? "pill-ok" : "pill-warn" %>"><%= overview != null ? "DB 집계 기반 요약" : "조회 실패" %></span>
                     </div>
                     <ul class="adm-brief-list" id="aiBriefingList">
+                        <% if (aiBriefing.isEmpty()) { %><li>표시할 브리핑이 없습니다.</li><% } %>
                         <% for (String line : aiBriefing) { %>
                             <li><%= esc(line) %></li>
                         <% } %>
@@ -1161,11 +1214,20 @@ function filterFinanceOrders() {
                 </div>
 
                 <!-- 자동화 스위치 설정 (VIP 스위치 제외) -->
-                <div class="adm-card">
-                    <div class="adm-card-head">
-                        <h3 class="adm-card-title"><i class="fa-solid fa-toggle-on" style="color:#3182f6;"></i> 자동화 오토파일럿 스위치 설정</h3>
-                        <span style="font-size:12px; color:#6b7684;">스위치를 켜두면 1시간마다 백그라운드 스케줄러가 알아서 처리합니다.</span>
-                    </div>
+                <%
+                    int overviewAutoCount = 0, overviewAutoOn = 0;
+                    for (Map.Entry<String, String[]> entry : autoConfigs.entrySet()) {
+                        if ("GEMINI_API_KEY".equals(entry.getKey()) || "AUTO_VIP_REWARD".equals(entry.getKey()) || "ALERT_EMAIL".equals(entry.getKey())) continue;
+                        overviewAutoCount++;
+                        if ("ON".equalsIgnoreCase(entry.getValue()[0])) overviewAutoOn++;
+                    }
+                %>
+                <details class="adm-card adm-analytics-details">
+                    <summary>
+                        <span class="adm-card-title">자동화 오토파일럿 설정 상태</span>
+                        <span class="adm-pill pill-info"><%= overviewAutoCount > 0 ? "설정 ON " + overviewAutoOn + " / " + overviewAutoCount + "개" : "조회 결과 없음" %></span>
+                    </summary>
+                    <p class="adm-kpi-sub" style="margin-bottom:12px;">ON/OFF는 저장된 설정이며 실제 실행 성공 여부를 보장하지 않습니다.</p>
                     <div class="adm-switch-grid">
                         <% for (Map.Entry<String, String[]> entry : autoConfigs.entrySet()) {
                             String key = entry.getKey();
@@ -1193,61 +1255,213 @@ function filterFinanceOrders() {
                             </div>
                         <% } %>
                     </div>
-                </div>
+                </details>
             </div>
 
-            <!-- 매출 · 카테고리 · 전환율 통계 (차트 1개 + 핵심 표 2개) -->
+            <!-- 기간별 통계 · 기존 성과 분석 -->
             <div class="adm-sub-panel" id="sub-dash-2">
                 <div class="adm-card">
-                    <div class="adm-card-head"><h3 class="adm-card-title">일별 결제 매출 · 수수료(20%) 추이</h3></div>
-                    <div style="height:240px;"><canvas id="chartDailyTrend"></canvas></div>
+                    <div class="adm-card-head">
+                        <h3 class="adm-card-title">기간별 실적</h3>
+                        <form method="get" action="Admin.wa" class="adm-period-picker" aria-label="통계 조회 기간">
+                            <input type="hidden" name="tab" value="dashboard">
+                            <input type="hidden" name="sub" value="dash-2">
+                            <input type="hidden" name="filter" value="<%= esc(filter) %>">
+                            <input type="hidden" name="analyticsKeyword" value="<%= esc(projectReport.getKeyword()) %>">
+                            <input type="hidden" name="analyticsCategory" value="<%= esc(projectReport.getCategory()) %>">
+                            <input type="hidden" name="analyticsSort" value="<%= projectReport.getSort().getCode() %>">
+                            <% for (AdminPeriodDTO.Range option : AdminPeriodDTO.Range.values()) { %>
+                                <button type="submit" name="period" value="<%= option.getCode() %>" class="adm-btn adm-btn-sm <%= periodRange == option ? "adm-btn-dark" : "adm-btn-outline" %>" aria-pressed="<%= periodRange == option %>"><%= option.getLabel() %></button>
+                            <% } %>
+                        </form>
+                    </div>
+                    <% if (periodStats == null) { %>
+                        <p role="alert" class="adm-analytics-error">기간별 통계를 조회하지 못했습니다. 실제 0건과 다릅니다. 다시 조회해 주세요.</p>
+                    <% } else {
+                        AdminPeriodDTO.Metrics currentMetrics = periodStats.getCurrent();
+                        AdminPeriodDTO.Metrics previousMetrics = periodStats.getPrevious();
+                    %>
+                        <div class="adm-period-meta">
+                            <div><strong>조회 기간</strong> <%= esc(periodStats.getCurrentWindow().getLabel()) %></div>
+                            <div><strong>비교 기간</strong> <%= periodStats.getPreviousWindow() == null ? "없음 (전체 기간)" : esc(periodStats.getPreviousWindow().getLabel()) %></div>
+                            <div><strong>마지막 집계 기준 시각</strong> <%= esc(periodStats.getAggregatedAt()) %> (KST)</div>
+                        </div>
+                        <div class="adm-kpi-grid adm-period-grid">
+                            <div class="adm-kpi adm-period-metric adm-metric-success">
+                                <div class="adm-kpi-label">유효 펀딩 신청액</div>
+                                <div class="adm-kpi-val"><%= nf.format(currentMetrics.getApplicationAmount()) %>원</div>
+                                <div class="adm-kpi-sub">신청 <%= nf.format(currentMetrics.getApplicationOrders()) %>건</div>
+                                <div class="adm-kpi-sub"><%= esc(periodComparison(currentMetrics.getApplicationAmount(), previousMetrics == null ? null : previousMetrics.getApplicationAmount(), "원")) %></div>
+                            </div>
+                            <div class="adm-kpi adm-period-metric adm-metric-success">
+                                <div class="adm-kpi-label">결제 성공액</div>
+                                <div class="adm-kpi-val"><%= nf.format(currentMetrics.getPaymentAmount()) %>원</div>
+                                <div class="adm-kpi-sub">정상 결제 <%= nf.format(currentMetrics.getPaymentOrders()) %>건</div>
+                                <div class="adm-kpi-sub"><%= esc(periodComparison(currentMetrics.getPaymentAmount(), previousMetrics == null ? null : previousMetrics.getPaymentAmount(), "원")) %></div>
+                            </div>
+                            <div class="adm-kpi adm-period-metric">
+                                <div class="adm-kpi-label">상세페이지 조회수</div>
+                                <div class="adm-kpi-val"><%= nf.format(currentMetrics.getViews()) %>회</div>
+                                <div class="adm-kpi-sub">조회 로그 건수</div>
+                                <div class="adm-kpi-sub"><%= esc(periodComparison(currentMetrics.getViews(), previousMetrics == null ? null : previousMetrics.getViews(), "회")) %></div>
+                            </div>
+                            <div class="adm-kpi adm-period-metric">
+                                <div class="adm-kpi-label">신규 회원 수</div>
+                                <div class="adm-kpi-val"><%= nf.format(currentMetrics.getNewMembers()) %>명</div>
+                                <div class="adm-kpi-sub">가입일 기준</div>
+                                <div class="adm-kpi-sub"><%= esc(periodComparison(currentMetrics.getNewMembers(), previousMetrics == null ? null : previousMetrics.getNewMembers(), "명")) %></div>
+                            </div>
+                        </div>
+                        <div class="adm-kpi-sub">오늘을 포함하며, 비교 기간도 같은 시각까지 집계합니다. 신청액과 결제액은 현재 유효·정상 상태 기준이므로 이후 취소·환불 등에 따라 과거 날짜의 값도 달라질 수 있습니다. 운영 대기 건수는 종합 현황의 현재 상태 기준입니다.</div>
+                        <form method="get" action="Admin.wa" class="adm-analytics-download" aria-label="선택 기간 분석 CSV 다운로드">
+                            <input type="hidden" name="mode" value="exportAnalyticsCsv">
+                            <input type="hidden" name="period" value="<%= periodRange.getCode() %>">
+                            <span class="adm-kpi-sub">선택 기간 분석 CSV</span>
+                            <button type="submit" name="target" value="daily" class="adm-btn adm-btn-sm adm-btn-outline">일별 통계</button>
+                            <button type="submit" name="target" value="categories" class="adm-btn adm-btn-sm adm-btn-outline" <%= periodStats.getCategoryPayments() == null ? "disabled" : "" %>>카테고리별 결제</button>
+                            <span class="adm-kpi-sub">다운로드 시점에 재집계합니다.</span>
+                        </form>
+                    <% } %>
                 </div>
 
-                <div class="adm-card">
-                    <div class="adm-card-head"><h3 class="adm-card-title">카테고리별 성과 요약</h3></div>
+                <!-- 핵심 통계 3종: 기간별 실적과 현재 상태는 서로 구분한다. -->
+                <div class="adm-chart-grid">
+                    <article class="adm-card adm-chart-card adm-chart-wide" data-admin-chart="trend">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title">펀딩 신청 · 결제 추이</h3>
+                            <div class="adm-chart-actions"><span class="adm-pill pill-info"><%= periodRange.getLabel() %></span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="trend" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
+                        </div>
+                        <p class="adm-chart-note">유효 신청액(신청일)과 정상 결제액(완료일, 기존 주문은 신청일 대체)을 비교합니다.</p>
+                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
+                        <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="날짜별 유효 펀딩 신청액과 정상 결제액"></canvas></div></div>
+                    </article>
+                    <article class="adm-card adm-chart-card" data-admin-chart="projects">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title">프로젝트 진행 현황</h3>
+                            <div class="adm-chart-actions"><span class="adm-pill pill-info">현재 상태</span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="projects" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
+                        </div>
+                        <p class="adm-chart-note">심사 상태 우선 분류 · 승인 프로젝트는 모집/마감 판정 기준. 기간 선택과 무관합니다.</p>
+                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
+                        <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="현재 진행 단계별 프로젝트 수"></canvas></div></div>
+                    </article>
+                    <article class="adm-card adm-chart-card" data-admin-chart="categories">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title">카테고리별 결제 성과</h3>
+                            <div class="adm-chart-actions"><span class="adm-pill pill-info"><%= periodRange.getLabel() %></span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="categories" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
+                        </div>
+                        <p class="adm-chart-note">선택 기간의 정상 결제액 기준 내림차순 · 현재 프로젝트 카테고리로 집계합니다.</p>
+                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
+                        <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="카테고리별 정상 결제액"></canvas></div></div>
+                    </article>
+                </div>
+
+                <% if (periodStats != null) { %>
+                <details class="adm-card adm-analytics-details adm-period-daily">
+                        <summary><span class="adm-card-title">일별 집계 데이터</span><span class="adm-kpi-sub">선택 기간 · 자세히 보기</span></summary>
+                        <div class="adm-table-wrap">
+                            <table class="adm-table">
+                                <thead><tr><th>날짜</th><th>신청 건수</th><th>유효 신청액</th><th>결제 건수</th><th>정상 결제액</th><th>조회수</th><th>신규 회원</th></tr></thead>
+                                <tbody>
+                                <% if (periodStats.getDaily().isEmpty()) { %>
+                                    <tr><td colspan="7">집계된 날짜가 없습니다.</td></tr>
+                                <% } else { for (AdminPeriodDTO.Daily row : periodStats.getDaily()) { %>
+                                    <tr><td><%= esc(row.getDate()) %></td><td><%= nf.format(row.getApplicationOrders()) %>건</td><td><%= nf.format(row.getApplicationAmount()) %>원</td><td><%= nf.format(row.getPaymentOrders()) %>건</td><td><%= nf.format(row.getPaymentAmount()) %>원</td><td><%= nf.format(row.getViews()) %>회</td><td><%= nf.format(row.getNewMembers()) %>명</td></tr>
+                                <% }} %>
+                                </tbody>
+                            </table>
+                        </div>
+                </details>
+                <% } %>
+
+                <details class="adm-card adm-analytics-details">
+                    <summary><span class="adm-card-title">카테고리별 전체 성과 요약</span><span class="adm-pill pill-info">전체 기간 · 현재 상태</span></summary>
                     <div class="adm-table-wrap">
                         <table class="adm-table">
-                            <thead><tr><th>카테고리</th><th>프로젝트 수</th><th>누적 펀딩액</th><th>평균 달성률</th><th>총 서포터</th></tr></thead>
+                            <thead><tr><th>카테고리</th><th>프로젝트 수</th><th>등록 모금액</th><th>정상 결제액</th><th>평균 달성률</th><th>총 서포터</th></tr></thead>
                             <tbody>
-                                <% for (String[] c : categoryStats) { %>
+                                <% if (categoryStats == null) { %>
+                                    <tr><td colspan="6" class="adm-performance-empty adm-analytics-error">카테고리 요약 조회 실패. 다시 조회해 주세요.</td></tr>
+                                <% } else if (categoryStats.isEmpty()) { %>
+                                    <tr><td colspan="6" class="adm-performance-empty">집계할 카테고리가 없습니다.</td></tr>
+                                <% } else { for (String[] c : categoryStats) { %>
                                     <tr>
                                         <td><strong><%= esc(c[0]) %></strong></td>
                                         <td><%= c[1] %>건</td>
                                         <td style="font-weight:800; color:#00a2a2;"><%= nf.format(parseLongSafe(c[2])) %>원</td>
+                                        <td><%= nf.format(parseLongSafe(c[5])) %>원</td>
                                         <td><%= c[3] %>%</td>
                                         <td><%= nf.format(parseIntSafe(c[4])) %>명</td>
-                                    </tr>
-                                <% } %>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="adm-card">
-                    <div class="adm-card-head">
-                        <h3 class="adm-card-title">프로젝트별 조회 → 구매 전환율 (TOP 20)</h3>
-                        <span class="adm-pill pill-info">조회 대비 결제 비율</span>
-                    </div>
-                    <div class="adm-table-wrap">
-                        <table class="adm-table">
-                            <thead><tr><th>ID</th><th>프로젝트명</th><th>카테고리</th><th>조회수</th><th>결제건수</th><th>전환율</th><th>결제액</th></tr></thead>
-                            <tbody>
-                                <% if (conversionReport.isEmpty()) { %>
-                                    <tr><td colspan="7" style="text-align:center; padding:24px; color:#868e96;">집계된 전환 데이터가 없습니다.</td></tr>
-                                <% } else { for (String[] r : conversionReport) { %>
-                                    <tr>
-                                        <td>#<%= r[0] %></td>
-                                        <td><a href="Detail.wa?id=<%= r[0] %>" style="font-weight:700; color:#191f28; text-decoration:none;"><%= esc(r[1]) %></a></td>
-                                        <td><%= esc(r[2]) %></td>
-                                        <td><%= r[3] %>회</td>
-                                        <td><%= r[4] %>건</td>
-                                        <td><span class="adm-pill pill-ok"><%= r[5] %>%</span></td>
-                                        <td style="font-weight:800;"><%= nf.format(parseLongSafe(r[6])) %>원</td>
                                     </tr>
                                 <% }} %>
                             </tbody>
                         </table>
                     </div>
+                </details>
+
+                <div class="adm-card" id="project-performance">
+                    <div class="adm-card-head">
+                        <h3 class="adm-card-title">프로젝트별 상세 성과</h3>
+                        <span class="adm-pill pill-info"><%= periodRange.getLabel() %> · 달성률은 현재 상태</span>
+                    </div>
+                    <p class="adm-chart-note">조회·신청은 조회일·신청일, 결제는 완료일(미기록 시 신청일) 기준입니다. 신청 비율 = 유효 신청건수 / 상세페이지 조회 로그 수로, 사용자별 전환율이 아니므로 100%를 넘을 수 있으며 조회수가 0이면 비율을 표시하지 않습니다. 달성률은 현재 프로젝트에 저장된 수치입니다. 활동이 없는 프로젝트도 표시하며, 삭제된 프로젝트의 로그 및 주문은 목록에 포함되지 않습니다.</p>
+                    <form method="get" action="Admin.wa#project-performance" id="project-performance-filter" class="adm-performance-filter">
+                        <input type="hidden" name="tab" value="dashboard">
+                        <input type="hidden" name="sub" value="dash-2">
+                        <input type="hidden" name="period" value="<%= periodRange.getCode() %>">
+                        <input type="hidden" name="filter" value="<%= esc(filter) %>">
+                        <input type="hidden" name="target" value="projects">
+                        <label>프로젝트 검색<input type="search" name="analyticsKeyword" value="<%= esc(projectReport.getKeyword()) %>" class="adm-input" placeholder="프로젝트명 또는 ID" maxlength="100"></label>
+                        <label>카테고리<select name="analyticsCategory" class="adm-select">
+                            <option value="">전체 카테고리</option>
+                            <% if (!projectReport.getCategory().isEmpty() && !projectReport.getCategories().contains(projectReport.getCategory())) { %>
+                                <option value="<%= esc(projectReport.getCategory()) %>" selected><%= esc(projectReport.getCategory()) %> (현재 목록에 없음)</option>
+                            <% } %>
+                            <% for (String category : projectReport.getCategories()) { %>
+                                <option value="<%= esc(category) %>" <%= category.equals(projectReport.getCategory()) ? "selected" : "" %>><%= esc(category) %></option>
+                            <% } %>
+                        </select></label>
+                        <label>정렬<select name="analyticsSort" class="adm-select">
+                            <% for (AdminProjectPerformanceDTO.Sort sort : AdminProjectPerformanceDTO.Sort.values()) { %>
+                                <option value="<%= sort.getCode() %>" <%= sort == projectReport.getSort() ? "selected" : "" %>><%= sort.getLabel() %></option>
+                            <% } %>
+                        </select></label>
+                        <button type="submit" class="adm-btn adm-btn-dark">조회</button>
+                        <button type="submit" name="mode" value="exportAnalyticsCsv" class="adm-btn adm-btn-outline" <%= projectReport.isAvailable() ? "" : "disabled" %>>검색 조건 CSV</button>
+                    </form>
+                    <p class="adm-chart-note">CSV는 입력한 검색·카테고리·정렬 조건에 해당하는 전체 페이지를 다운로드 시점 기준으로 집계합니다.</p>
+                    <div class="adm-table-wrap">
+                        <table class="adm-table">
+                            <thead><tr><th>ID</th><th>프로젝트명</th><th>카테고리</th><th>조회수</th><th>유효 신청건수</th><th>신청 비율</th><th>결제건수</th><th>정상 결제액</th><th>현재 달성률</th></tr></thead>
+                            <tbody>
+                                <% if (!projectReport.isAvailable()) { %>
+                                    <tr><td colspan="9" class="adm-performance-empty adm-analytics-error">프로젝트 성과 조회 실패. 실제 0건과 다릅니다.</td></tr>
+                                <% } else if (projectReport.getRows().isEmpty()) { %>
+                                    <tr><td colspan="9" class="adm-performance-empty">검색 조건에 맞는 프로젝트가 없습니다.</td></tr>
+                                <% } else { for (AdminProjectPerformanceDTO row : projectReport.getRows()) { %>
+                                    <tr>
+                                        <td>#<%= row.getId() %></td>
+                                        <td><a href="Detail.wa?id=<%= row.getId() %>" style="font-weight:700; color:#191f28; text-decoration:none;"><%= esc(row.getTitle().isEmpty() ? "제목 없음" : row.getTitle()) %></a></td>
+                                        <td><%= esc(row.getCategory()) %></td>
+                                        <td><%= nf.format(row.getViews()) %>회</td>
+                                        <td><%= nf.format(row.getApplications()) %>건</td>
+                                        <td><span class="adm-pill pill-info"><%= row.getApplicationRate() == null ? "—" : String.format(Locale.KOREA, "%.1f%%", row.getApplicationRate()) %></span></td>
+                                        <td><%= nf.format(row.getPaymentOrders()) %>건</td>
+                                        <td style="font-weight:800;"><%= nf.format(row.getPaymentAmount()) %>원</td>
+                                        <td><%= row.getAchievementRate() == null ? "—" : nf.format(row.getAchievementRate()) + "%" %></td>
+                                    </tr>
+                                <% }} %>
+                            </tbody>
+                        </table>
+                    </div>
+                    <% if (projectReport.isAvailable()) { %>
+                        <div class="adm-performance-pages">
+                            <span>검색 결과 <%= nf.format(projectReport.getTotalCount()) %>건 · <%= projectReport.getPage() %> / <%= projectReport.getPageCount() %> 페이지</span>
+                            <div>
+                                <button type="submit" form="project-performance-filter" name="analyticsPage" value="<%= projectReport.getPage() - 1 %>" class="adm-btn adm-btn-sm adm-btn-outline" <%= projectReport.getPage() <= 1 ? "disabled" : "" %>>이전</button>
+                                <button type="submit" form="project-performance-filter" name="analyticsPage" value="<%= projectReport.getPage() + 1 %>" class="adm-btn adm-btn-sm adm-btn-outline" <%= projectReport.getPage() >= projectReport.getPageCount() ? "disabled" : "" %>>다음</button>
+                            </div>
+                        </div>
+                    <% } %>
                 </div>
             </div>
         </section>
@@ -1529,12 +1743,23 @@ function filterFinanceOrders() {
     </div>
 </div>
 
+<!-- 분석 차트 확대: 원본 차트 데이터를 별도 캔버스에 다시 렌더링한다. -->
+<dialog id="adminChartDialog" class="adm-chart-dialog" aria-labelledby="adminChartDialogTitle">
+    <div class="adm-card-head">
+        <h3 id="adminChartDialogTitle" class="adm-card-title"></h3>
+        <button type="button" class="adm-btn adm-btn-outline" id="adminChartClose" autofocus>닫기</button>
+    </div>
+    <p class="adm-chart-note" id="adminChartDialogNote"></p>
+    <div class="adm-chart-dialog-viewport"><div class="adm-chart-canvas" id="adminChartDialogContainer"><canvas id="adminChartDialogCanvas" role="img"></canvas></div></div>
+</dialog>
+
 <%@ include file="wadiz_footer.jsp" %>
 
+<script type="application/json" id="adminChartData"><%= adminChartDataJson %></script>
+<script src="wadiz_admin_charts.js?v=3"></script>
 <script>
 const INITIAL_TAB = '<%= esc(activeTab) %>';
 const INITIAL_SUB = '<%= esc(activeSub) %>';
-const DAILY_TREND_DATA = <%= dailyTrendJson %>;
 
 const DEFAULT_SUB = {
     projects: 'proj-1',
@@ -1545,14 +1770,16 @@ const DEFAULT_SUB = {
     system: 'sys-1'
 };
 
-let chartsRendered = false;
-
 window.addEventListener('DOMContentLoaded', () => {
     let tab = INITIAL_TAB;
     if (tab === 'settlement' || tab === 'orders') tab = 'finance';
     if (!DEFAULT_SUB[tab]) tab = 'dashboard';
     const sub = INITIAL_SUB || DEFAULT_SUB[tab];
     switchTab(tab, sub);
+    if (tab === 'dashboard' && sub === 'dash-2' && window.location.hash === '#project-performance') {
+        const performance = document.getElementById('project-performance');
+        if (performance) requestAnimationFrame(() => performance.scrollIntoView({ block: 'start' }));
+    }
 });
 
 function switchTab(tab, sub) {
@@ -1583,10 +1810,7 @@ function switchSub(tab, subId) {
     url.searchParams.set('sub', subId);
     history.replaceState(null, '', url.toString());
 
-    if (subId === 'dash-2' && !chartsRendered) {
-        initDashboardCharts();
-        chartsRendered = true;
-    }
+    if (subId === 'dash-2' && window.AdminDashboardCharts) window.AdminDashboardCharts.render();
 }
 
 function filterTable(tableId, keyword) {
@@ -1876,25 +2100,6 @@ function closeModal(id) {
     document.getElementById(id).classList.remove('open');
 }
 
-function initDashboardCharts() {
-    const c2 = document.getElementById('chartDailyTrend');
-    if (c2) {
-        const labels = DAILY_TREND_DATA.map(r => r[0]);
-        const amts = DAILY_TREND_DATA.map(r => Number(r[2] || 0));
-        const fees = DAILY_TREND_DATA.map(r => Number(r[3] || 0));
-        new Chart(c2, {
-            type: 'bar',
-            data: {
-                labels: labels.length ? labels : ['데이터 없음'],
-                datasets: [
-                    { label: '결제 매출', data: amts.length ? amts : [0], backgroundColor: 'rgba(0,196,196,0.75)', borderRadius: 6 },
-                    { label: '수수료(20%)', data: fees.length ? fees : [0], backgroundColor: 'rgba(49,130,246,0.85)', borderRadius: 6 }
-                ]
-            },
-            options: { responsive: true, maintainAspectRatio: false }
-        });
-    }
-}
 </script>
 </body>
 </html>
