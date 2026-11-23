@@ -52,8 +52,8 @@
                         <input type="hidden" name="cmd" value="SETTLE_APPROVE_SELECTED">
                         <input type="hidden" name="tab" value="finance">
                         <input type="hidden" name="sub" value="fin-1">
-                        <input type="hidden" name="csrf" value="<%= esc(wadiz.order.payment.FundingWeb.csrf(session)) %>">
-                        <strong id="settlement-selected-count" role="status" aria-live="polite">선택 0건</strong>
+						<input type="hidden" name="csrf" value="<%= wadiz.order.payment.FundingWeb.html(wadiz.order.payment.FundingWeb.csrf(session)) %>">                        
+						<strong id="settlement-selected-count" role="status" aria-live="polite">선택 0건</strong>
                         <span>현재 페이지의 정산 가능 건만 선택할 수 있습니다.</span>
                         <button type="button" id="settlement-clear-selection" class="adm-btn adm-btn-sm adm-btn-outline" disabled>선택 해제</button>
                         <button type="submit" id="settlement-batch-approve" class="adm-btn adm-btn-sm adm-btn-green" disabled>선택 정산 승인</button>
