@@ -532,6 +532,13 @@ public class AdminDAO {
             }
             writeAuditLog(conn, adminId, "PROJECT_" + status, "PROJECT", String.valueOf(productId),
                 "상태 변경 -> " + status + (reason.isEmpty() ? "" : " (사유: " + reason + ")"));
+            if ("APPROVED".equalsIgnoreCase(status)) {
+                sendProjectAlert(conn, "MAKER_" + productId, "[프로젝트 승인] #" + productId,
+                    "신청하신 프로젝트가 심사 승인되어 스토어에 공개되었습니다.", adminId);
+            } else if ("REJECTED".equalsIgnoreCase(status)) {
+                sendProjectAlert(conn, "MAKER_" + productId, "[프로젝트 반려] #" + productId,
+                    "프로젝트 심사가 반려되었습니다." + (reason.isEmpty() ? "" : " 사유: " + reason), adminId);
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }

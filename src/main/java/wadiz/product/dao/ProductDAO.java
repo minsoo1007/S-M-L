@@ -201,119 +201,150 @@ public class ProductDAO {
         return list;
     }
 
-//=========================================================================
-// 18. 상단 헤더 실시간 알림 센터 (문의 답변 / 프로젝트 심사 / 결제·환불 내역 통합)
-// 인덱스: [0]구분배지, [1]알림메시지, [2]클릭시이동링크, [3]발생일시, [4]강조컬러
-// =========================================================================
-public List<String[]> getUserNotifications(String userId, String userName, boolean isAdmin) {
-    List<String[]> list = new ArrayList<String[]>();
-    if (userId == null || userId.trim().isEmpty()) return list;
+    public List<String[]> getUserNotifications(String userId, String userName, boolean isAdmin) {
+        List<String[]> list = new ArrayList<String[]>();
+        if (userId == null || userId.trim().isEmpty()) return list;
 
-    try (Connection conn = DBManager.getConnection()) {
-        DBManager.ensureQnaTable(conn);
-        DBManager.ensureAdminLogColumns(conn);
+        try (Connection conn = DBManager.getConnection()) {
+            DBManager.ensureQnaTable(conn);
+            DBManager.ensureAdminLogColumns(conn);
+            DBManager.ensureAdminEnterpriseSchema(conn);
 
-        // 1) 관리자인 경우: 심사 대기(PENDING) 프로젝트 및 답변 대기(WAITING) 문의 알림
-        if (isAdmin) {
-            String sqlPending = "SELECT p.id, p.title, DATE_FORMAT(COALESCE(m.created_at, NOW()), '%m-%d %H:%i') AS dt "
-                              + "FROM wadiz_product p JOIN wadiz_project_meta m ON p.id = m.product_id "
-                              + "WHERE m.status = 'PENDING' ORDER BY p.id DESC LIMIT 3";
-            try (PreparedStatement ps = conn.prepareStatement(sqlPending);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    list.add(new String[]{
-                        "심사요청",
-                        "신규 프로젝트 [" + rs.getString("title") + "] 심사 승인이 필요합니다.",
-                        "Admin.wa?filter=PENDING&tab=projects",
-                        rs.getString("dt"),
-                        "#f08c00"
-                    });
+            // 1) 관리자인 경우: 신규·수정·취소 심사 대기 + 미답변 문의 알림
+            if (isAdmin) {
+                String sqlPending = "SELECT p.id, p.title, m.status, DATE_FORMAT(COALESCE(m.updated_at, m.created_at, NOW()), '%m-%d %H:%i') AS dt "
+                                  + "FROM wadiz_product p JOIN wadiz_project_meta m ON p.id = m.product_id "
+                                  + "WHERE m.status IN ('PENDING', 'EDIT_REQ', 'CANCEL_REQ') ORDER BY p.id DESC LIMIT 5";
+                try (PreparedStatement ps = conn.prepareStatement(sqlPending);
+                     ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String st = rs.getString("status");
+                        String tag = "EDIT_REQ".equals(st) ? "수정신청" : ("CANCEL_REQ".equals(st) ? "취소신청" : "심사요청");
+                        String col = "EDIT_REQ".equals(st) ? "#7950f2" : ("CANCEL_REQ".equals(st) ? "#e03131" : "#f08c00");
+                        list.add(new String[]{
+                            tag,
+                            "[" + rs.getString("title") + "] 관리자 검토가 필요합니다.",
+                            "Admin.wa?tab=projects&sub=proj-1",
+                            rs.getString("dt"),
+                            col
+                        });
+                    }
+                }
+
+                String sqlQnaWait = "SELECT qna_id, title, user_name, DATE_FORMAT(created_at, '%m-%d %H:%i') AS dt "
+                                  + "FROM wadiz_qna WHERE COALESCE(status, 'WAITING') = 'WAITING' ORDER BY qna_id DESC LIMIT 3";
+                try (PreparedStatement ps = conn.prepareStatement(sqlQnaWait);
+                     ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        list.add(new String[]{
+                            "미답변문의",
+                            rs.getString("user_name") + "님의 1:1 문의 [" + rs.getString("title") + "] 답변 대기 중",
+                            "Support.wa?tab=qna",
+                            rs.getString("dt"),
+                            "#e03131"
+                        });
+                    }
                 }
             }
 
-            String sqlQnaWait = "SELECT qna_id, title, user_name, DATE_FORMAT(created_at, '%m-%d %H:%i') AS dt "
-                              + "FROM wadiz_qna WHERE COALESCE(status, 'WAITING') = 'WAITING' ORDER BY qna_id DESC LIMIT 3";
-            try (PreparedStatement ps = conn.prepareStatement(sqlQnaWait);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    list.add(new String[]{
-                        "미답변문의",
-                        rs.getString("user_name") + "님의 1:1 문의 [" + rs.getString("title") + "] 답변 대기 중",
-                        "Support.wa?tab=qna",
-                        rs.getString("dt"),
-                        "#e03131"
-                    });
+            // 2) 내가 만든 프로젝트(메이커)에 온 생성·수정·취소 승인/반려 알림 (변경 이력 전부 표시)
+            String sqlMakerPush = "SELECT ap.title, ap.message, DATE_FORMAT(ap.sent_at, '%m-%d %H:%i') AS dt "
+                                + "FROM wadiz_admin_push ap "
+                                + "JOIN wadiz_product p ON ap.target_group = CONCAT('MAKER_', p.id) "
+                                + "LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
+                                + "WHERE m.maker_id = ? OR p.maker = ? "
+                                + "ORDER BY ap.push_id DESC LIMIT 10";
+            try (PreparedStatement ps = conn.prepareStatement(sqlMakerPush)) {
+                ps.setString(1, userId);
+                ps.setString(2, userName != null ? userName : "");
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String t = rs.getString("title") != null ? rs.getString("title") : "";
+                        String badge = t.contains("반려") ? "심사반려" : (t.contains("취소") ? "취소승인" : (t.contains("수정") ? "수정승인" : "심사승인"));
+                        String color = t.contains("반려") ? "#e03131" : (t.contains("취소") ? "#495057" : (t.contains("수정") ? "#7950f2" : "#2b8a3e"));
+                        list.add(new String[]{
+                            badge,
+                            t + " - " + rs.getString("message"),
+                            "MyPage.wa?tab=projects",
+                            rs.getString("dt"),
+                            color
+                        });
+                    }
                 }
             }
+
+            // 3) 내가 참여한 프로젝트의 수정/취소로 인한 예약결제 취소·환불 안내 알림 (구매자용)
+            String sqlBuyerPush = "SELECT DISTINCT ap.push_id, ap.title, ap.message, DATE_FORMAT(ap.sent_at, '%m-%d %H:%i') AS dt "
+                                + "FROM wadiz_admin_push ap "
+                                + "JOIN wadiz_orders o ON ap.target_group = CONCAT('BUYER_', o.product_id) "
+                                + "WHERE o.user_id = ? "
+                                + "ORDER BY ap.push_id DESC LIMIT 5";
+            try (PreparedStatement ps = conn.prepareStatement(sqlBuyerPush)) {
+                ps.setString(1, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        list.add(new String[]{
+                            "환불안내",
+                            rs.getString("title") + " - " + rs.getString("message"),
+                            "MyPage.wa?tab=orders",
+                            rs.getString("dt"),
+                            "#e03131"
+                        });
+                    }
+                }
+            }
+
+            // 4) 내가 작성한 1:1 문의글에 관리자 답변이 달린 경우
+            String sqlMyQna = "SELECT title, DATE_FORMAT(COALESCE(answered_at, created_at), '%m-%d %H:%i') AS dt "
+                            + "FROM wadiz_qna WHERE user_id = ? AND status = 'ANSWERED' ORDER BY qna_id DESC LIMIT 3";
+            try (PreparedStatement ps = conn.prepareStatement(sqlMyQna)) {
+                ps.setString(1, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        list.add(new String[]{
+                            "답변완료",
+                            "작성하신 문의 [" + rs.getString("title") + "]에 고객센터 공식 답변이 등록되었습니다.",
+                            "Support.wa?tab=qna",
+                            rs.getString("dt"),
+                            "#00c4c4"
+                        });
+                    }
+                }
+            }
+
+            // 5) 내 최근 펀딩 참여 · 예약 · 취소 · 환불 내역 알림
+            String sqlMyOrder = "SELECT o.order_id, p.title, o.amount, COALESCE(o.payment_status, 'SUCCESS') AS st, "
+                              + "DATE_FORMAT(o.funded_at, '%m-%d %H:%i') AS dt "
+                              + "FROM wadiz_orders o JOIN wadiz_product p ON o.product_id = p.id "
+                              + "WHERE o.user_id = ? ORDER BY o.order_id DESC LIMIT 5";
+            try (PreparedStatement ps = conn.prepareStatement(sqlMyOrder)) {
+                ps.setString(1, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String st = rs.getString("st") != null ? rs.getString("st").toUpperCase() : "SUCCESS";
+                        boolean isRefunded = "REFUNDED".equals(st);
+                        boolean isCanceled = "CANCELED".equals(st) || "CANCELLED".equals(st);
+                        boolean isPending = "PENDING".equals(st) || "SCHEDULED".equals(st);
+
+                        String badge = isRefunded ? "환불완료" : (isCanceled ? "예약취소" : (isPending ? "결제예약" : "펀딩완료"));
+                        String desc = isRefunded ? "결제 환불 완료" : (isCanceled ? "예약 결제 취소 완료" : (isPending ? "펀딩 결제 예약 완료" : "펀딩 참여 완료"));
+                        String color = (isRefunded || isCanceled) ? "#868e96" : (isPending ? "#0ca678" : "#1971c2");
+
+                        list.add(new String[]{
+                            badge,
+                            "[" + rs.getString("title") + "] " + String.format("%,d", rs.getLong("amount")) + "원 " + desc,
+                            "OrderDetail.wa?order_id=" + rs.getInt("order_id"),
+                            rs.getString("dt"),
+                            color
+                        });
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-
-        // 2) 내가 작성한 1:1 문의글에 관리자 답변이 달린 경우
-        String sqlMyQna = "SELECT title, DATE_FORMAT(COALESCE(answered_at, created_at), '%m-%d %H:%i') AS dt "
-                        + "FROM wadiz_qna WHERE user_id = ? AND status = 'ANSWERED' ORDER BY qna_id DESC LIMIT 3";
-        try (PreparedStatement ps = conn.prepareStatement(sqlMyQna)) {
-            ps.setString(1, userId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    list.add(new String[]{
-                        "답변완료",
-                        "작성하신 문의 [" + rs.getString("title") + "]에 고객센터 공식 답변이 등록되었습니다.",
-                        "Support.wa?tab=qna",
-                        rs.getString("dt"),
-                        "#00c4c4"
-                    });
-                }
-            }
-        }
-
-        // 3) 내가 개설 신청한 메이커 프로젝트의 심사 상태 알림
-        String sqlMyMaker = "SELECT p.id, p.title, COALESCE(m.status, 'APPROVED') AS st, "
-                          + "DATE_FORMAT(COALESCE(m.created_at, NOW()), '%m-%d %H:%i') AS dt "
-                          + "FROM wadiz_product p JOIN wadiz_project_meta m ON p.id = m.product_id "
-                          + "WHERE m.maker_id = ? OR p.maker = ? ORDER BY p.id DESC LIMIT 2";
-        try (PreparedStatement ps = conn.prepareStatement(sqlMyMaker)) {
-            ps.setString(1, userId);
-            ps.setString(2, userName != null ? userName : "");
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    String st = rs.getString("st");
-                    String badge = "APPROVED".equals(st) ? "심사승인" : ("REJECTED".equals(st) ? "심사반려" : "심사대기");
-                    String color = "APPROVED".equals(st) ? "#2b8a3e" : ("REJECTED".equals(st) ? "#e03131" : "#f08c00");
-                    list.add(new String[]{
-                        badge,
-                        "메이커 프로젝트 [" + rs.getString("title") + "] 상태: " + st,
-                        "Maker.wa",
-                        rs.getString("dt"),
-                        color
-                    });
-                }
-            }
-        }
-
-        // 4) 내 최근 펀딩 결제 및 취소 완료 알림
-        String sqlMyOrder = "SELECT o.order_id, p.title, o.amount, COALESCE(o.payment_status, 'SUCCESS') AS st, "
-                          + "DATE_FORMAT(o.funded_at, '%m-%d %H:%i') AS dt "
-                          + "FROM wadiz_orders o JOIN wadiz_product p ON o.product_id = p.id "
-                          + "WHERE o.user_id = ? ORDER BY o.order_id DESC LIMIT 3";
-        try (PreparedStatement ps = conn.prepareStatement(sqlMyOrder)) {
-            ps.setString(1, userId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    boolean canceled = "CANCELED".equalsIgnoreCase(rs.getString("st"));
-                    list.add(new String[]{
-                        canceled ? "환불완료" : "펀딩완료",
-                        "[" + rs.getString("title") + "] " + String.format("%,d", rs.getLong("amount")) + "원 " + (canceled ? "결제 취소 완료" : "펀딩 참여 완료"),
-                        "OrderDetail.wa?order_id=" + rs.getInt("order_id"),
-                        rs.getString("dt"),
-                        canceled ? "#868e96" : "#1971c2"
-                    });
-                }
-            }
-        }
-    } catch (Exception e) {
-        e.printStackTrace();
+        return list;
     }
-    return list;
-}
 
 //=========================================================================
 // 19. 메인 페이지 '오픈예정 기대작' 실시간 연동 (PENDING 상태 프로젝트 TOP 3 조회)
