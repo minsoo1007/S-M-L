@@ -172,10 +172,6 @@
                             📍 기본배송지: <%= savedDefAddr1 %> <%= savedDefAddr2 %>
                         </span>
                     <% } %>
-                    <button type="button" onclick="switchMyTab('shipping')" 
-                            style="width:auto; padding:5px 12px; background:#212529; color:#fff; border:none; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap;">
-                        📍 기본 배송지 설정 · 관리
-                    </button>
                 </div>
             </div>
         </div>

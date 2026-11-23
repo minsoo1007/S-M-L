@@ -23,11 +23,21 @@ public class WadizMakerAddAction implements Action {
         String productType = request.getParameter("productType");
         int remainingDay = Integer.parseInt(request.getParameter("remainingDay"));
         long targetAmount = Long.parseLong(request.getParameter("targetAmount"));
+        int price = 25000;
+        try {
+            String priceParam = request.getParameter("price");
+            if (priceParam != null && !priceParam.trim().isEmpty()) {
+                int parsedPrice = Integer.parseInt(priceParam.trim());
+                if (parsedPrice > 0) {
+                    price = parsedPrice;
+                }
+            }
+        } catch (NumberFormatException ignored) {}
         String coreMessage = request.getParameter("coreMessage");
         String thumbnailUrl = request.getParameter("thumbnailUrl");
 
         MakerDAO makerDao = new MakerDAO();
-        makerDao.createProject(makerId, makerName, title, category, productType, remainingDay, targetAmount, coreMessage, thumbnailUrl);
+        makerDao.createProject(makerId, makerName, title, category, productType, remainingDay, targetAmount, price, coreMessage, thumbnailUrl);
 
         ActionForward forward = new ActionForward();
         forward.setRedirect(true);
