@@ -106,11 +106,40 @@
         .ship-select.DELIVERED { background: #f3f0ff; color: #6741d9; border-color: #d0bfff; }
 
         @media (max-width: 900px) {
+            .mk-topbar {
+                height: auto;
+                padding: 12px 14px;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .mk-top-links {
+                width: 100%;
+                justify-content: space-between;
+                font-size: 12px;
+                padding-top: 6px;
+                border-top: 1px solid #252f3f;
+            }
             .mk-shell { flex-direction: column; }
-            .mk-sidebar { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; }
+            .mk-sidebar {
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                padding: 12px;
+            }
             .mk-nav-group { display: none; }
-            .mk-nav-btn { width: auto; flex: 1 1 45%; }
-            .mk-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .mk-nav-btn { width: auto; flex: 1 1 46%; font-size: 12px; padding: 9px 10px; }
+            .mk-main { padding: 16px 14px; }
+            .mk-banner { padding: 16px; }
+            .mk-kpi-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px; }
+            .mk-kpi-val { font-size: 17px; }
+            .mk-card { padding: 16px 14px; }
+            /* 상품 정보 업데이트 & 관리자 승인 2단 그리드 -> 모바일 1단 전환 */
+            #pane-update > div[style*="grid-template-columns"],
+            #pane-approval > div[style*="grid-template-columns"] {
+                grid-template-columns: 1fr !important;
+            }
+            #custSearchInput { width: 100% !important; }
         }
     </style>
 </head>
