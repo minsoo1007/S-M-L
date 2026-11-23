@@ -12,6 +12,11 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="wadiz_style.css?v=5">
+
+    <!-- 카카오 / 네이버 / 구글 공식 JS SDK -->
+    <script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
+    <script src="https://static.nid.naver.com/js/naveridlogin_js_sdk_2.0.2.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
@@ -132,27 +137,37 @@
                 <a href="Join.wa" class="signup-highlight">회원가입</a>
             </div>
 
-            <!-- 간편 로그인 UI (클릭 시 OAuth 2.0 연동 모달 호출) -->
+            <!-- 실제 OAuth 2.0 간편 로그인 버튼 -->
             <div class="social-login-divider">
                 <span>또는 간편 로그인</span>
             </div>
             <div class="social-btn-row">
-                <button type="button" class="btn-social" style="background:#FEE500; color:#191919; border-color:#FEE500;" onclick="openSocialOAuthModal('KAKAO')">
+                <button type="button" class="btn-social" style="background:#FEE500; color:#191919; border-color:#FEE500;" onclick="loginWithKakao()">
                     <i class="fa-solid fa-comment"></i> 카카오
                 </button>
-                <button type="button" class="btn-social" style="background:#03C75A; color:#fff; border-color:#03C75A;" onclick="openSocialOAuthModal('NAVER')">
+                <button type="button" class="btn-social" style="background:#03C75A; color:#fff; border-color:#03C75A;" onclick="loginWithNaver()">
                     <strong style="font-family:Arial;">N</strong> 네이버
                 </button>
-                <button type="button" class="btn-social" style="background:#fff; color:#495057;" onclick="openSocialOAuthModal('GOOGLE')">
+                <button type="button" class="btn-social" style="background:#fff; color:#495057;" onclick="loginWithGoogle()">
                     <i class="fa-brands fa-google" style="color:#EA4335;"></i> Google
                 </button>
             </div>
+
+            <!-- 네이버 SDK 내부용 숨김 버튼 & 백엔드(LoginAction.wa) 자동 전송 폼 -->
+            <div id="naverIdLogin" style="display:none;"></div>
+            <form id="realSocialLoginForm" action="LoginAction.wa" method="post" style="display:none;">
+                <input type="hidden" name="mode" value="socialLogin">
+                <input type="hidden" name="provider" id="real_social_provider">
+                <input type="hidden" name="social_email" id="real_social_email">
+                <input type="hidden" name="social_name" id="real_social_name">
+                <input type="hidden" name="returnUrl" value="<%= returnUrl %>">
+            </form>
         </div>
 
     </div>
 </div>
 
-<!-- 1. 아이디 / 비밀번호 찾기 모달 팝업 -->
+<!-- 아이디 / 비밀번호 찾기 모달 팝업 -->
 <div id="findAccountModal" class="modal-overlay">
     <div class="modal-box">
         <button type="button" class="modal-close" onclick="closeFindModal()">&times;</button>
@@ -195,52 +210,44 @@
     </div>
 </div>
 
-<!-- 2. 카카오 / 네이버 / 구글 OAuth 2.0 간편 로그인 연동 모달 -->
-<div id="socialOAuthModal" class="modal-overlay">
-    <div class="modal-box" style="max-width:420px;">
-        <button type="button" class="modal-close" onclick="closeSocialOAuthModal()">&times;</button>
-        
-        <div id="oauthHeaderBanner" class="oauth-header-banner oauth-kakao">
-            <span id="oauthProviderIcon"><i class="fa-solid fa-comment"></i></span>
-            <span id="oauthProviderTitle">카카오 계정으로 간편 로그인</span>
-        </div>
-
-        <form action="LoginAction.wa" method="post">
-            <input type="hidden" name="mode" value="socialLogin">
-            <input type="hidden" name="provider" id="oauth_provider_input" value="KAKAO">
-            <input type="hidden" name="returnUrl" value="<%= returnUrl %>">
-
-            <div class="input-group">
-                <label class="input-label" id="oauth_email_label">연동할 소셜 이메일 계정</label>
-                <input type="email" name="social_email" id="oauth_email_input" class="input-field" value="jaemin@kakao.com" required>
-            </div>
-
-            <div class="input-group">
-                <label class="input-label">프로필 이름 (닉네임)</label>
-                <input type="text" name="social_name" id="oauth_name_input" class="input-field" value="김재민" required>
-            </div>
-
-            <div class="oauth-consent-box">
-                <div style="font-weight:800; color:#212529; margin-bottom:4px;">✔ S-M-L 개인정보 제공 동의 (필수)</div>
-                • 제공 항목: 이름(닉네임), 이메일 주소<br>
-                • 최초 연동 시 별도 절차 없이 S-M-L 서포터 회원으로 자동 가입되며, 기존 연동 계정은 즉시 로그인됩니다.
-            </div>
-
-            <button type="submit" id="oauthSubmitBtn" class="btn-login" style="margin-top:0;">
-                동의하고 3초 만에 시작하기
-            </button>
-        </form>
-    </div>
-</div>
-
 <%@ include file="wadiz_footer.jsp" %>
 
 <script>
+// ★ 여기에 본인 개발자 콘솔의 키 3개를 입력하세요 ★
+const KAKAO_JS_KEY     = 'b8966242504109a94c678a87925eab54';
+const NAVER_CLIENT_ID  = 'Ogh_l2YqBsR9pwCeYIhE';
+const GOOGLE_CLIENT_ID = '900679238035-jr9phlvht5j717h233nnn7ungps52cnf.apps.googleusercontent.com';
+
+let naverLoginInstance = null;
+
 window.addEventListener('DOMContentLoaded', () => {
+    // 1. 저장된 아이디 복원
     const savedId = localStorage.getItem('sml_saved_userid');
     if (savedId) {
         document.getElementById('login_id').value = savedId;
         document.getElementById('rememberIdChk').checked = true;
+    }
+
+    // 2. 네이버 로그인 SDK 초기화 및 콜백 자동 감지
+    if (window.naver && NAVER_CLIENT_ID && !NAVER_CLIENT_ID.includes('여기에')) {
+        const callbackUrl = window.location.origin + window.location.pathname;
+        naverLoginInstance = new naver.LoginWithNaverId({
+            clientId: NAVER_CLIENT_ID,
+            callbackUrl: callbackUrl,
+            isPopup: false,
+            loginButton: { color: 'green', type: 1, height: 40 }
+        });
+        naverLoginInstance.init();
+
+        if (window.location.hash.includes('access_token')) {
+            naverLoginInstance.getLoginStatus(function(status) {
+                if (status) {
+                    const email = naverLoginInstance.user.getEmail() || ('naver_' + naverLoginInstance.user.getId() + '@naver.com');
+                    const name = naverLoginInstance.user.getName() || naverLoginInstance.user.getNickName() || '네이버서포터';
+                    submitRealSocialLogin('NAVER', email, name);
+                }
+            });
+        }
     }
 });
 
@@ -254,47 +261,76 @@ function handleLoginSubmit() {
     }
 }
 
-// 카카오 / 네이버 / 구글 OAuth 2.0 인증 모달 열기
-function openSocialOAuthModal(provider) {
-    const modal = document.getElementById('socialOAuthModal');
-    const banner = document.getElementById('oauthHeaderBanner');
-    const icon = document.getElementById('oauthProviderIcon');
-    const title = document.getElementById('oauthProviderTitle');
-    const providerInput = document.getElementById('oauth_provider_input');
-    const emailInput = document.getElementById('oauth_email_input');
-    const submitBtn = document.getElementById('oauthSubmitBtn');
-
-    providerInput.value = provider;
-    banner.className = 'oauth-header-banner';
-
-    if (provider === 'KAKAO') {
-        banner.classList.add('oauth-kakao');
-        icon.innerHTML = '<i class="fa-solid fa-comment"></i>';
-        title.textContent = '카카오 계정으로 간편 로그인';
-        emailInput.value = 'jaemin@kakao.com';
-        submitBtn.style.background = '#FEE500';
-        submitBtn.style.color = '#191919';
-    } else if (provider === 'NAVER') {
-        banner.classList.add('oauth-naver');
-        icon.innerHTML = '<strong style="font-family:Arial;">N</strong>';
-        title.textContent = '네이버 아이디로 간편 로그인';
-        emailInput.value = 'jaemin@naver.com';
-        submitBtn.style.background = '#03C75A';
-        submitBtn.style.color = '#ffffff';
-    } else if (provider === 'GOOGLE') {
-        banner.classList.add('oauth-google');
-        icon.innerHTML = '<i class="fa-brands fa-google" style="color:#EA4335;"></i>';
-        title.textContent = 'Google 계정으로 간편 로그인';
-        emailInput.value = 'jaemin1303105@gmail.com';
-        submitBtn.style.background = '#4285F4';
-        submitBtn.style.color = '#ffffff';
-    }
-
-    modal.classList.add('active');
+// 공통: 소셜 인증 성공 시 백엔드(WadizLoginAction)로 자동 로그인 전송
+function submitRealSocialLogin(provider, email, name) {
+    document.getElementById('real_social_provider').value = provider;
+    document.getElementById('real_social_email').value = email;
+    document.getElementById('real_social_name').value = name || (provider + '회원');
+    document.getElementById('realSocialLoginForm').submit();
 }
 
-function closeSocialOAuthModal() {
-    document.getElementById('socialOAuthModal').classList.remove('active');
+// 1. 카카오 로그인
+// 1. 카카오 로그인 (매번 로그인 팝업 강제 표시)
+function loginWithKakao() {
+    if (!window.Kakao) { alert('카카오 SDK를 불러오지 못했습니다.'); return; }
+    if (!KAKAO_JS_KEY || KAKAO_JS_KEY.includes('여기에')) { alert('카카오 JavaScript 키를 먼저 입력해 주세요.'); return; }
+    if (!Kakao.isInitialized()) Kakao.init(KAKAO_JS_KEY);
+
+    Kakao.Auth.loginForm({
+        success: function() {
+            Kakao.API.request({
+                url: '/v2/user/me',
+                success: function(res) {
+                    const acc = res.kakao_account || {};
+                    const email = acc.email || ('kakao_' + res.id + '@kakao.com');
+                    const name = (acc.profile && acc.profile.nickname) ? acc.profile.nickname : '카카오서포터';
+                    submitRealSocialLogin('KAKAO', email, name);
+                },
+                fail: function(err) {
+                    alert('카카오 사용자 정보 조회 실패: ' + JSON.stringify(err));
+                }
+            });
+        },
+        fail: function(err) {
+            alert('카카오 로그인 실패: ' + JSON.stringify(err));
+        }
+    });
+}
+
+// 2. 네이버 로그인
+function loginWithNaver() {
+    const btn = document.querySelector('#naverIdLogin a');
+    if (btn) btn.click();
+    else alert('네이버 Client ID를 먼저 입력해 주세요.');
+}
+
+// 3. 구글 로그인 (Google Identity Services)
+function loginWithGoogle() {
+    if (!window.google || !google.accounts) {
+        alert('구글 SDK를 불러오는 중입니다. 잠시 후 다시 눌러주세요.');
+        return;
+    }
+    if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.includes('여기에')) {
+        alert('구글 Client ID를 먼저 입력해 주세요.');
+        return;
+    }
+    const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: 'email profile',
+        callback: function(tokenRes) {
+            if (tokenRes && tokenRes.access_token) {
+                fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                    headers: { Authorization: 'Bearer ' + tokenRes.access_token }
+                })
+                .then(r => r.json())
+                .then(profile => {
+                    submitRealSocialLogin('GOOGLE', profile.email, profile.name || '구글서포터');
+                })
+                .catch(() => alert('구글 프로필 정보를 가져오지 못했습니다.'));
+            }
+        }
+    });
+    tokenClient.requestAccessToken();
 }
 
 function openFindModal(mode) {
