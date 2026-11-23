@@ -502,15 +502,19 @@
 
 <!-- 윙 배너 (좌우측) -->
 <aside class="wing-left-banner">
-    <a href="Join.wa" class="wing-promo-card mint-gradient">
-        <span class="wing-badge">WELCOME</span>
-        <div style="font-size:22px; margin:4px 0;">🎁</div>
-        <div style="font-size:13px; font-weight:900; line-height:1.35; margin-bottom:4px;">
-            신규 서포터<br>웰컴 쿠폰팩
-        </div>
-        <div style="font-size:11px; color:#ced4da;">첫 펀딩 즉시 할인 →</div>
-    </a>
-
+	<a href="Support.wa?tab=faq" style="display:block; text-decoration:none; background:linear-gradient(160deg, #102a27 0%, #173d38 100%); color:#fff; border-radius:16px; padding:18px 14px; text-align:center; margin-bottom:12px; box-shadow:0 4px 14px rgba(16,42,39,0.18); transition:transform 0.2s;"
+	   onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
+	    <span style="display:inline-block; background:rgba(0,196,196,0.22); color:#4df0e8; border:1px solid rgba(0,196,196,0.45); font-size:10px; font-weight:800; padding:3px 9px; border-radius:20px; letter-spacing:0.5px; margin-bottom:10px;">
+	        SAFE FUNDING
+	    </span>
+	    <div style="font-size:24px; margin-bottom:8px;">🛡️</div>
+	    <div style="font-size:13.5px; font-weight:900; line-height:1.4; margin-bottom:6px; word-break:keep-all;">
+	        S-M-L 100%<br>안심 펀딩 보증
+	    </div>
+	    <div style="font-size:11px; color:#a3e4d7; font-weight:700; line-height:1.4;">
+	        미달성·지연 시<br>전액 환불 안내 →
+	    </div>
+	</a>
     <a href="Maker.wa" class="wing-promo-card">
         <div style="font-size:20px; margin-bottom:4px;">🛠️</div>
         <div style="font-size:12.5px; font-weight:800; color:#212529; line-height:1.35; margin-bottom:4px;">
