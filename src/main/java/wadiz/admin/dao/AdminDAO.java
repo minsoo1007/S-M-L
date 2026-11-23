@@ -517,36 +517,64 @@ public class AdminDAO {
         }
     }
 
- // 2-5A. 판매자 수정 신청 승인 -> 수정 권한 부여(EDIT_ALLOWED) + DB 이력 기록
-    public void approveEditRequest(int productId, String adminId) {
+ // 2-5A. 판매자 수정 신청 승인 -> 수정 권한 부여(EDIT_ALLOWED) + 기존 결제/예약 일괄 환불 + 알림 발송
+    public int approveEditRequest(int productId, String adminId) {
+        int refundedOrders = 0;
         String sql = "UPDATE wadiz_project_meta SET status = 'EDIT_ALLOWED', reject_reason = '', updated_at = NOW() WHERE product_id = ?";
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);
+
+            refundedOrders = refundAndCancelAllOrders(conn, productId);
+
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setInt(1, productId);
                 ps.executeUpdate();
             }
-            recordProjectHistory(conn, productId, "EDIT_ALLOWED", adminId, "관리자 수정 권한 승인 완료 (판매자 마이페이지에서 수정 가능)");
-            writeAuditLog(conn, adminId, "EDIT_ALLOWED", "PROJECT", String.valueOf(productId), "판매자 프로젝트 수정 권한 승인");
+
+            sendProjectAlert(conn, "MAKER_" + productId, "[수정 권한 승인] 프로젝트 #" + productId,
+                "관리자가 수정 신청을 승인했습니다. 마이페이지에서 금액 및 내용을 수정하실 수 있습니다.", adminId);
+            if (refundedOrders > 0) {
+                sendProjectAlert(conn, "BUYER_" + productId, "[결제 예약 취소 안내] 프로젝트 #" + productId,
+                    "메이커의 프로젝트 수정 승인으로 기존 결제/예약 " + refundedOrders + "건이 자동 환불·취소되었습니다.", adminId);
+            }
+
+            String note = "관리자 수정 권한 승인 완료 (기존 결제/예약 환불 " + refundedOrders + "건 · 알림 발송)";
+            recordProjectHistory(conn, productId, "EDIT_ALLOWED", adminId, note);
+            writeAuditLog(conn, adminId, "EDIT_ALLOWED", "PROJECT", String.valueOf(productId), note);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return refundedOrders;
+    }
+
+    // 2-5A-2. 판매자 수정 신청 반려 -> 기존 승인 상태(APPROVED) 유지 + 판매자 알림 발송
+    public void rejectEditRequest(int productId, String reason, String adminId) {
+        String msg = (reason != null && !reason.trim().isEmpty()) ? reason.trim() : "수정 요청 내용이 운영 기준에 맞지 않아 반려되었습니다.";
+        String sql = "UPDATE wadiz_project_meta SET status = 'APPROVED', reject_reason = ?, updated_at = NOW() WHERE product_id = ?";
+        try (Connection conn = DBManager.getConnection()) {
+            DBManager.ensureAdminEnterpriseSchema(conn);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, msg);
+                ps.setInt(2, productId);
+                ps.executeUpdate();
+            }
+            sendProjectAlert(conn, "MAKER_" + productId, "[수정 신청 반려] 프로젝트 #" + productId,
+                "수정 신청이 반려되어 기존 프로젝트 상태가 유지됩니다. 사유: " + msg, adminId);
+            recordProjectHistory(conn, productId, "EDIT_REJECTED", adminId, "수정 신청 반려: " + msg);
+            writeAuditLog(conn, adminId, "EDIT_REJECT", "PROJECT", String.valueOf(productId), "판매자 수정 신청 반려 (사유: " + msg + ")");
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
- // 2-5B. 판매자 취소 신청 승인 -> 소프트 삭제(CANCELED, 행·기록 영구 보존) + 기존 결제 자동 환불
+    // 2-5B. 판매자 취소 신청 승인 -> 소프트 삭제(CANCELED) + 기존 결제/예약 일괄 환불 + 알림 발송
     public int approveCancelRequest(int productId, String adminId) {
         int refundedOrders = 0;
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);
 
-            // 1. 기존 정상 결제 서포터 자동 환불
-            try (PreparedStatement ps0 = conn.prepareStatement(
-                    "UPDATE wadiz_orders SET payment_status = 'REFUNDED' WHERE product_id = ? AND COALESCE(payment_status, 'SUCCESS') = 'SUCCESS'")) {
-                ps0.setInt(1, productId);
-                refundedOrders = ps0.executeUpdate();
-            } catch (Exception ignored) {}
+            refundedOrders = refundAndCancelAllOrders(conn, productId);
 
-            // 2. DB 삭제 대신 소프트 삭제(remaining_day=0, status='CANCELED')로 기록 보존
             try (PreparedStatement p1 = conn.prepareStatement("UPDATE wadiz_product SET remaining_day = 0 WHERE id = ?")) {
                 p1.setInt(1, productId);
                 p1.executeUpdate();
@@ -559,7 +587,14 @@ public class AdminDAO {
                 p2.executeUpdate();
             }
 
-            String note = "관리자 취소 승인 (소프트 삭제 · 기록 보존, 서포터 자동 환불 " + refundedOrders + "건)";
+            sendProjectAlert(conn, "MAKER_" + productId, "[취소 신청 승인] 프로젝트 #" + productId,
+                "프로젝트 취소 신청이 승인되어 스토어에서 비노출 처리되었습니다.", adminId);
+            if (refundedOrders > 0) {
+                sendProjectAlert(conn, "BUYER_" + productId, "[프로젝트 취소 및 환불 안내] 프로젝트 #" + productId,
+                    "프로젝트 취소 승인으로 기존 결제/예약 " + refundedOrders + "건이 전액 자동 환불·취소되었습니다.", adminId);
+            }
+
+            String note = "관리자 취소 승인 (소프트 삭제 · 기록 보존, 결제/예약 환불 " + refundedOrders + "건 · 알림 발송)";
             recordProjectHistory(conn, productId, "CANCEL_APPROVED", adminId, note);
             writeAuditLog(conn, adminId, "CANCEL_APPROVE", "PROJECT", String.valueOf(productId), note);
         } catch (Exception e) {
@@ -568,7 +603,7 @@ public class AdminDAO {
         return refundedOrders;
     }
 
- // 2-5C. 판매자 취소 신청 거절 (기존 승인 상태 유지 + 이력 기록)
+    // 2-5C. 판매자 취소 신청 반려 -> 기존 승인 상태(APPROVED) 유지 + 판매자 알림 발송
     public void rejectCancelRequest(int productId, String reason, String adminId) {
         String msg = (reason != null && !reason.trim().isEmpty()) ? reason.trim() : "관리자 검토 결과 취소 신청이 거절되어 기존 펀딩이 유지됩니다.";
         String sql = "UPDATE wadiz_project_meta SET status = 'APPROVED', reject_reason = ?, updated_at = NOW() WHERE product_id = ?";
@@ -579,11 +614,44 @@ public class AdminDAO {
                 ps.setInt(2, productId);
                 ps.executeUpdate();
             }
-            recordProjectHistory(conn, productId, "CANCEL_REJECTED", adminId, "취소 신청 거절: " + msg);
-            writeAuditLog(conn, adminId, "CANCEL_REJECT", "PROJECT", String.valueOf(productId), "판매자 취소 신청 거절 (사유: " + msg + ")");
+            sendProjectAlert(conn, "MAKER_" + productId, "[취소 신청 반려] 프로젝트 #" + productId,
+                "취소 신청이 반려되어 기존 펀딩이 유지됩니다. 사유: " + msg, adminId);
+            recordProjectHistory(conn, productId, "CANCEL_REJECTED", adminId, "취소 신청 반려: " + msg);
+            writeAuditLog(conn, adminId, "CANCEL_REJECT", "PROJECT", String.valueOf(productId), "판매자 취소 신청 반려 (사유: " + msg + ")");
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    // [공용 헬퍼] 일반 결제(SUCCESS) + 예약 결제(SCHEDULED) 일괄 환불·취소
+    private int refundAndCancelAllOrders(Connection conn, int productId) {
+        int count = 0;
+        try (PreparedStatement ps = conn.prepareStatement(
+                "UPDATE wadiz_orders SET payment_status = 'REFUNDED' "
+              + "WHERE product_id = ? AND COALESCE(payment_status, 'SUCCESS') IN ('SUCCESS', 'SCHEDULED', 'READY', 'PENDING')")) {
+            ps.setInt(1, productId);
+            count += ps.executeUpdate();
+        } catch (Exception ignored) {}
+
+        try (PreparedStatement ps2 = conn.prepareStatement(
+                "UPDATE wadiz_orders SET schedule_status = 'CANCELED', payment_status = 'REFUNDED' "
+              + "WHERE product_id = ? AND schedule_status = 'SCHEDULED'")) {
+            ps2.setInt(1, productId);
+            ps2.executeUpdate();
+        } catch (Exception ignored) {}
+        return count;
+    }
+
+    // [공용 헬퍼] 판매자/구매자 알림 기록
+    private void sendProjectAlert(Connection conn, String targetGroup, String title, String message, String adminId) {
+        String sql = "INSERT INTO wadiz_admin_push (target_group, title, message, sent_by) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, targetGroup);
+            ps.setString(2, title);
+            ps.setString(3, message);
+            ps.setString(4, (adminId != null && !adminId.isEmpty()) ? adminId : "admin");
+            ps.executeUpdate();
+        } catch (Exception ignored) {}
     }
 
     // =========================================================================
