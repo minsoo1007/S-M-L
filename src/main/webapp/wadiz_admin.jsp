@@ -186,17 +186,26 @@
             <span class="adm-nav-badge"><%= isDbHealthy ? "정상" : "점검" %></span>
         </button>
 
-        <!-- 사이드바 하단: 원클릭 오토파일럿 박스 -->
+        <!-- 사이드바 하단: 전역 AI 오토파일럿 관제 박스 -->
         <div class="adm-side-autopilot">
-            <h4><i class="fa-solid fa-wand-magic-sparkles" style="color:#00c4c4;"></i> 원클릭 AI 오토파일럿</h4>
-            <p>켜져 있는 자동화 규칙(일괄 심사·수정 승인·무결제 취소·마감 정산·미달성 환불·문의 답변)을 버튼 한 번으로 일괄 실행합니다.</p>
-            <form action="AdminStatusAction.wa" method="post" onsubmit="return confirm('켜져 있는 AI 자동화 규칙을 지금 한 번에 실행할까요?');">
-                <input type="hidden" name="cmd" value="RUN_AUTOPILOT_ALL">
-                <input type="hidden" name="tab" value="dashboard">
-                <button type="submit" class="adm-btn adm-btn-mint" style="width:100%; justify-content:center;">
-                    <i class="fa-solid fa-bolt"></i> 지금 자동 운영 실행
+            <h4 style="margin-bottom:6px;"><i class="fa-solid fa-robot" style="color:#00c4c4;"></i> AI 무인 오토파일럿</h4>
+            <div style="font-size:11px; color:#00e5e5; font-weight:700; margin-bottom:10px;">
+                ● 1시간 주기 백그라운드 자동 운영 중
+            </div>
+
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#cbd5e1; margin-bottom:10px; cursor:pointer;">
+                <input type="checkbox" id="ttsEnabledChk" style="accent-color:#00c4c4;">
+                <span>🔊 완료 알림 음성 듣기</span>
+            </label>
+
+            <div style="display:flex; flex-direction:column; gap:7px;">
+                <button type="button" class="adm-btn adm-btn-purple" style="width:100%; justify-content:center; padding:9px 10px; font-size:12.5px;" onclick="readDailyBriefing()">
+                    <i class="fa-solid fa-volume-high"></i> 오늘 브리핑 듣기
                 </button>
-            </form>
+                <button type="button" class="adm-btn adm-btn-mint" style="width:100%; justify-content:center; padding:9px 10px; font-size:12.5px;" onclick="executeAiCommand('RUN_AUTOPILOT_ALL', false, this)">
+                    <i class="fa-solid fa-bolt"></i> 전체 오토파일럿 실행
+                </button>
+            </div>
         </div>
     </aside>
 
@@ -210,48 +219,33 @@
             </div>
         <% } %>
 
-        <!-- 1인 운영자 전용: 원클릭('딸깍') AI 무인 관제 패널 -->
-        <section class="adm-ai-hero">
-            <div class="adm-ai-hero-top">
-                <div class="adm-ai-title">
-                    <i class="fa-solid fa-robot" style="color:#00c4c4;"></i>
-                    <span>S-M-L 원클릭 AI 무인 관제 패널</span>
-                    <span class="adm-ai-badge">● 1시간 주기 백그라운드 자동 운영 중 · Jaemin's 로컬 LLM</span>
-                </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                    <label class="adm-voice-toggle" style="font-size:12px;">
-                        <input type="checkbox" id="ttsEnabledChk">
-                        <span>🔊 완료 알림 음성 듣기</span>
-                    </label>
-                    <button type="button" class="adm-btn adm-btn-purple" onclick="readDailyBriefing()">
-                        <i class="fa-solid fa-volume-high"></i> 오늘 브리핑 듣기
-                    </button>
-                    <button type="button" class="adm-btn adm-btn-mint" onclick="executeAiCommand('RUN_AUTOPILOT_ALL', false, this)">
-                        <i class="fa-solid fa-bolt"></i> 전체 오토파일럿 즉시 실행
-                    </button>
-                </div>
+        <!-- 현재 탭에 맞는 AI 퀵 액션 바 (불필요한 탭에서는 자동 숨김) -->
+        <div id="admContextAiBar" style="display:none; background:#141923; color:#fff; border-radius:12px; padding:10px 16px; margin-bottom:14px; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:800;">
+                <i class="fa-solid fa-wand-magic-sparkles" style="color:#00c4c4;"></i>
+                <span id="admContextAiLabel">AI 퀵 액션</span>
             </div>
-
-            <div class="adm-ai-chips" style="margin-top:4px; gap:10px;">
-                <button type="button" class="adm-btn adm-btn-green" onclick="executeAiCommand('SMART_BATCH_REVIEW', false, this)">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="adm-btn adm-btn-sm adm-btn-green adm-ctx-btn" data-tabs="projects" onclick="executeAiCommand('SMART_BATCH_REVIEW', false, this)">
                     <i class="fa-solid fa-check-double"></i> AI 일괄 심사 (승인·반려·수정·무결제취소)
                 </button>
-                <button type="button" class="adm-btn adm-btn-blue" onclick="executeAiCommand('AUTO_CS_ANSWER_ALL', false, this)">
+                <button type="button" class="adm-btn adm-btn-sm adm-btn-blue adm-ctx-btn" data-tabs="cs" onclick="executeAiCommand('AUTO_CS_ANSWER_ALL', false, this)">
                     <i class="fa-solid fa-comments"></i> 미답변 문의 AI 일괄 답변 (<%= stat.getWaitingQnaCount() %>건)
                 </button>
-                <button type="button" class="adm-btn adm-btn-dark" onclick="executeAiCommand('AUTO_SETTLE_ALL', false, this)">
+                <button type="button" class="adm-btn adm-btn-sm adm-btn-dark adm-ctx-btn" data-tabs="finance" onclick="executeAiCommand('AUTO_SETTLE_ALL', false, this)">
                     <i class="fa-solid fa-won-sign"></i> 마감 프로젝트 일괄 정산 (80%)
                 </button>
-                <button type="button" class="adm-btn adm-btn-red" onclick="executeAiCommand('AUTO_REFUND_ALL', true, this)">
+                <button type="button" class="adm-btn adm-btn-sm adm-btn-red adm-ctx-btn" data-tabs="finance" onclick="executeAiCommand('AUTO_REFUND_ALL', true, this)">
                     <i class="fa-solid fa-rotate-left"></i> 미달성 마감 일괄 환불
                 </button>
-                <button type="button" class="adm-btn adm-btn-outline" onclick="executeAiCommand('EXPORT_CSV:orders', false, this)">
+                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline adm-ctx-btn" data-tabs="finance,dashboard" style="background:#fff;" onclick="executeAiCommand('EXPORT_CSV:orders', false, this)">
                     <i class="fa-solid fa-file-excel"></i> 매출 엑셀 다운로드
                 </button>
             </div>
+        </div>
 
-            <div id="aiReplyBox" class="adm-ai-reply"></div>
-        </section>
+        <!-- AI 실행 결과 및 음성 브리핑 출력 박스 -->
+        <div id="aiReplyBox" class="adm-ai-reply" style="margin-bottom:14px;"></div>
 
 
         <!-- =================================================================
@@ -260,9 +254,6 @@
         <section class="adm-section" id="sec-projects">
             <div class="adm-sec-header">
                 <h2>📋 프로젝트 통합 심사 및 공정 관리</h2>
-                <button type="button" class="adm-btn adm-btn-mint" onclick="executeAiCommand('SMART_BATCH_REVIEW', false, this)">
-                    <i class="fa-solid fa-robot"></i> AI 3단계 일괄 심사 실행
-                </button>
             </div>
 
             <div class="adm-sub-panel active" id="sub-proj-1">
@@ -331,13 +322,10 @@
                             </div>
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                            <button type="button" class="adm-btn adm-btn-sm adm-btn-mint" onclick="executeAiCommand('SMART_BATCH_REVIEW', false, this)">
-                                <i class="fa-solid fa-wand-magic-sparkles"></i> AI 3단계 일괄 심사 실행
-                            </button>
-                            <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" onclick="switchTab('system','sys-3')">
-                                <i class="fa-solid fa-rotate-left"></i> AI 처리 이력 · 원복 보기
-                            </button>
-                        </div>
+						    <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" onclick="switchTab('system','sys-3')">
+						        <i class="fa-solid fa-rotate-left"></i> AI 처리 이력 · 원복 보기
+						    </button>
+						</div>
                     </div>
                 </div>
 
@@ -531,10 +519,7 @@
                         <input type="hidden" name="cmd" value="AUTO_SETTLE_ALL">
                         <input type="hidden" name="tab" value="finance">
                         <input type="hidden" name="sub" value="fin-1">
-                        <button type="submit" class="adm-btn adm-btn-mint"><i class="fa-solid fa-robot"></i> AI 마감 건 일괄 정산</button>
                     </form>
-                    <a href="Admin.wa?mode=exportCsv&target=settlement" class="adm-btn adm-btn-green"><i class="fa-solid fa-file-excel"></i> 정산 장부 엑셀</a>
-                    <a href="Admin.wa?mode=exportCsv&target=orders" class="adm-btn adm-btn-outline"><i class="fa-solid fa-file-excel"></i> 주문 CSV</a>
                 </div>
             </div>
             <div class="adm-sub-tabs">
@@ -758,7 +743,6 @@
                     <input type="hidden" name="cmd" value="AUTO_CS_ANSWER_ALL">
                     <input type="hidden" name="tab" value="cs">
                     <input type="hidden" name="sub" value="cs-1">
-                    <button type="submit" class="adm-btn adm-btn-mint"><i class="fa-solid fa-robot"></i> AI 미답변 문의 일괄 답변 (<%= stat.getWaitingQnaCount() %>건)</button>
                 </form>
             </div>
             <div class="adm-sub-tabs">
@@ -1681,7 +1665,35 @@ function switchTab(tab, sub) {
     if (nav) nav.classList.add('active');
     if (sec) sec.classList.add('active');
 
+    updateContextAiBar(tab);
     switchSub(tab, sub || DEFAULT_SUB[tab]);
+}
+
+function updateContextAiBar(tab) {
+    const bar = document.getElementById('admContextAiBar');
+    if (!bar) return;
+
+    const labels = {
+        projects: '프로젝트 심사 · AI 퀵 액션',
+        finance: '재무 · 결제 · AI 일괄 처리',
+        cs: '게시판 · CS · AI 자동 답변',
+        dashboard: '종합 브리핑 · 빠른 내보내기'
+    };
+
+    let visibleCount = 0;
+    bar.querySelectorAll('.adm-ctx-btn').forEach(btn => {
+        const tabs = (btn.getAttribute('data-tabs') || '').split(',');
+        if (tabs.includes(tab)) {
+            btn.style.display = '';
+            visibleCount++;
+        } else {
+            btn.style.display = 'none';
+        }
+    });
+
+    const labelEl = document.getElementById('admContextAiLabel');
+    if (labelEl && labels[tab]) labelEl.textContent = labels[tab];
+    bar.style.display = visibleCount > 0 ? 'flex' : 'none';
 }
 
 function switchSub(tab, subId) {
@@ -1991,7 +2003,6 @@ function openStatementModal(btn) {
 function closeModal(id) {
     document.getElementById(id).classList.remove('open');
 }
-
 </script>
 </body>
 </html>
