@@ -9,6 +9,8 @@ import wadiz.common.DBManager;
 import wadiz.product.dto.ProductDTO;
 
 public class AdminDAO {
+    public static final int WITHDRAWN_PAGE_SIZE = 20;
+    private static final String WITHDRAWN_STATUS = "WITHDRAWN";
 
     // =========================================================================
     // [기존 메서드 호환 유지 영역]
@@ -885,6 +887,14 @@ public class AdminDAO {
     // 5-1, 5-3, 5-4. 전체 서포터(회원) 목록 + 누적 주문건수/결제액 + 포인트/쿠폰 + 계정상태
     // 인덱스: [0]userId, [1]name, [2]role, [3]userStatus, [4]point, [5]couponCount, [6]orderCount, [7]totalSpent, [8]createdAt
     public List<String[]> getAllMembers() {
+        return getMembers(true);
+    }
+
+    public List<String[]> getManagedMembers() {
+        return getMembers(false);
+    }
+
+    private List<String[]> getMembers(boolean includeWithdrawn) {
         List<String[]> list = new ArrayList<String[]>();
         String sql = "SELECT u.user_id, COALESCE(u.name, u.user_id) AS u_name, "
                    + "COALESCE(u.role, 'USER') AS role, "
@@ -895,6 +905,7 @@ public class AdminDAO {
                    + "FROM wadiz_user u "
                    + "LEFT JOIN (SELECT user_id, COUNT(*) AS o_cnt, SUM(amount) AS o_sum FROM wadiz_orders WHERE COALESCE(payment_status, 'SUCCESS') = 'SUCCESS' GROUP BY user_id) o "
                    + "ON u.user_id = o.user_id "
+                   + (includeWithdrawn ? "" : "WHERE COALESCE(u.user_status, 'ACTIVE') <> '" + WITHDRAWN_STATUS + "' ")
                    + "ORDER BY o_sum DESC, u.user_id ASC LIMIT 200";
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);
@@ -917,6 +928,39 @@ public class AdminDAO {
             e.printStackTrace();
         }
         return list;
+    }
+
+    public List<String[]> getWithdrawnMembers(String keyword, int page) throws Exception {
+        List<String[]> members = new ArrayList<>();
+        try (Connection conn = DBManager.getConnection()) {
+            DBManager.ensureAdminEnterpriseSchema(conn);
+
+            // Older databases can store the account status without a withdrawal date.
+            boolean hasWithdrawnAt;
+            try (ResultSet columns = conn.getMetaData().getColumns(conn.getCatalog(), null, "wadiz\\_user", "withdrawn\\_at")) {
+                hasWithdrawnAt = columns.next();
+            }
+            String withdrawnDate = hasWithdrawnAt ? "DATE_FORMAT(withdrawn_at, '%Y-%m-%d')" : "NULL";
+            String dateOrder = hasWithdrawnAt ? "withdrawn_at DESC, " : "";
+            String sql = "SELECT user_id, name, COALESCE(role, 'USER'), " + withdrawnDate
+                    + " FROM wadiz_user WHERE user_status = ?"
+                    + " AND (user_id LIKE ? ESCAPE '!' OR name LIKE ? ESCAPE '!')"
+                    + " ORDER BY " + dateOrder + "user_id ASC LIMIT ? OFFSET ?";
+            String pattern = "%" + keyword.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, WITHDRAWN_STATUS);
+                ps.setString(2, pattern);
+                ps.setString(3, pattern);
+                ps.setInt(4, WITHDRAWN_PAGE_SIZE + 1);
+                ps.setLong(5, (page - 1L) * WITHDRAWN_PAGE_SIZE);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        members.add(new String[] {rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)});
+                    }
+                }
+            }
+        }
+        return members;
     }
 
     // 5-2. 메이커별 성과 집계 (등록 프로젝트 수, 총 모금액, 평균 달성률, 총 서포터 수)
@@ -965,18 +1009,24 @@ public class AdminDAO {
     }
 
     // 5-4. 악성 유저 제재 / 해제 (ACTIVE / SUSPENDED / BANNED)
-    public void updateUserStatus(String userId, String userStatus, String adminId) {
-        String sql = "UPDATE wadiz_user SET user_status = ? WHERE user_id = ?";
+    public boolean updateUserStatus(String userId, String userStatus, String adminId) {
+        if (!"ACTIVE".equals(userStatus) && !"SUSPENDED".equals(userStatus) && !"BANNED".equals(userStatus)) {
+            return false;
+        }
+        String sql = "UPDATE wadiz_user SET user_status = ? WHERE user_id = ? AND COALESCE(user_status, 'ACTIVE') <> ?";
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, userStatus);
                 ps.setString(2, userId);
-                ps.executeUpdate();
+                ps.setString(3, WITHDRAWN_STATUS);
+                if (ps.executeUpdate() == 0) return false;
             }
             writeAuditLog(conn, adminId, "USER_" + userStatus, "USER", userId, "회원 계정 상태 변경 -> " + userStatus);
+            return true;
         } catch (Exception e) {
             e.printStackTrace();
+            return false;
         }
     }
 

@@ -159,8 +159,8 @@
         });
     }
 
-    function render() {
-        document.querySelectorAll('[data-admin-chart]').forEach(card => {
+    function render(panel) {
+        panel.querySelectorAll('[data-admin-chart]').forEach(card => {
             const key = card.dataset.adminChart;
             if (instances.has(key)) {
                 instances.get(key).resize();

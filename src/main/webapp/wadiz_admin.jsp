@@ -64,6 +64,11 @@
 
     List<String[]> memberList = (List<String[]>) request.getAttribute("memberList");
     if (memberList == null) memberList = new ArrayList<String[]>();
+    boolean canViewWithdrawn = Boolean.TRUE.equals(request.getAttribute("canViewWithdrawn"));
+    List<String[]> withdrawnMembers = (List<String[]>) request.getAttribute("withdrawnMembers");
+    String withdrawnKeyword = (String) request.getAttribute("withdrawnKeyword");
+    Integer withdrawnPage = (Integer) request.getAttribute("withdrawnPage");
+    boolean withdrawnHasNext = Boolean.TRUE.equals(request.getAttribute("withdrawnHasNext"));
 
     List<String[]> makerList = (List<String[]>) request.getAttribute("makerList");
     if (makerList == null) makerList = new ArrayList<String[]>();
@@ -131,7 +136,7 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="wadiz_style.css?v=12">
-    <link rel="stylesheet" href="css/admin_autopilot.css?v=6">
+    <link rel="stylesheet" href="css/admin_autopilot.css?v=7">
     <link rel="stylesheet" href="css/admin_purchase_history.css?v=4">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -667,12 +672,17 @@
         <section class="adm-section" id="sec-crm">
             <div class="adm-sec-header">
                 <h2>👥 회원 및 메이커 관리</h2>
-                <a href="Admin.wa?mode=exportCsv&target=members" class="adm-btn adm-btn-green"><i class="fa-solid fa-file-excel"></i> 회원 CSV</a>
+                <% if (canViewWithdrawn) { %>
+                    <a href="Admin.wa?mode=exportCsv&target=members" class="adm-btn adm-btn-green"><i class="fa-solid fa-file-excel"></i> 회원 CSV</a>
+                <% } %>
             </div>
             <div class="adm-sub-tabs">
                 <button type="button" class="adm-sub-btn" id="subbtn-crm-1" onclick="switchSub('crm','crm-1')">서포터 목록 (<%= memberList.size() %>)</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-crm-2" onclick="switchSub('crm','crm-2')">메이커 현황 (<%= makerList.size() %>)</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-crm-4" onclick="switchSub('crm','crm-4')">악성 유저 제재</button>
+                <% if (canViewWithdrawn) { %>
+                    <a class="adm-sub-btn" id="subbtn-crm-5" href="Admin.wa?tab=crm&amp;sub=crm-5">탈퇴유저</a>
+                <% } %>
             </div>
 
             <!-- 서포터 목록 -->
@@ -680,7 +690,12 @@
                 <div class="adm-card">
                     <div class="adm-toolbar">
                         <h3 class="adm-card-title">전체 서포터 목록 (<%= memberList.size() %>명)</h3>
-                        <input type="text" class="adm-search" placeholder="🔍 아이디, 이름 검색..." oninput="filterTable('tbl-crm-1', this.value)">
+                        <div class="adm-member-search">
+                            <input type="search" class="adm-search" id="supporter-search" aria-label="서포터 아이디 또는 이름" placeholder="아이디, 이름 검색" oninput="filterTable('tbl-crm-1', this.value)">
+                            <% if (canViewWithdrawn) { %>
+                                <a class="adm-btn adm-btn-sm adm-btn-outline" id="withdrawn-search-link" href="Admin.wa?tab=crm&amp;sub=crm-5">탈퇴유저에서 찾기</a>
+                            <% } %>
+                        </div>
                     </div>
                     <div class="adm-table-wrap">
                         <table class="adm-table" id="tbl-crm-1">
@@ -760,6 +775,56 @@
                     </div>
                 </div>
             </div>
+            <% if (withdrawnPage != null) { %>
+            <div class="adm-sub-panel" id="sub-crm-5">
+                <div class="adm-card">
+                    <div class="adm-toolbar">
+                        <h3 class="adm-card-title">탈퇴유저 목록</h3>
+                        <form method="get" action="Admin.wa" class="adm-member-search">
+                            <input type="hidden" name="tab" value="crm">
+                            <input type="hidden" name="sub" value="crm-5">
+                            <input type="search" name="withdrawnKeyword" class="adm-search" value="<%= esc(withdrawnKeyword) %>" maxlength="100" aria-label="탈퇴유저 아이디 또는 이름" placeholder="아이디, 이름 검색">
+                            <button type="submit" class="adm-btn adm-btn-dark">검색</button>
+                        </form>
+                    </div>
+                    <% if (withdrawnMembers == null) { %>
+                        <p role="alert" class="adm-analytics-error">탈퇴 기록을 조회하지 못했습니다. 다시 검색해 주세요.</p>
+                    <% } else if (withdrawnMembers.isEmpty()) { %>
+                        <p class="adm-kpi-sub"><%= withdrawnPage == 1 ? (withdrawnKeyword.isEmpty() ? "등록된 탈퇴 기록이 없습니다." : "검색 조건에 맞는 탈퇴 기록이 없습니다.") : "이 페이지에 표시할 탈퇴 기록이 없습니다." %></p>
+                    <% } else { %>
+                        <div class="adm-table-wrap">
+                            <table class="adm-table">
+                                <thead><tr><th>아이디</th><th>이름</th><th>권한</th><th>탈퇴일</th></tr></thead>
+                                <tbody>
+                                    <% for (String[] member : withdrawnMembers) { %>
+                                        <tr>
+                                            <td><strong><%= esc(member[0]) %></strong></td>
+                                            <td><%= esc(member[1] == null || member[1].isBlank() ? "—" : member[1]) %></td>
+                                            <td><%= esc(member[2]) %></td>
+                                            <td><%= esc(member[3] == null ? "미기록" : member[3]) %></td>
+                                        </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
+                    <% } %>
+                    <% if (withdrawnMembers != null && (withdrawnPage > 1 || withdrawnHasNext)) { %>
+                        <form method="get" action="Admin.wa" class="adm-member-search adm-withdrawn-pages">
+                            <input type="hidden" name="tab" value="crm">
+                            <input type="hidden" name="sub" value="crm-5">
+                            <input type="hidden" name="withdrawnKeyword" value="<%= esc(withdrawnKeyword) %>">
+                            <% if (withdrawnPage > 1) { %>
+                                <button type="submit" name="withdrawnPage" value="<%= withdrawnPage - 1 %>" class="adm-btn adm-btn-sm adm-btn-outline">이전</button>
+                            <% } %>
+                            <span><%= withdrawnPage %> 페이지</span>
+                            <% if (withdrawnHasNext) { %>
+                                <button type="submit" name="withdrawnPage" value="<%= withdrawnPage + 1 %>" class="adm-btn adm-btn-sm adm-btn-outline">다음</button>
+                            <% } %>
+                        </form>
+                    <% } %>
+                </div>
+            </div>
+            <% } %>
         </section>
 
 
@@ -1008,7 +1073,8 @@
             </div>
             <div class="adm-sub-tabs">
                 <button type="button" class="adm-sub-btn" id="subbtn-dash-1" onclick="switchSub('dashboard','dash-1')">종합 현황 · 운영 브리핑</button>
-                <button type="button" class="adm-sub-btn" id="subbtn-dash-2" onclick="switchSub('dashboard','dash-2')">기간별 통계 · 성과 분석</button>
+                <button type="button" class="adm-sub-btn" id="subbtn-dash-2" onclick="switchSub('dashboard','dash-2')">기간별 실적</button>
+                <button type="button" class="adm-sub-btn" id="subbtn-dash-3" onclick="switchSub('dashboard','dash-3')">프로젝트별 성과</button>
             </div>
 
             <!-- 종합 현황 · 운영 브리핑 -->
@@ -1047,7 +1113,7 @@
                                 <div class="adm-kpi-sub">현재 승인 상태의 마감 판정 중 성공 <%= nf.format(overview.getSuccessfulProjects()) %>건 / 실패 <%= nf.format(overview.getFailedProjects()) %>건</div>
                             </div>
                         </div>
-                        <div class="adm-kpi-sub">유효 신청액은 취소·환불·실패를 제외한 현재 주문 금액입니다. 펀딩 성공률은 현재 승인 상태의 마감 판정 기준으로, 수정·취소·반려 등의 상태는 제외하며 결제 성공률과 다릅니다. 기간별 실적은 <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" onclick="switchSub('dashboard','dash-2')">기간별 통계</button>에서 확인할 수 있습니다.</div>
+                        <div class="adm-kpi-sub">유효 신청액은 취소·환불·실패를 제외한 현재 주문 금액입니다. 펀딩 성공률은 현재 승인 상태의 마감 판정 기준으로, 수정·취소·반려 등의 상태는 제외하며 결제 성공률과 다릅니다. <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" onclick="switchSub('dashboard','dash-2')">기간별 실적 보기</button></div>
                     </div>
 
                     <div class="adm-card adm-overview-attention">
@@ -1113,6 +1179,16 @@
                         </div>
                         <div class="adm-kpi-sub">심사·모집·정산은 프로젝트 건수, 결제 처리는 주문 건수입니다. 각 단계는 업무 관제용 상태이며 단순 합산하지 않습니다.</div>
                     </div>
+
+                    <article class="adm-card adm-chart-card" data-admin-chart="projects">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title">프로젝트 진행 현황</h3>
+                            <div class="adm-chart-actions"><span class="adm-pill pill-info">현재 상태</span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="projects" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
+                        </div>
+                        <p class="adm-chart-note">심사 상태 우선 분류 · 승인 프로젝트는 모집/마감 판정 기준. 기간 선택과 무관합니다.</p>
+                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
+                        <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="현재 진행 단계별 프로젝트 수"></canvas></div></div>
+                    </article>
 
                     <details class="adm-card adm-analytics-details">
                         <summary><span class="adm-card-title">참고 지표 및 운영 신호</span><span class="adm-kpi-sub">누적 기록 · 자세히 보기</span></summary>
@@ -1202,9 +1278,33 @@
                         <% } %>
                     </div>
                 </details>
+                <details class="adm-card adm-analytics-details">
+                    <summary><span class="adm-card-title">카테고리별 전체 성과 요약</span><span class="adm-pill pill-info">전체 기간 · 현재 상태</span></summary>
+                    <div class="adm-table-wrap">
+                        <table class="adm-table">
+                            <thead><tr><th>카테고리</th><th>프로젝트 수</th><th>등록 모금액</th><th>정상 결제액</th><th>평균 달성률</th><th>총 서포터</th></tr></thead>
+                            <tbody>
+                                <% if (categoryStats == null) { %>
+                                    <tr><td colspan="6" class="adm-performance-empty adm-analytics-error">카테고리 요약 조회 실패. 다시 조회해 주세요.</td></tr>
+                                <% } else if (categoryStats.isEmpty()) { %>
+                                    <tr><td colspan="6" class="adm-performance-empty">집계할 카테고리가 없습니다.</td></tr>
+                                <% } else { for (String[] c : categoryStats) { %>
+                                    <tr>
+                                        <td><strong><%= esc(c[0]) %></strong></td>
+                                        <td><%= c[1] %>건</td>
+                                        <td style="font-weight:800; color:#00a2a2;"><%= nf.format(parseLongSafe(c[2])) %>원</td>
+                                        <td><%= nf.format(parseLongSafe(c[5])) %>원</td>
+                                        <td><%= c[3] %>%</td>
+                                        <td><%= nf.format(parseIntSafe(c[4])) %>명</td>
+                                    </tr>
+                                <% }} %>
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
             </div>
 
-            <!-- 기간별 통계 · 기존 성과 분석 -->
+            <!-- 기간별 실적 -->
             <div class="adm-sub-panel" id="sub-dash-2">
                 <div class="adm-card">
                     <div class="adm-card-head">
@@ -1220,6 +1320,9 @@
                                 <button type="submit" name="period" value="<%= option.getCode() %>" class="adm-btn adm-btn-sm <%= periodRange == option ? "adm-btn-dark" : "adm-btn-outline" %>" aria-pressed="<%= periodRange == option %>"><%= option.getLabel() %></button>
                             <% } %>
                         </form>
+                    </div>
+                    <div class="adm-period-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" onclick="switchSub('dashboard','dash-3')">프로젝트별 성과 보기</button>
                     </div>
                     <% if (periodStats == null) { %>
                         <p role="alert" class="adm-analytics-error">기간별 통계를 조회하지 못했습니다. 실제 0건과 다릅니다. 다시 조회해 주세요.</p>
@@ -1270,9 +1373,8 @@
                     <% } %>
                 </div>
 
-                <!-- 핵심 통계 3종: 기간별 실적과 현재 상태는 서로 구분한다. -->
                 <div class="adm-chart-grid">
-                    <article class="adm-card adm-chart-card adm-chart-wide" data-admin-chart="trend">
+                    <article class="adm-card adm-chart-card" data-admin-chart="trend">
                         <div class="adm-card-head">
                             <h3 class="adm-card-title">펀딩 신청 · 결제 추이</h3>
                             <div class="adm-chart-actions"><span class="adm-pill pill-info"><%= periodRange.getLabel() %></span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="trend" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
@@ -1280,15 +1382,6 @@
                         <p class="adm-chart-note">유효 신청액(신청일)과 정상 결제액(완료일, 기존 주문은 신청일 대체)을 비교합니다.</p>
                         <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
                         <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="날짜별 유효 펀딩 신청액과 정상 결제액"></canvas></div></div>
-                    </article>
-                    <article class="adm-card adm-chart-card" data-admin-chart="projects">
-                        <div class="adm-card-head">
-                            <h3 class="adm-card-title">프로젝트 진행 현황</h3>
-                            <div class="adm-chart-actions"><span class="adm-pill pill-info">현재 상태</span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="projects" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
-                        </div>
-                        <p class="adm-chart-note">심사 상태 우선 분류 · 승인 프로젝트는 모집/마감 판정 기준. 기간 선택과 무관합니다.</p>
-                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
-                        <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="현재 진행 단계별 프로젝트 수"></canvas></div></div>
                     </article>
                     <article class="adm-card adm-chart-card" data-admin-chart="categories">
                         <div class="adm-card-head">
@@ -1318,44 +1411,26 @@
                         </div>
                 </details>
                 <% } %>
+            </div>
 
-                <details class="adm-card adm-analytics-details">
-                    <summary><span class="adm-card-title">카테고리별 전체 성과 요약</span><span class="adm-pill pill-info">전체 기간 · 현재 상태</span></summary>
-                    <div class="adm-table-wrap">
-                        <table class="adm-table">
-                            <thead><tr><th>카테고리</th><th>프로젝트 수</th><th>등록 모금액</th><th>정상 결제액</th><th>평균 달성률</th><th>총 서포터</th></tr></thead>
-                            <tbody>
-                                <% if (categoryStats == null) { %>
-                                    <tr><td colspan="6" class="adm-performance-empty adm-analytics-error">카테고리 요약 조회 실패. 다시 조회해 주세요.</td></tr>
-                                <% } else if (categoryStats.isEmpty()) { %>
-                                    <tr><td colspan="6" class="adm-performance-empty">집계할 카테고리가 없습니다.</td></tr>
-                                <% } else { for (String[] c : categoryStats) { %>
-                                    <tr>
-                                        <td><strong><%= esc(c[0]) %></strong></td>
-                                        <td><%= c[1] %>건</td>
-                                        <td style="font-weight:800; color:#00a2a2;"><%= nf.format(parseLongSafe(c[2])) %>원</td>
-                                        <td><%= nf.format(parseLongSafe(c[5])) %>원</td>
-                                        <td><%= c[3] %>%</td>
-                                        <td><%= nf.format(parseIntSafe(c[4])) %>명</td>
-                                    </tr>
-                                <% }} %>
-                            </tbody>
-                        </table>
-                    </div>
-                </details>
-
+            <div class="adm-sub-panel" id="sub-dash-3">
                 <div class="adm-card" id="project-performance">
                     <div class="adm-card-head">
                         <h3 class="adm-card-title">프로젝트별 상세 성과</h3>
-                        <span class="adm-pill pill-info"><%= periodRange.getLabel() %> · 달성률은 현재 상태</span>
+                        <% if (periodStats != null) { %>
+                            <span class="adm-pill pill-info">조회 기간 <%= esc(periodStats.getCurrentWindow().getLabel()) %></span>
+                        <% } %>
                     </div>
-                    <p class="adm-chart-note">조회·신청은 조회일·신청일, 결제는 완료일(미기록 시 신청일) 기준입니다. 신청 비율 = 유효 신청건수 / 상세페이지 조회 로그 수로, 사용자별 전환율이 아니므로 100%를 넘을 수 있으며 조회수가 0이면 비율을 표시하지 않습니다. 달성률은 현재 프로젝트에 저장된 수치입니다. 활동이 없는 프로젝트도 표시하며, 삭제된 프로젝트의 로그 및 주문은 목록에 포함되지 않습니다.</p>
-                    <form method="get" action="Admin.wa#project-performance" id="project-performance-filter" class="adm-performance-filter">
+                    <form method="get" action="Admin.wa" class="adm-performance-filter">
                         <input type="hidden" name="tab" value="dashboard">
-                        <input type="hidden" name="sub" value="dash-2">
-                        <input type="hidden" name="period" value="<%= periodRange.getCode() %>">
+                        <input type="hidden" name="sub" value="dash-3">
                         <input type="hidden" name="filter" value="<%= esc(filter) %>">
                         <input type="hidden" name="target" value="projects">
+                        <label>조회 기간<select name="period" class="adm-select">
+                            <% for (AdminPeriodDTO.Range option : AdminPeriodDTO.Range.values()) { %>
+                                <option value="<%= option.getCode() %>" <%= periodRange == option ? "selected" : "" %>><%= option.getLabel() %></option>
+                            <% } %>
+                        </select></label>
                         <label>프로젝트 검색<input type="search" name="analyticsKeyword" value="<%= esc(projectReport.getKeyword()) %>" class="adm-input" placeholder="프로젝트명 또는 ID" maxlength="100"></label>
                         <label>카테고리<select name="analyticsCategory" class="adm-select">
                             <option value="">전체 카테고리</option>
@@ -1374,7 +1449,10 @@
                         <button type="submit" class="adm-btn adm-btn-dark">조회</button>
                         <button type="submit" name="mode" value="exportAnalyticsCsv" class="adm-btn adm-btn-outline" <%= projectReport.isAvailable() ? "" : "disabled" %>>검색 조건 CSV</button>
                     </form>
-                    <p class="adm-chart-note">CSV는 입력한 검색·카테고리·정렬 조건에 해당하는 전체 페이지를 다운로드 시점 기준으로 집계합니다.</p>
+                    <details class="adm-performance-guide">
+                        <summary>지표 및 CSV 집계 기준</summary>
+                        <p class="adm-chart-note">조회·신청은 조회일·신청일, 결제는 완료일(미기록 시 신청일) 기준입니다. 신청 비율은 유효 신청건수 / 상세페이지 조회 로그 수이며, 100%를 넘을 수 있습니다. 조회수가 0이면 비율을 표시하지 않습니다. 달성률은 현재 프로젝트에 저장된 수치입니다. 활동이 없는 프로젝트도 표시하며, 삭제된 프로젝트의 기록은 목록에서 제외합니다. CSV는 입력한 조건의 전체 결과를 다운로드 시점에 집계합니다.</p>
+                    </details>
                     <div class="adm-table-wrap">
                         <table class="adm-table">
                             <thead><tr><th>ID</th><th>프로젝트명</th><th>카테고리</th><th>조회수</th><th>유효 신청건수</th><th>신청 비율</th><th>결제건수</th><th>정상 결제액</th><th>현재 달성률</th></tr></thead>
@@ -1400,13 +1478,20 @@
                         </table>
                     </div>
                     <% if (projectReport.isAvailable()) { %>
-                        <div class="adm-performance-pages">
+                        <form method="get" action="Admin.wa" class="adm-performance-pages">
+                            <input type="hidden" name="tab" value="dashboard">
+                            <input type="hidden" name="sub" value="dash-3">
+                            <input type="hidden" name="period" value="<%= periodRange.getCode() %>">
+                            <input type="hidden" name="filter" value="<%= esc(filter) %>">
+                            <input type="hidden" name="analyticsKeyword" value="<%= esc(projectReport.getKeyword()) %>">
+                            <input type="hidden" name="analyticsCategory" value="<%= esc(projectReport.getCategory()) %>">
+                            <input type="hidden" name="analyticsSort" value="<%= projectReport.getSort().getCode() %>">
                             <span>검색 결과 <%= nf.format(projectReport.getTotalCount()) %>건 · <%= projectReport.getPage() %> / <%= projectReport.getPageCount() %> 페이지</span>
                             <div>
-                                <button type="submit" form="project-performance-filter" name="analyticsPage" value="<%= projectReport.getPage() - 1 %>" class="adm-btn adm-btn-sm adm-btn-outline" <%= projectReport.getPage() <= 1 ? "disabled" : "" %>>이전</button>
-                                <button type="submit" form="project-performance-filter" name="analyticsPage" value="<%= projectReport.getPage() + 1 %>" class="adm-btn adm-btn-sm adm-btn-outline" <%= projectReport.getPage() >= projectReport.getPageCount() ? "disabled" : "" %>>다음</button>
+                                <button type="submit" name="analyticsPage" value="<%= projectReport.getPage() - 1 %>" class="adm-btn adm-btn-sm adm-btn-outline" <%= projectReport.getPage() <= 1 ? "disabled" : "" %>>이전</button>
+                                <button type="submit" name="analyticsPage" value="<%= projectReport.getPage() + 1 %>" class="adm-btn adm-btn-sm adm-btn-outline" <%= projectReport.getPage() >= projectReport.getPageCount() ? "disabled" : "" %>>다음</button>
                             </div>
-                        </div>
+                        </form>
                     <% } %>
                 </div>
             </div>
@@ -1459,7 +1544,9 @@
                     <div style="display:flex; gap:10px; flex-wrap:wrap;">
                         <a href="Admin.wa?mode=exportCsv&target=orders" class="adm-btn adm-btn-green"><i class="fa-solid fa-download"></i> 결제/주문 전체 백업</a>
                         <a href="Admin.wa?mode=exportCsv&target=settlement" class="adm-btn adm-btn-blue"><i class="fa-solid fa-download"></i> 정산 원장 전체 백업</a>
-                        <a href="Admin.wa?mode=exportCsv&target=members" class="adm-btn adm-btn-purple"><i class="fa-solid fa-download"></i> 회원 전체 백업</a>
+                        <% if (canViewWithdrawn) { %>
+                            <a href="Admin.wa?mode=exportCsv&target=members" class="adm-btn adm-btn-purple"><i class="fa-solid fa-download"></i> 회원 전체 백업</a>
+                        <% } %>
                         <a href="Admin.wa?mode=exportCsv&target=audit" class="adm-btn adm-btn-dark"><i class="fa-solid fa-download"></i> 작업 감사 로그 백업</a>
                     </div>
                 </div>
@@ -1702,7 +1789,7 @@
 <%@ include file="wadiz_footer.jsp" %>
 
 <script type="application/json" id="adminChartData"><%= adminChartDataJson %></script>
-<script src="wadiz_admin_charts.js?v=3"></script>
+<script src="wadiz_admin_charts.js?v=4"></script>
 <script src="wadiz_admin_purchase.js?v=2"></script>
 <script src="wadiz_admin_settlement.js?v=2"></script>
 <script>
@@ -1722,11 +1809,23 @@ window.addEventListener('DOMContentLoaded', () => {
     let tab = INITIAL_TAB;
     if (tab === 'settlement' || tab === 'orders') tab = 'finance';
     if (!DEFAULT_SUB[tab]) tab = 'dashboard';
-    const sub = INITIAL_SUB || DEFAULT_SUB[tab];
+    const oldPerformanceLink = tab === 'dashboard' && INITIAL_SUB === 'dash-2'
+        && window.location.hash === '#project-performance';
+    const sub = oldPerformanceLink ? 'dash-3' : INITIAL_SUB || DEFAULT_SUB[tab];
     switchTab(tab, sub);
-    if (tab === 'dashboard' && sub === 'dash-2' && window.location.hash === '#project-performance') {
-        const performance = document.getElementById('project-performance');
-        if (performance) requestAnimationFrame(() => performance.scrollIntoView({ block: 'start' }));
+
+    const supporterSearch = document.getElementById('supporter-search');
+    const withdrawnSearchLink = document.getElementById('withdrawn-search-link');
+    if (supporterSearch && withdrawnSearchLink) {
+        const updateWithdrawnLink = () => {
+            const url = new URL(withdrawnSearchLink.href);
+            const keyword = supporterSearch.value.trim();
+            if (keyword) url.searchParams.set('withdrawnKeyword', keyword);
+            else url.searchParams.delete('withdrawnKeyword');
+            withdrawnSearchLink.href = url.toString();
+        };
+        supporterSearch.addEventListener('input', updateWithdrawnLink);
+        updateWithdrawnLink();
     }
 });
 
@@ -1774,20 +1873,31 @@ function switchSub(tab, subId) {
     const sec = document.getElementById('sec-' + tab);
     if (!sec) return;
     if (tab === 'finance' && subId === 'fin-2') subId = 'fin-1';
-    sec.querySelectorAll('.adm-sub-btn').forEach(el => el.classList.remove('active'));
+    sec.querySelectorAll('.adm-sub-btn').forEach(el => {
+        el.classList.remove('active');
+        el.removeAttribute('aria-current');
+    });
     sec.querySelectorAll('.adm-sub-panel').forEach(el => el.classList.remove('active'));
 
     const btn = document.getElementById('subbtn-' + subId);
     const panel = document.getElementById('sub-' + subId);
-    if (btn) btn.classList.add('active');
+    if (btn) {
+        btn.classList.add('active');
+        btn.setAttribute('aria-current', 'page');
+    }
     if (panel) panel.classList.add('active');
 
     const url = new URL(window.location.href);
     url.searchParams.set('tab', tab);
     url.searchParams.set('sub', subId);
+    if (url.hash === '#project-performance') url.hash = '';
+    if (subId !== 'crm-5') {
+        url.searchParams.delete('withdrawnKeyword');
+        url.searchParams.delete('withdrawnPage');
+    }
     history.replaceState(null, '', url.toString());
 
-    if (subId === 'dash-2' && window.AdminDashboardCharts) window.AdminDashboardCharts.render();
+    if (tab === 'dashboard' && panel && window.AdminDashboardCharts) window.AdminDashboardCharts.render(panel);
     if (subId === 'fin-3' && window.AdminPurchaseHistory) window.AdminPurchaseHistory.activate();
     if (subId === 'fin-1' && window.AdminSettlementList) window.AdminSettlementList.activate();
 }
