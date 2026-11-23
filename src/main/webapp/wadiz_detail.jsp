@@ -106,7 +106,7 @@
 
     <div class="detail-main-grid" style="display:grid; grid-template-columns:1fr 390px; gap:32px; align-items:start;">
 
-        <!-- 좌측 컬럼: 4대 시그니처 탭 -->
+        <!-- 좌측 컬럼: 5대 시그니처 탭 -->
         <div>
             <div style="border-radius:16px; overflow:hidden; border:1px solid #e9ecef; margin-bottom:20px; background:#f8f9fa;">
                 <img src="<%= p.getThumbnailUrl() %>" alt="<%= p.getTitle() %>" 
@@ -123,7 +123,7 @@
                 </div>
             </div>
 
-            <!-- 4대 탭 네비게이션 -->
+            <!-- 5대 탭 네비게이션 -->
             <div class="detail-tab-nav">
                 <button type="button" class="detail-tab-btn active" id="dtab-btn-story" onclick="switchDetailTab('story')">
                     📖 스토리
@@ -136,6 +136,9 @@
                 </button>
                 <button type="button" class="detail-tab-btn" id="dtab-btn-policy" onclick="switchDetailTab('policy')">
                     🛡️ 반환 · 정책
+                </button>
+                <button type="button" class="detail-tab-btn" id="dtab-btn-report" onclick="switchDetailTab('report')" style="color:#e03131;">
+                    🚨 신고
                 </button>
             </div>
 
@@ -161,7 +164,7 @@
                         <div style="background:#f8f9fa; padding:16px; border-radius:12px; text-align:center;">
                             <div style="font-size:22px; margin-bottom:6px;">🎁</div>
                             <div style="font-size:13px; font-weight:800; color:#212529;">단독 얼리버드 혜택</div>
-                            <div style="font-size:11.5px; color:#868e96; margin-top:4px;">최대 35% 가격 혜택 구성</div>
+                            <div style="font-size:11.5px; color:#868e96; margin-top:4px;">다구매 시 추가 할인 적용</div>
                         </div>
                         <div style="background:#f8f9fa; padding:16px; border-radius:12px; text-align:center;">
                             <div style="font-size:22px; margin-bottom:6px;">🛡️</div>
@@ -254,12 +257,12 @@
                         <div class="news-item-header" onclick="this.parentElement.classList.toggle('open')">
                             <div>
                                 <span class="news-cat-tag" style="background:#fff3bf; color:#f08c00;">📢 안내사항</span>
-                                <strong style="font-size:14.5px; color:#212529;">자주 묻는 리워드 옵션 구성 및 배송지 변경 방법 안내</strong>
+                                <strong style="font-size:14.5px; color:#212529;">자주 묻는 리워드 수량 할인 및 배송지 변경 방법 안내</strong>
                             </div>
                             <span style="font-size:12px; color:#868e96; white-space:nowrap;">2026-11-08 <i class="fa-solid fa-chevron-down" style="margin-left:6px;"></i></span>
                         </div>
                         <div class="news-item-body">
-                            우측 리워드 선택창에서 <strong>슈퍼얼리버드 싱글(1개) / 더블(2개) / 패밀리 풀패키지</strong> 중 원하시는 구성을 선택해 장바구니에 담거나 즉시 펀딩하실 수 있습니다. 결제 후 배송지 변경이나 영수증 출력은 언제든 <strong>[마이페이지 &gt; 주문 상세]</strong>에서 가능합니다.
+                            우측 수량 선택창에서 원하시는 수량을 선택하시면 다구매 할인이 자동 적용됩니다. 결제 후 배송지 변경이나 영수증 출력은 언제든 <strong>[마이페이지 &gt; 주문 상세]</strong>에서 가능합니다.
                         </div>
                     </div>
                 </div>
@@ -294,7 +297,6 @@
                             아직 작성된 응원 리뷰가 없습니다. 첫 번째 응원 주인공이 되어보세요!
                         </div>
                     <% } else { 
-                        // 1. 원글(질문/리뷰)과 메이커 답변 분리
                         List<String[]> parentList = new ArrayList<String[]>();
                         List<String[]> replyList = new ArrayList<String[]>();
                         for (String[] c : comments) {
@@ -305,19 +307,16 @@
                             }
                         }
 
-                        // 2. 답변을 해당 원글(comment_id) 아래로 매핑
                         Map<String, List<String[]>> replyMap = new HashMap<String, List<String[]>>();
-                        Collections.reverse(replyList); // 답변은 작성 시간순(오래된 순)으로 정렬
+                        Collections.reverse(replyList);
                         for (String[] r : replyList) {
                             String rc = r[2];
                             String targetParentId = null;
 
-                            // [메이커 답변#123] 형식에서 부모 ID 추출
                             if (rc.startsWith("[메이커 답변#")) {
                                 int closeIdx = rc.indexOf("]");
                                 if (closeIdx > 8) targetParentId = rc.substring(8, closeIdx).trim();
                             }
-                            // 기존 구버전 답변([메이커 답변] @이름 ...)은 해당 작성자의 최신 글에 자동 연결
                             if (targetParentId == null) {
                                 for (String[] par : parentList) {
                                     if (rc.contains("@" + par[0])) {
@@ -334,7 +333,6 @@
                             }
                         }
 
-                        // 3. 원글 출력 후 바로 아래에 해당 답변들 계단식 출력
                         for (String[] c : parentList) { 
                             String cWriterName = c[0];
                             String cWriterId = c[1];
@@ -347,7 +345,6 @@
                             boolean canDel = isAdmin || (sessionUserId != null && sessionUserId.equals(cWriterId));
                             List<String[]> childReplies = replyMap.get(cId);
                     %>
-                        <!-- 원글 (질문 / 리뷰) -->
                         <div style="padding:16px; border-bottom:<%= (childReplies != null && !childReplies.isEmpty()) ? "none" : "1px solid #f1f3f5" %>; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
                             <div>
                                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px; flex-wrap:wrap;">
@@ -377,7 +374,6 @@
                             <% } %>
                         </div>
 
-                        <!-- 해당 원글에 달린 메이커 답변 목록 -->
                         <% if (childReplies != null && !childReplies.isEmpty()) {
                             for (String[] r : childReplies) {
                                 String rWriterName = r[0];
@@ -441,10 +437,44 @@
                     </table>
                 </div>
             </div>
+            
+            <!-- [탭 5] 프로젝트 신고 -->
+            <div class="detail-tab-pane" id="dtab-pane-report">
+                <div class="panel">
+                    <h3 style="color:#e03131;">🚨 프로젝트 신고하기</h3>
+                    <div style="background:#fff5f5; border:1px solid #ffc9c9; border-radius:12px; padding:14px 16px; margin-bottom:18px; font-size:13px; color:#c92a2a; line-height:1.6;">
+                        허위·과장 광고, 타인 지식재산권 침해, 시중 유통 제품 재판매 등 운영 정책에 위반되는 프로젝트라면 아래 양식으로 신고해 주세요. 접수된 신고는 관리자가 확인 후 조치합니다.
+                    </div>
 
+                    <form action="Support.wa" method="post" onsubmit="return prepareReportSubmit()">
+                        <input type="hidden" name="mode" value="write">
+                        <input type="hidden" name="category" value="메이커/입점">
+                        <input type="hidden" name="writer_name" value="<%= (sessionUserName != null && !sessionUserName.isEmpty()) ? sessionUserName : "익명서포터" %>">
+                        <input type="hidden" name="is_secret" value="1">
+                        <input type="hidden" name="title" id="reportFinalTitle" value="">
+
+                        <label class="input-label">신고 사유 선택 *</label>
+                        <select id="reportReasonSelect" class="input-field" style="margin-bottom:12px;">
+                            <option value="허위·과장 광고 의심">허위·과장 광고 의심</option>
+                            <option value="타사 제품 도용 / 지식재산권 침해">타사 제품 도용 / 지식재산권 침해</option>
+                            <option value="시중 기존 유통 제품 재판매">시중 기존 유통 제품 재판매</option>
+                            <option value="부적절한 콘텐츠 / 법령 위반">부적절한 콘텐츠 / 법령 위반</option>
+                            <option value="기타 운영 정책 위반">기타 운영 정책 위반</option>
+                        </select>
+
+                        <label class="input-label">상세 신고 내용 *</label>
+                        <textarea name="content" id="reportDetailText" class="input-field" rows="4"
+                                  placeholder="신고 사유와 근거(링크, 상세 설명 등)를 구체적으로 작성해 주세요." required style="margin-bottom:14px;"></textarea>
+
+                        <button type="submit" style="width:100%; padding:13px; background:#e03131; color:#fff; border:none; border-radius:10px; font-size:14px; font-weight:800; cursor:pointer;">
+                            🚨 관리자 센터로 신고 접수하기
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
 
-        <!-- 우측 컬럼: 펀딩 현황 + 메이커 신뢰도 + 리워드 옵션 선택 -->
+        <!-- 우측 컬럼: 펀딩 현황 + 메이커 신뢰도 + 수량 선택 -->
         <aside style="position:sticky; top:24px;">
 
             <div class="panel" style="margin-bottom:16px;">
@@ -506,37 +536,43 @@
             </div>
 
             <div class="panel" style="margin-bottom:0;">
-                <h3 style="margin-bottom:12px;">🎁 리워드 옵션 선택</h3>
+                <h3 style="margin-bottom:12px;">📦 수량 선택 (다구매 자동 할인)</h3>
 
-                <div class="reward-option-card selected" onclick="selectRewardCard(this, '[슈퍼얼리버드] 싱글 리워드 세트 (35% 혜택)', 39000)">
+                <div class="reward-option-card selected" id="qty-card-1" onclick="setDetailQty(1)">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                         <span style="font-size:16px; font-weight:900; color:#00c4c4;">39,000원</span>
-                        <span style="font-size:11px; font-weight:800; background:#e6fcf5; color:#0ca678; padding:2px 7px; border-radius:6px;">35% 슈퍼얼리버드</span>
+                        <span style="font-size:11px; font-weight:800; background:#f1f3f5; color:#495057; padding:2px 7px; border-radius:6px;">기본가</span>
                     </div>
-                    <div style="font-size:13.5px; font-weight:800; color:#212529;">[슈퍼얼리버드] 싱글 리워드 세트 (×1)</div>
-                    <div style="font-size:12px; color:#868e96; margin-top:3px;">본품 1세트 + 얼리버드 사은품 + 무료배송</div>
+                    <div style="font-size:13.5px; font-weight:800; color:#212529;">1개 구매</div>
+                    <div style="font-size:12px; color:#868e96; margin-top:3px;">본품 1개 + 무료배송</div>
                 </div>
 
-                <div class="reward-option-card" onclick="selectRewardCard(this, '[얼리버드] 더블 리워드 세트 (42% 혜택)', 69000)">
+                <div class="reward-option-card" id="qty-card-2" onclick="setDetailQty(2)">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span style="font-size:16px; font-weight:900; color:#212529;">69,000원</span>
-                        <span style="font-size:11px; font-weight:800; background:#fff3bf; color:#f08c00; padding:2px 7px; border-radius:6px;">인기 BEST</span>
+                        <div>
+                            <span style="font-size:16px; font-weight:900; color:#212529;">77,000원</span>
+                            <span style="font-size:12px; color:#adb5bd; text-decoration:line-through; margin-left:4px;">78,000원</span>
+                        </div>
+                        <span style="font-size:11px; font-weight:800; background:#e6fcf5; color:#0ca678; padding:2px 7px; border-radius:6px;">1,000원 할인</span>
                     </div>
-                    <div style="font-size:13.5px; font-weight:800; color:#212529;">[얼리버드] 더블 리워드 세트 (×2)</div>
-                    <div style="font-size:12px; color:#868e96; margin-top:3px;">본품 2세트 + 스페셜 기프트 2종 + 무료배송</div>
+                    <div style="font-size:13.5px; font-weight:800; color:#212529;">2개 구매</div>
+                    <div style="font-size:12px; color:#868e96; margin-top:3px;">본품 2개 + 1,000원 즉시 할인 + 무료배송</div>
                 </div>
 
-                <div class="reward-option-card" onclick="selectRewardCard(this, '[VIP 풀패키지] 패밀리 에디션 (50% 혜택)', 99000)">
+                <div class="reward-option-card" id="qty-card-3" onclick="setDetailQty(3)">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span style="font-size:16px; font-weight:900; color:#212529;">99,000원</span>
-                        <span style="font-size:11px; font-weight:800; background:#f1f3f5; color:#495057; padding:2px 7px; border-radius:6px;">50% 최대혜택</span>
+                        <div>
+                            <span style="font-size:16px; font-weight:900; color:#212529;">115,000원</span>
+                            <span style="font-size:12px; color:#adb5bd; text-decoration:line-through; margin-left:4px;">117,000원</span>
+                        </div>
+                        <span style="font-size:11px; font-weight:800; background:#fff3bf; color:#f08c00; padding:2px 7px; border-radius:6px;">2,000원 할인</span>
                     </div>
-                    <div style="font-size:13.5px; font-weight:800; color:#212529;">[VIP 풀패키지] 패밀리 에디션 (×3)</div>
-                    <div style="font-size:12px; color:#868e96; margin-top:3px;">본품 3세트 + VIP 전용 기프트 박스 + 무료배송</div>
+                    <div style="font-size:13.5px; font-weight:800; color:#212529;">3개 구매</div>
+                    <div style="font-size:12px; color:#868e96; margin-top:3px;">본품 3개 + 2,000원 즉시 할인 + 무료배송</div>
                 </div>
 
                 <div style="display:flex; justify-content:space-between; align-items:center; background:#f8f9fa; padding:12px 14px; border-radius:10px; margin:14px 0;">
-                    <span style="font-size:13px; font-weight:800; color:#495057;">수량 선택</span>
+                    <span style="font-size:13px; font-weight:800; color:#495057;">직접 수량 조절</span>
                     <div style="display:flex; align-items:center; gap:10px;">
                         <button type="button" onclick="changeDetailQty(-1)" style="width:28px; height:28px; border-radius:6px; border:1px solid #ced4da; background:#fff; font-weight:900; cursor:pointer;">-</button>
                         <strong id="detailQtyText" style="font-size:14.5px; min-width:20px; text-align:center;">1</strong>
@@ -544,24 +580,25 @@
                     </div>
                 </div>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                     <span style="font-size:13.5px; font-weight:800; color:#212529;">총 펀딩 결제 예정 금액</span>
                     <strong id="detailTotalPriceText" style="font-size:22px; font-weight:900; color:#00c4c4;">39,000원</strong>
                 </div>
+                <div id="detailDiscountInfo" style="text-align:right; font-size:12px; font-weight:700; color:#0ca678; margin-bottom:14px; min-height:16px;"></div>
 
                 <form id="directOrderForm" action="OrderForm.wa" method="post">
                     <input type="hidden" name="id" value="<%= p.getId() %>">
                     <input type="hidden" name="product_id" value="<%= p.getId() %>">
                     <input type="hidden" name="productId" value="<%= p.getId() %>">
-                    <input type="hidden" name="reward_name" id="formRewardName" value="[슈퍼얼리버드] 싱글 리워드 세트 (35% 혜택)">
-                    <input type="hidden" name="rewardName" id="formRewardName2" value="[슈퍼얼리버드] 싱글 리워드 세트 (35% 혜택)">
+                    <input type="hidden" name="reward_name" id="formRewardName" value="본품 1개 (기본가)">
+                    <input type="hidden" name="rewardName" id="formRewardName2" value="본품 1개 (기본가)">
                     <input type="hidden" name="unit_price" id="formUnitPrice" value="39000">
                     <input type="hidden" name="price" id="formUnitPrice2" value="39000">
                     <input type="hidden" name="quantity" id="formQuantity" value="1">
                     <input type="hidden" name="amount" id="formTotalAmount" value="39000">
                     <input type="hidden" name="totalAmount" id="formTotalAmount2" value="39000">
                     <button type="submit" class="btn-pay" style="margin-bottom:8px;">
-                        🚀 지금 이 리워드로 펀딩 참여하기
+                        🚀 지금 펀딩 참여하기
                     </button>
                 </form>
 
@@ -570,13 +607,13 @@
                     <input type="hidden" name="id" value="<%= p.getId() %>">
                     <input type="hidden" name="product_id" value="<%= p.getId() %>">
                     <input type="hidden" name="productId" value="<%= p.getId() %>">
-                    <input type="hidden" name="reward_name" id="cartRewardName" value="[슈퍼얼리버드] 싱글 리워드 세트 (35% 혜택)">
-                    <input type="hidden" name="rewardName" id="cartRewardName2" value="[슈퍼얼리버드] 싱글 리워드 세트 (35% 혜택)">
+                    <input type="hidden" name="reward_name" id="cartRewardName" value="본품 1개 (기본가)">
+                    <input type="hidden" name="rewardName" id="cartRewardName2" value="본품 1개 (기본가)">
                     <input type="hidden" name="unit_price" id="cartUnitPrice" value="39000">
                     <input type="hidden" name="price" id="cartUnitPrice2" value="39000">
                     <input type="hidden" name="quantity" id="cartQuantity" value="1">
                     <button type="submit" style="width:100%; padding:13px; background:#fff; color:#212529; border:1.5px solid #212529; border-radius:10px; font-size:14px; font-weight:800; cursor:pointer;">
-                        🛒 선택한 리워드 장바구니 담기
+                        🛒 장바구니 담기
                     </button>
                 </form>
             </div>
@@ -647,7 +684,7 @@
 <%@ include file="wadiz_footer.jsp" %>
 
 <script>
-let selectedUnitPrice = 39000;
+const BASE_UNIT_PRICE = 39000;
 let selectedQty = 1;
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -682,36 +719,52 @@ function switchDetailTab(tabName) {
     }
 }
 
-function selectRewardCard(cardEl, rewardTitle, price) {
+function setDetailQty(qty) {
+    selectedQty = Math.max(1, qty);
+    document.getElementById('detailQtyText').textContent = selectedQty;
+
     document.querySelectorAll('.reward-option-card').forEach(c => c.classList.remove('selected'));
-    cardEl.classList.add('selected');
+    const matchCard = document.getElementById('qty-card-' + selectedQty);
+    if (matchCard) matchCard.classList.add('selected');
 
-    selectedUnitPrice = price;
-    document.getElementById('formRewardName').value = rewardTitle;
-    document.getElementById('formRewardName2').value = rewardTitle;
-    document.getElementById('formUnitPrice').value = price;
-    document.getElementById('formUnitPrice2').value = price;
-
-    document.getElementById('cartRewardName').value = rewardTitle;
-    document.getElementById('cartRewardName2').value = rewardTitle;
-    document.getElementById('cartUnitPrice').value = price;
-    document.getElementById('cartUnitPrice2').value = price;
     updateTotalPriceDisplay();
 }
 
 function changeDetailQty(delta) {
-    selectedQty = Math.max(1, selectedQty + delta);
-    document.getElementById('detailQtyText').textContent = selectedQty;
-    document.getElementById('formQuantity').value = selectedQty;
-    document.getElementById('cartQuantity').value = selectedQty;
-    updateTotalPriceDisplay();
+    setDetailQty(selectedQty + delta);
 }
 
 function updateTotalPriceDisplay() {
-    const total = selectedUnitPrice * selectedQty;
+    const discount = Math.max(0, (selectedQty - 1) * 1000);
+    const total = (BASE_UNIT_PRICE * selectedQty) - discount;
+    const rewardTitle = discount > 0
+        ? '본품 ' + selectedQty + '개 (' + discount.toLocaleString() + '원 할인)'
+        : '본품 1개 (기본가)';
+
     document.getElementById('detailTotalPriceText').textContent = total.toLocaleString() + '원';
+    document.getElementById('detailDiscountInfo').textContent = discount > 0
+        ? '🎉 다구매 혜택 ' + discount.toLocaleString() + '원 할인 적용됨'
+        : '';
+
+    document.getElementById('formRewardName').value = rewardTitle;
+    document.getElementById('formRewardName2').value = rewardTitle;
+    document.getElementById('formUnitPrice').value = total;
+    document.getElementById('formUnitPrice2').value = total;
+    document.getElementById('formQuantity').value = 1;
     document.getElementById('formTotalAmount').value = total;
     document.getElementById('formTotalAmount2').value = total;
+
+    document.getElementById('cartRewardName').value = rewardTitle;
+    document.getElementById('cartRewardName2').value = rewardTitle;
+    document.getElementById('cartUnitPrice').value = total;
+    document.getElementById('cartUnitPrice2').value = total;
+    document.getElementById('cartQuantity').value = 1;
+}
+
+function prepareReportSubmit() {
+    const reason = document.getElementById('reportReasonSelect').value;
+    document.getElementById('reportFinalTitle').value = '[프로젝트 신고 #' + <%= p.getId() %> + '] ' + reason;
+    return confirm('이 프로젝트를 관리자에게 신고 접수하시겠습니까?');
 }
 
 function openMakerInquiryModal() {
@@ -730,7 +783,6 @@ function prepareInquiryText() {
 
 <style>
 @media screen and (max-width: 768px) {
-    /* 1. 전체 컨테이너 좌우 여백 및 가로 넘침 방지 */
     .container {
         width: 100% !important;
         max-width: 100% !important;
@@ -739,29 +791,25 @@ function prepareInquiryText() {
         box-sizing: border-box !important;
     }
 
-    /* 2. 제목 크기 모바일 최적화 */
     .container h1 {
         font-size: 20px !important;
         line-height: 1.4 !important;
         word-break: keep-all;
     }
 
-    /* 3. PC 2단 레이아웃(좌측 스토리 + 우측 리워드) -> 모바일 세로 1단 전환 */
     .detail-main-grid {
         grid-template-columns: 1fr !important;
         gap: 20px !important;
     }
 
-    /* 그리드 내부 자식이 화면 폭(440px)을 뚫고 나가는 현상 원천 차단 */
     .detail-main-grid > div,
     .detail-main-grid > aside {
         min-width: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
-        position: static !important; /* 모바일에서 사이드바 sticky 해제 */
+        position: static !important;
     }
 
-    /* 4. 대표 이미지 크기 화면에 딱 맞게 조정 */
     .detail-main-grid img {
         width: 100% !important;
         max-width: 100% !important;
@@ -769,7 +817,6 @@ function prepareInquiryText() {
         max-height: 320px !important;
     }
 
-    /* 5. 4대 탭 네비게이션 (스토리/새소식/리뷰/정책) 가로 스와이프 허용 */
     .detail-tab-nav {
         display: flex !important;
         overflow-x: auto !important;
@@ -787,7 +834,6 @@ function prepareInquiryText() {
         flex-shrink: 0 !important;
     }
 
-    /* 6. 패널 내부 여백 축소 및 스토리 3단 카드 -> 1단 전환 */
     .panel {
         padding: 18px 14px !important;
     }
@@ -796,7 +842,6 @@ function prepareInquiryText() {
         gap: 10px !important;
     }
 
-    /* 7. 상품정보 제공고시 테이블 줄바꿈 처리 */
     .spec-info-table {
         display: table !important;
         width: 100% !important;
@@ -815,7 +860,6 @@ function prepareInquiryText() {
         word-break: break-word;
     }
 
-    /* 8. 리뷰/문의 입력 폼 세로 배치 */
     .detail-comment-row {
         flex-direction: column !important;
         gap: 8px !important;
@@ -828,7 +872,6 @@ function prepareInquiryText() {
         box-sizing: border-box !important;
     }
 
-    /* 9. 하단 연관 프로젝트 4열 -> 모바일 2열 배치 */
     .detail-related-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 12px !important;
