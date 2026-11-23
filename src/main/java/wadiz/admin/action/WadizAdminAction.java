@@ -14,6 +14,7 @@ import wadiz.admin.dao.AdminAutoPilotDAO;
 import wadiz.admin.dao.AdminAnalyticsDAO;
 import wadiz.admin.dao.AdminDAO;
 import wadiz.admin.dao.AdminPurchaseDAO;
+import wadiz.admin.dao.AdminSettlementListDAO;
 import wadiz.admin.dto.AdminAnalyticsDTO;
 import wadiz.admin.dto.AdminPeriodDTO;
 import wadiz.admin.dto.AdminProjectPerformanceDTO;
@@ -37,8 +38,8 @@ public class WadizAdminAction implements Action {
 
         String mode = request.getParameter("mode");
 
-        if ("purchaseProjects".equals(mode) || "purchaseOrders".equals(mode)) {
-            purchaseHistory(request, response, gson, mode);
+        if ("purchaseProjects".equals(mode) || "purchaseOrders".equals(mode) || "settlementProjects".equals(mode)) {
+            financeHistory(request, response, gson, mode);
             return null;
         }
 
@@ -135,9 +136,6 @@ public class WadizAdminAction implements Action {
         Map<Integer, String[]> projectMetaMap = adminDao.getProjectMetaMap();
         Map<Integer, String[]> aiProjectScores = autoDao.evaluateAllProjects(allProjects);
 
-        // 3. 정산 관리
-        List<String[]> settlementList = adminDao.getSettlementProjects();
-
         // 4. 주문 및 결제 관제
         List<String[]> anomalyOrders = adminDao.getAnomalyOrders();
 
@@ -194,7 +192,6 @@ public class WadizAdminAction implements Action {
         request.setAttribute("projectPerformanceReport", projectReport);
         request.setAttribute("projectMetaMap", projectMetaMap);
         request.setAttribute("aiProjectScores", aiProjectScores);
-        request.setAttribute("settlementList", settlementList);
         request.setAttribute("anomalyOrders", anomalyOrders);
         request.setAttribute("memberList", memberList);
         request.setAttribute("makerList", makerList);
@@ -255,7 +252,7 @@ public class WadizAdminAction implements Action {
         return lines;
     }
 
-    private void purchaseHistory(HttpServletRequest request, HttpServletResponse response, Gson gson, String mode)
+    private void financeHistory(HttpServletRequest request, HttpServletResponse response, Gson gson, String mode)
             throws Exception {
         response.setHeader("Cache-Control", "no-store");
         HttpSession session = request.getSession(false);
@@ -274,7 +271,10 @@ public class WadizAdminAction implements Action {
         String sort = purchaseParam(request, "sort");
         try {
             Map<String, Object> data;
-            if ("purchaseProjects".equals(mode)) {
+            if ("settlementProjects".equals(mode)) {
+                data = new AdminSettlementListDAO().projects(keyword, !"all".equals(request.getParameter("scope")),
+                        purchaseParam(request, "stage"), purchaseParam(request, "status"), sort, page);
+            } else if ("purchaseProjects".equals(mode)) {
                 data = dao.projects(keyword, purchaseParam(request, "stage"), payment, sort, page,
                         "all".equals(request.getParameter("scope")));
             } else {

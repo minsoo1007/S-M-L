@@ -1,12 +1,16 @@
 package wadiz.admin.action;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import wadiz.admin.dao.AdminAutoPilotDAO;
 import wadiz.admin.dao.AdminDAO;
+import wadiz.admin.dao.AdminSettlementApprovalDAO;
 import wadiz.common.Action;
 import wadiz.common.ActionForward;
+import wadiz.order.payment.FundingWeb;
 
 public class WadizAdminStatusAction implements Action {
     @Override
@@ -183,12 +187,43 @@ public class WadizAdminStatusAction implements Action {
             // =================================================================
             // [3. 정산 관리 제어]
             // =================================================================
-            case "SETTLE_APPROVE": {
-                int productId = parseIntSafe(request.getParameter("productId"), 0);
-                if (productId > 0) {
-                    adminDao.approveSettlement(productId, adminId);
-                    toastMsg = "프로젝트 #" + productId + " 메이커 정산(80%) 승인이 완료되었습니다.";
+            case "SETTLE_APPROVE":
+            case "SETTLE_APPROVE_SELECTED": {
+                HttpSession approvalSession = request.getSession(false);
+                String approver = FundingWeb.user(approvalSession);
+                if (approver == null || !"admin".equalsIgnoreCase(String.valueOf(approvalSession.getAttribute("role")))) {
+                    response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                    return null;
                 }
+                if (!"POST".equalsIgnoreCase(request.getMethod())) {
+                    response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+                    return null;
+                }
+                if (!FundingWeb.validCsrf(request)) {
+                    response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                    return null;
+                }
+                String[] values = request.getParameterValues("productId");
+                int limit = "SETTLE_APPROVE".equals(cmd) ? 1 : AdminSettlementApprovalDAO.MAX_SELECTION;
+                if (values == null || values.length == 0 || values.length > limit) {
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                    return null;
+                }
+                Set<Integer> ids = new LinkedHashSet<>();
+                for (String value : values) {
+                    int id = parseIntSafe(value, 0);
+                    if (id <= 0) {
+                        response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                        return null;
+                    }
+                    ids.add(id);
+                }
+                AdminSettlementApprovalDAO.Result result = new AdminSettlementApprovalDAO().approve(ids, approver);
+                toastMsg = "정산 승인 " + result.approved + "건"
+                        + " · 조건 미충족/기처리 " + result.skipped + "건"
+                        + " · 처리 실패 " + result.failed + "건";
+                tab = "finance";
+                sub = "fin-1";
                 break;
             }
             case "BULK_REFUND": {
