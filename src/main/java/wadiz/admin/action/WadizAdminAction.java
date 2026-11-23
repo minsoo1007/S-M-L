@@ -106,7 +106,7 @@ public class WadizAdminAction implements Action {
         List<String[]> settlementList = adminDao.getSettlementProjects();
 
         // 4. 주문 및 결제 관제
-        List<String[]> orderLogs = adminDao.getAllOrderLogs();
+        List<String[]> orderLogs = adminDao.getFinanceOrderLogs();
         List<String[]> anomalyOrders = adminDao.getAnomalyOrders();
 
         // 5. 회원 및 메이커 CRM

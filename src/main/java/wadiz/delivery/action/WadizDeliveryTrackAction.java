@@ -27,7 +27,12 @@ public class WadizDeliveryTrackAction implements Action {
         catch (NumberFormatException e) { res.sendError(400); return null; }
 
         String[] shipment;
-        try { shipment = new DeliveryDAO().find(id, user); }
+        boolean adminView = "finance".equals(req.getParameter("view"));
+        if (adminView && !"admin".equalsIgnoreCase(String.valueOf(req.getSession(false).getAttribute("role")))) {
+            res.sendError(403);
+            return null;
+        }
+        try { shipment = adminView ? new DeliveryDAO().findForAdmin(id) : new DeliveryDAO().find(id, user); }
         catch (Exception e) { throw new ServletException(e); }
         if (shipment == null) { res.sendError(404); return null; }
         String carrier = shipment[0], number = shipment[1];
@@ -69,3 +74,4 @@ public class WadizDeliveryTrackAction implements Action {
         return null;
     }
 }
+
