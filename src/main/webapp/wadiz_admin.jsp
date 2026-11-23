@@ -277,10 +277,7 @@
 	                    boolean aWait = "PENDING".equals(sa) || "EDIT_REQ".equals(sa) || "CANCEL_REQ".equals(sa);
 	                    boolean bWait = "PENDING".equals(sb) || "EDIT_REQ".equals(sb) || "CANCEL_REQ".equals(sb);
 	                    if (aWait != bWait) return aWait ? -1 : 1; // 승인 대기 항목 최우선
-	                    String da = sortDateMap.getOrDefault(a.getId(), "");
-	                    String db = sortDateMap.getOrDefault(b.getId(), "");
-	                    int cmp = db.compareTo(da); // 최신 날짜순 (내림차순)
-	                    return cmp != 0 ? cmp : Integer.compare(b.getId(), a.getId());
+	                    return 0; // 나머지는 DB의 최근 처리일(updated_at) 최신순 그대로 유지
 	                });
 	                adminList = sortedAdminList;
 
@@ -1728,7 +1725,7 @@ function filterFinanceOrders() {
             <input type="hidden" name="action" id="rfAction" value="">
             <input type="hidden" name="tab" value="projects">
             <input type="hidden" name="sub" value="proj-1">
-            <input type="hidden" name="filter" value="ALL">
+            <input type="hidden" name="filter" value="<%= esc(filter) %>">
             <input type="hidden" name="productId" id="rfProductId" value="">
 
             <div style="margin-bottom:14px;">
