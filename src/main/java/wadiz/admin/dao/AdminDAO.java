@@ -991,7 +991,7 @@ public class AdminDAO {
         List<String[]> list = new ArrayList<String[]>();
         String sql = "SELECT qna_id, category, user_id, user_name, title, content, COALESCE(answer, '') AS ans, "
                    + "COALESCE(status, 'WAITING') AS st, DATE_FORMAT(created_at, '%Y-%m-%d %H:%i') AS c_dt "
-                   + "FROM wadiz_qna ORDER BY FIELD(COALESCE(status, 'WAITING'), 'WAITING', 'ANSWERED'), qna_id DESC LIMIT 100";
+                   + "FROM wadiz_qna WHERE title NOT LIKE '[프로젝트 신고%' ORDER BY FIELD(COALESCE(status, 'WAITING'), 'WAITING', 'ANSWERED'), qna_id DESC LIMIT 100";
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureQnaTable(conn);
             try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
@@ -1026,6 +1026,79 @@ public class AdminDAO {
                 ps.executeUpdate();
             }
             writeAuditLog(conn, adminId, "QNA_ANSWER", "CS", String.valueOf(qnaId), "1:1 문의 관리자 답변 등록");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+ // [신고 관리] 테이블 및 답변 컬럼 자동 보장
+    private void ensureReportTable(Connection conn) {
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS wadiz_report ("
+              + "report_id INT AUTO_INCREMENT PRIMARY KEY, "
+              + "product_id INT DEFAULT 0, "
+              + "user_id VARCHAR(100) NOT NULL, "
+              + "user_name VARCHAR(100) DEFAULT '', "
+              + "reason_type VARCHAR(100) DEFAULT '기타 신고', "
+              + "content TEXT NOT NULL, "
+              + "answer TEXT, "
+              + "status VARCHAR(20) DEFAULT 'WAITING', "
+              + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+              + "answered_at TIMESTAMP NULL)"
+            );
+        } catch (Exception ignored) {}
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate("ALTER TABLE wadiz_report ADD COLUMN answer TEXT");
+        } catch (Exception ignored) {}
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate("ALTER TABLE wadiz_report ADD COLUMN status VARCHAR(20) DEFAULT 'WAITING'");
+        } catch (Exception ignored) {}
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate("ALTER TABLE wadiz_report ADD COLUMN answered_at TIMESTAMP NULL");
+        } catch (Exception ignored) {}
+    }
+
+ // [신고 관리] wadiz_qna에 '[프로젝트 신고%'로 접수된 신고 목록만 조회
+    public List<String[]> getAllReports() {
+        List<String[]> list = new ArrayList<String[]>();
+        String sql = "SELECT qna_id, category, user_id, user_name, title, content, COALESCE(answer, '') AS ans, "
+                   + "COALESCE(status, 'WAITING') AS st, DATE_FORMAT(created_at, '%Y-%m-%d %H:%i') AS c_dt "
+                   + "FROM wadiz_qna WHERE title LIKE '[프로젝트 신고%' "
+                   + "ORDER BY FIELD(COALESCE(status, 'WAITING'), 'WAITING', 'ANSWERED'), qna_id DESC LIMIT 100";
+        try (Connection conn = DBManager.getConnection()) {
+            DBManager.ensureQnaTable(conn);
+            try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new String[] {
+                        String.valueOf(rs.getInt("qna_id")),
+                        rs.getString("category"),
+                        rs.getString("user_id"),
+                        rs.getString("user_name"),
+                        rs.getString("title"),
+                        rs.getString("content"),
+                        rs.getString("ans"),
+                        rs.getString("st"),
+                        rs.getString("c_dt")
+                    });
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    // [신고 관리] 관리자 신고 답변 등록
+    public void answerReport(int reportId, String answer, String adminId) {
+        String sql = "UPDATE wadiz_qna SET answer = ?, status = 'ANSWERED', answered_at = NOW() WHERE qna_id = ?";
+        try (Connection conn = DBManager.getConnection()) {
+            DBManager.ensureAdminEnterpriseSchema(conn);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, answer);
+                ps.setInt(2, reportId);
+                ps.executeUpdate();
+            }
+            writeAuditLog(conn, adminId, "REPORT_ANSWER", "CS", String.valueOf(reportId), "신고 접수 건 관리자 답변 등록");
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -1133,7 +1206,7 @@ public class AdminDAO {
 
             // 결제/환불/배송 관련 미처리 문의
             String qSql = "SELECT qna_id, user_name, category, title, DATE_FORMAT(created_at, '%Y-%m-%d %H:%i') AS dt "
-                        + "FROM wadiz_qna WHERE status = 'WAITING' ORDER BY qna_id DESC LIMIT 30";
+            		+ "FROM wadiz_qna WHERE status = 'WAITING' AND title NOT LIKE '[프로젝트 신고%' ORDER BY qna_id DESC LIMIT 30";
             try (PreparedStatement ps = conn.prepareStatement(qSql); ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(new String[] {

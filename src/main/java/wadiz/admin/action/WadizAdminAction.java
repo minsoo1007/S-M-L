@@ -196,6 +196,7 @@ public class WadizAdminAction implements Action {
         request.setAttribute("memberList", memberList);
         request.setAttribute("makerList", makerList);
         request.setAttribute("qnaLogs", qnaLogs);
+        request.setAttribute("reportLogs", adminDao.getAllReports());
         request.setAttribute("noticeList", noticeList);
         request.setAttribute("disputeList", disputeList);
         request.setAttribute("bannerList", bannerList);

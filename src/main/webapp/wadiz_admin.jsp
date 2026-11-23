@@ -70,6 +70,9 @@
 
     List<String[]> qnaLogs = (List<String[]>) request.getAttribute("qnaLogs");
     if (qnaLogs == null) qnaLogs = new ArrayList<String[]>();
+    
+    List<String[]> reportLogs = (List<String[]>) request.getAttribute("reportLogs");
+    if (reportLogs == null) reportLogs = new ArrayList<String[]>();
 
     List<String[]> commentLogs = (List<String[]>) request.getAttribute("commentLogs");
     if (commentLogs == null) commentLogs = new ArrayList<String[]>();
@@ -776,7 +779,7 @@
                 <button type="button" class="adm-sub-btn" id="subbtn-cs-1" onclick="switchSub('cs','cs-1')">1:1 문의 (AI 답변)</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-cs-2" onclick="switchSub('cs','cs-2')">리뷰 관리</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-cs-3" onclick="switchSub('cs','cs-3')">공지 · FAQ</button>
-                <button type="button" class="adm-sub-btn" id="subbtn-cs-4" onclick="switchSub('cs','cs-4')">분쟁 조정</button>
+                <button type="button" class="adm-sub-btn" id="subbtn-cs-4" onclick="switchSub('cs','cs-4')">신고 · 분쟁 조정</button>
             </div>
 
             <!-- 1:1 문의 -->
@@ -918,6 +921,49 @@
 
             <!-- 분쟁 조정 -->
             <div class="adm-sub-panel" id="sub-cs-4">
+            <!-- 신고 접수 · 답변 관리 (1:1 문의와 동일 방식) -->
+                <div class="adm-card" style="margin-bottom:16px;">
+                    <div class="adm-card-head">
+                        <h3 class="adm-card-title">🚨 신고 접수 · 답변 관리 (<%= reportLogs.size() %>건)</h3>
+                        <span class="adm-pill pill-bad">신고 접수 내역 직접 답변</span>
+                    </div>
+                    <% if (reportLogs.isEmpty()) { %>
+                        <div style="text-align:center; color:#868e96; padding:24px;">접수된 신고 내역이 없습니다.</div>
+                    <% } else { for (String[] r : reportLogs) {
+                        boolean rWaiting = "WAITING".equalsIgnoreCase(r[7]);
+                    %>
+                        <div style="border:1px solid #e9ecef; border-radius:10px; padding:16px; margin-bottom:12px; background:#fff;">
+                            <div class="adm-card-head" style="margin-bottom:8px;">
+                                <div>
+                                    <span class="adm-pill <%= rWaiting ? "pill-warn" : "pill-ok" %>"><%= rWaiting ? "답변 대기" : "답변 완료" %></span>
+                                    <span class="adm-pill pill-bad"><%= esc(r[1]) %></span>
+                                    <strong style="margin-left:6px;"><%= esc(r[4]) %></strong>
+                                </div>
+                                <span style="font-size:12px; color:#6b7684;">신고자: <%= esc(r[3]) %>(<%= esc(r[2]) %>) · <%= esc(r[8]) %></span>
+                            </div>
+                            <p style="margin:0 0 12px; font-size:13.5px; color:#333d4b; line-height:1.5; white-space:pre-line;"><%= esc(r[5]) %></p>
+
+                            <form action="AdminStatusAction.wa" method="post">
+                                <input type="hidden" name="cmd" value="REPORT_ANSWER">
+                                <input type="hidden" name="tab" value="cs">
+                                <input type="hidden" name="sub" value="cs-4">
+                                <input type="hidden" name="reportId" value="<%= r[0] %>">
+                                <textarea name="answer" id="qna-ans-rep-<%= r[0] %>" class="adm-textarea" placeholder="신고 처리 결과 및 답변을 입력하세요."><%= esc(r[6]) %></textarea>
+                                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+                                    <button type="button" class="adm-btn adm-btn-sm adm-btn-purple"
+                                            data-qid="rep-<%= r[0] %>"
+                                            data-cat="<%= esc(r[1]) %>"
+                                            data-title="<%= esc(r[4]) %>"
+                                            data-content="<%= esc(r[5]) %>"
+                                            onclick="requestAiCsDraft(this)">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI 답변 자동 작성
+                                    </button>
+                                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-blue">답변 등록</button>
+                                </div>
+                            </form>
+                        </div>
+                    <% }} %>
+                </div>
                 <div class="adm-card">
                     <div class="adm-card-head">
                         <h3 class="adm-card-title">⚖️ 분쟁 · 불만 우선 처리 센터</h3>

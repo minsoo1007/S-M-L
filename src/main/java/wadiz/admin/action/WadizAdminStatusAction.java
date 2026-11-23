@@ -283,6 +283,16 @@ public class WadizAdminStatusAction implements Action {
                 }
                 break;
             }
+            case "REPORT_ANSWER": {
+                int reportId = parseIntSafe(request.getParameter("reportId"), 0);
+                String answer = request.getParameter("answer");
+                if (reportId > 0 && answer != null && !answer.trim().isEmpty()) {
+                    adminDao.answerReport(reportId, answer.trim(), adminId);
+                    toastMsg = "신고 #" + reportId + " 답변이 등록되었습니다.";
+                }
+                
+                break;
+            }
             case "COMMENT_DELETE": {
                 int commentId = parseIntSafe(request.getParameter("commentId"), 0);
                 if (commentId > 0) {
