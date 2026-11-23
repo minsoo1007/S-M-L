@@ -294,6 +294,7 @@ body.adm-body {
     font-size: 13px;
     font-weight: 800;
     cursor: pointer;
+    text-decoration: none;
     transition: all 0.15s;
 }
 .adm-sub-btn:hover { border-color: var(--adm-mint); color: var(--adm-text); }
@@ -362,6 +363,7 @@ body.adm-body {
 
 /* 분석 > 기간별 통계: 범위 선택 및 비교 요약 */
 #sub-dash-2 .adm-period-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+#sub-dash-2 .adm-period-actions { margin-bottom: 12px; }
 #sub-dash-2 .adm-period-meta { display: grid; gap: 5px; margin-bottom: 14px; color: var(--adm-muted); font-size: 12px; }
 #sub-dash-2 .adm-period-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); margin-bottom: 10px; }
 #sub-dash-2 .adm-period-metric { cursor: default; }
@@ -372,23 +374,24 @@ body.adm-body {
 #sub-dash-2 .adm-period-daily .adm-table-wrap { max-height: 360px; overflow: auto; }
 
 /* 분석 > 프로젝트별 성과 검색·필터·페이지 */
-#project-performance { scroll-margin-top: 90px; }
 #project-performance .adm-performance-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0 0 16px; }
 #project-performance .adm-performance-filter label { display: grid; flex: 1 1 160px; gap: 5px; min-width: 0; font-size: 12px; font-weight: 700; color: var(--adm-muted); }
 #project-performance .adm-performance-filter input, #project-performance .adm-performance-filter select { width: 100%; min-width: 0; box-sizing: border-box; }
 #project-performance .adm-performance-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 12px; color: var(--adm-muted); }
 #project-performance .adm-performance-pages button:disabled { opacity: .45; cursor: default; }
 #project-performance td.adm-performance-empty { text-align: center; padding: 24px; color: var(--adm-muted); }
+#project-performance .adm-performance-guide { margin-bottom: 12px; color: var(--adm-muted); font-size: 12px; }
+#project-performance .adm-performance-guide summary { cursor: pointer; }
+#project-performance .adm-performance-guide p { margin: 8px 0 0; }
 
-/* 분석 > 핵심 통계 3종 및 확대 다이얼로그 */
+/* 분석 > 통계 차트 및 확대 다이얼로그 */
 #sub-dash-2 .adm-chart-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     margin-bottom: 18px;
 }
 #sub-dash-2 .adm-chart-card { min-width: 0; margin-bottom: 0; }
-#sub-dash-2 .adm-chart-wide { grid-column: 1 / -1; }
 .adm-chart-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .adm-chart-note { font-size: 12px; color: var(--adm-muted); margin: 0 0 12px; line-height: 1.5; }
 .adm-chart-viewport { max-height: 335px; overflow-y: auto; }
@@ -410,9 +413,6 @@ body.adm-body {
 }
 .adm-chart-dialog::backdrop { background: rgba(15, 23, 42, 0.55); }
 .adm-chart-dialog-viewport { max-height: 67vh; overflow: auto; }
-@media (max-width: 1280px) {
-    #sub-dash-2 .adm-chart-grid { grid-template-columns: 1fr; }
-}
 
 /* 6차: 종합 브리핑·통계 전용 시각적 우선순위 및 반응형 구성 */
 #sec-dashboard { min-width: 0; }
@@ -625,6 +625,10 @@ body.adm-body {
     outline: none;
 }
 .adm-search:focus { border-color: var(--adm-mint); }
+.adm-member-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adm-member-search .adm-search { min-width: min(240px, 100%); max-width: 100%; box-sizing: border-box; }
+.adm-withdrawn-pages { justify-content: center; margin-top: 14px; font-size: 13px; }
+#sub-crm-5 [role="alert"] { color: #a61b1b; }
 .adm-table-wrap { overflow-x: auto; }
 .adm-table {
     width: 100%;
