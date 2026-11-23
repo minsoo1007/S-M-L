@@ -463,12 +463,8 @@
                         <% } else { %>
                             <button type="button" onclick="openRequestEditModal(<%= mp.getId() %>, '<%= safeTitle %>')"
                                     style="padding:7px 11px; border:1px solid #00c4c4; border-radius:6px; font-size:12px; font-weight:700; color:#00c4c4; background:#fff; cursor:pointer;">✏️ 프로젝트 수정신청</button>
-                            <form action="MyPage.wa" method="post" style="display:inline;" onsubmit="return confirmCancelProject(this);">
-                                <input type="hidden" name="mode" value="cancelProject">
-                                <input type="hidden" name="product_id" value="<%= mp.getId() %>">
-                                <input type="hidden" name="cancel_reason" value="">
-                                <button type="submit" style="padding:7px 11px; border:1px solid #ffc9c9; border-radius:6px; font-size:12px; font-weight:700; color:#e03131; background:#fff5f5; cursor:pointer;">🚫 프로젝트 취소신청</button>
-                            </form>
+                            <button type="button" onclick="openRequestCancelModal(<%= mp.getId() %>, '<%= safeTitle %>')"
+                                    style="padding:7px 11px; border:1px solid #ffc9c9; border-radius:6px; font-size:12px; font-weight:700; color:#e03131; background:#fff5f5; cursor:pointer;">🚫 프로젝트 취소신청</button>
                         <% } %>
                     </div>
                 </div>
@@ -572,6 +568,23 @@
             <textarea name="edit_reason" id="req_edit_reason" class="input-field" rows="3"
                       placeholder="예: 리워드 목표 금액 조정 및 프로젝트 종료일 연장을 위해 수정을 요청합니다." required style="margin-bottom:14px;"></textarea>
             <button type="submit" class="btn-pay" style="margin-top:0;">관리자에게 수정 권한 신청하기</button>
+        </form>
+    </div>
+</div>
+
+<!-- [모달 1-2] 관리자에게 취소 신청 모달 -->
+<div id="requestCancelModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:440px;">
+        <button type="button" class="modal-close" onclick="closeModalById('requestCancelModal')">&times;</button>
+        <h3 style="font-size:18px; font-weight:900; margin-bottom:6px; color:#e03131;">🚫 프로젝트 취소 신청</h3>
+        <p id="req_cancel_target_title" style="font-size:13px; color:#868e96; margin-bottom:14px;"></p>
+        <form action="MyPage.wa" method="post">
+            <input type="hidden" name="mode" value="cancelProject">
+            <input type="hidden" name="product_id" id="req_cancel_proj_id">
+            <label class="input-label">취소 요청 사유 (관리자 검토용) *</label>
+            <textarea name="cancel_reason" id="req_cancel_reason" class="input-field" rows="3"
+                      placeholder="예: 일정 및 제작 사정으로 인한 프로젝트 취소를 요청합니다." required style="margin-bottom:14px;"></textarea>
+            <button type="submit" class="btn-pay" style="margin-top:0; background:#fa5252;">관리자에게 취소 신청하기</button>
         </form>
     </div>
 </div>

@@ -70,8 +70,18 @@ public class WadizAdminStatusAction implements Action {
         case "EDIT_APPROVE": {
             int productId = parseIntSafe(request.getParameter("productId"), 0);
             if (productId > 0) {
-                adminDao.approveEditRequest(productId, adminId);
-                toastMsg = "프로젝트 #" + productId + "의 수정 권한이 승인되었습니다. 이제 판매자 마이페이지에서 직접 수정할 수 있습니다.";
+                int refCnt = adminDao.approveEditRequest(productId, adminId);
+                toastMsg = "프로젝트 #" + productId + "의 수정 권한이 승인되었습니다. (판매자 알림 발송"
+                         + (refCnt > 0 ? " · 기존 결제/예약 " + refCnt + "건 자동 환불 및 구매자 알림 완료)" : ")");
+            }
+            break;
+        }
+        case "EDIT_REJECT": {
+            int productId = parseIntSafe(request.getParameter("productId"), 0);
+            String reason = request.getParameter("rejectReason");
+            if (productId > 0) {
+                adminDao.rejectEditRequest(productId, reason, adminId);
+                toastMsg = "프로젝트 #" + productId + "의 수정 신청이 반려되어 기존 승인 상태가 유지됩니다.";
             }
             break;
         }
@@ -80,7 +90,7 @@ public class WadizAdminStatusAction implements Action {
             if (productId > 0) {
                 int refCnt = adminDao.approveCancelRequest(productId, adminId);
                 toastMsg = "프로젝트 #" + productId + "의 취소가 승인되어 DB 기록이 보존되었습니다."
-                         + (refCnt > 0 ? " (기존 결제 " + refCnt + "건 자동 환불 완료)" : "");
+                         + (refCnt > 0 ? " (기존 결제/예약 " + refCnt + "건 자동 환불 및 구매자 알림 완료)" : "");
             }
             break;
         }
@@ -89,7 +99,7 @@ public class WadizAdminStatusAction implements Action {
             String reason = request.getParameter("rejectReason");
             if (productId > 0) {
                 adminDao.rejectCancelRequest(productId, reason, adminId);
-                toastMsg = "프로젝트 #" + productId + "의 취소 신청이 거절되어 기존 승인 상태가 유지됩니다.";
+                toastMsg = "프로젝트 #" + productId + "의 취소 신청이 반려되어 기존 승인 상태가 유지됩니다.";
             }
             break;
         }
