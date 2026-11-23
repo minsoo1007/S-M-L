@@ -21,6 +21,7 @@ public class AutoPilotScheduler implements ServletContextListener {
             try {
                 AdminAutoPilotDAO autoDao = new AdminAutoPilotDAO();
                 String result = autoDao.runFullAutoPilot("AUTO_SCHEDULER");
+                autoDao.checkAndNotifyBossExceptions(); // 예외 건 발생 시 이메일 알림 발송
                 System.out.println("[S-M-L 무인 스케줄러 실행 완료] " + result);
             } catch (Exception e) {
                 System.err.println("[S-M-L 무인 스케줄러 오류] " + e.getMessage());

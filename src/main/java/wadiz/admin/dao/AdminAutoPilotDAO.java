@@ -17,6 +17,8 @@ import com.google.gson.JsonParser;
 import wadiz.admin.dto.AdminStatDTO;
 import wadiz.common.DBManager;
 import wadiz.product.dto.ProductDTO;
+import javax.mail.*;
+import javax.mail.internet.*;
 
 public class AdminAutoPilotDAO {
 
@@ -46,7 +48,8 @@ public class AdminAutoPilotDAO {
                 {"AUTO_CS_DRAFT", "ON", "1:1 문의 AI 답변 자동 작성", "미답변 문의를 분석해 정중한 답변 초안을 자동으로 준비합니다."},
                 {"AUTO_FDS_ALERT", "ON", "이상 결제(FDS) 자동 탐지", "50만 원 이상 고액 결제 및 다빈도 반복 결제를 위험 뱃지로 분류합니다."},
                 {"AUTO_VIP_REWARD", "OFF", "VIP 서포터 자동 감사 보상", "누적 펀딩 상위 서포터에게 감사 포인트(3,000P)와 쿠폰(1장)을 지급합니다."},
-                {"GEMINI_API_KEY", "", "Gemini AI 연동 키 (선택)", "미입력 시 자체 AI 엔진으로 즉시 작동하며, 입력 시 생성형 AI가 답변합니다."}
+                {"GEMINI_API_KEY", "", "Gemini AI 연동 키 (선택)", "미입력 시 자체 AI 엔진으로 즉시 작동하며, 입력 시 생성형 AI가 답변합니다."},
+                {"ALERT_EMAIL", "", "관리자 알림 수신 이메일", "예외 건(환불 동반 취소·이상 거래·저평점 리뷰) 발생 시 알림을 받을 이메일 주소입니다."}
             };
             String ins = "INSERT IGNORE INTO wadiz_admin_auto_config (config_key, config_val, label, description) VALUES (?, ?, ?, ?)";
             try (PreparedStatement ps = conn.prepareStatement(ins)) {
@@ -874,6 +877,84 @@ public class AdminAutoPilotDAO {
             if (conn != null) conn.disconnect();
         }
         return null;
+    }
+    
+ // =========================================================================
+    // [8. 관리자 이메일 자동 알림 (Gmail SMTP)]
+    // =========================================================================
+    public boolean sendEmailNotification(String subject, String bodyText) {
+        String toEmail = getConfigValue("ALERT_EMAIL");
+        if (toEmail == null || toEmail.trim().isEmpty()) return false;
+
+        final String fromEmail = "jaemin1303105@gmail.com";
+        final String appPassword = "REMOVED";
+
+        Properties props = new Properties();
+        props.put("mail.smtp.host", "smtp.gmail.com");
+        props.put("mail.smtp.port", "587");
+        props.put("mail.smtp.auth", "true");
+        props.put("mail.smtp.starttls.enable", "true");
+        props.put("mail.smtp.ssl.protocols", "TLSv1.2");
+
+        try {
+            Session session = Session.getInstance(props, new Authenticator() {
+                @Override
+                protected PasswordAuthentication getPasswordAuthentication() {
+                    return new PasswordAuthentication(fromEmail, appPassword);
+                }
+            });
+
+            Message msg = new MimeMessage(session);
+            msg.setFrom(new InternetAddress(fromEmail, "S-M-L AI 관제센터", "UTF-8"));
+            msg.setRecipients(Message.RecipientType.TO, InternetAddress.parse(toEmail.trim()));
+            msg.setSubject(subject);
+            msg.setText(bodyText);
+
+            Transport.send(msg);
+            return true;
+        } catch (Exception e) {
+            System.err.println("[이메일 알림 발송 실패] " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    // 예외 건(환불 동반 취소 · FDS 이상거래 · 저평점 리뷰) 감지 시에만 메일 발송
+    public void checkAndNotifyBossExceptions() {
+        List<ProductDTO> allProjects = adminDao.getAdminProjects("ALL");
+        int paidCancelCnt = 0;
+        for (ProductDTO p : allProjects) {
+            if ("CANCEL_REQ".equalsIgnoreCase(p.getStatus()) && (p.getSupporters() > 0 || p.getTotalAmount() > 0)) {
+                paidCancelCnt++;
+            }
+        }
+
+        List<String[]> anomalies = adminDao.getAnomalyOrders();
+        int fdsCnt = (anomalies != null) ? anomalies.size() : 0;
+
+        List<String[]> disputes = adminDao.getDisputeCases();
+        int lowRatingCnt = 0;
+        if (disputes != null) {
+            for (String[] d : disputes) {
+                if ("LOW_RATING".equals(d[0])) lowRatingCnt++;
+            }
+        }
+
+        int total = paidCancelCnt + fdsCnt + lowRatingCnt;
+        if (total == 0) return;
+
+        String body = String.format(
+            "안녕하세요, S-M-L AI 관제센터입니다.\n\n"
+          + "사장님 결재함에 직접 확인이 필요한 예외 건이 총 %d건 발생했습니다.\n"
+          + "----------------------------------------\n"
+          + "• 환불 동반 취소 신청: %d건\n"
+          + "• 이상 거래(FDS) 감지: %d건\n"
+          + "• 저평점(1~2점) 불만 리뷰: %d건\n"
+          + "----------------------------------------\n"
+          + "관리자 페이지에 접속하여 확인 및 결재를 진행해 주세요.",
+            total, paidCancelCnt, fdsCnt, lowRatingCnt
+        );
+        sendEmailNotification("🚨 [S-M-L 관리자 알림] 사장님 결재 필요 (" + total + "건)", body);
     }
 
     private boolean isOn(Map<String, String[]> cfgs, String key) {
