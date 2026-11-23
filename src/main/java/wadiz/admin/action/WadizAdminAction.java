@@ -8,8 +8,13 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import com.google.gson.Gson;
 import wadiz.admin.dao.AdminAutoPilotDAO;
+import wadiz.admin.dao.AdminAnalyticsDAO;
 import wadiz.admin.dao.AdminDAO;
+import wadiz.admin.dto.AdminAnalyticsDTO;
+import wadiz.admin.dto.AdminPeriodDTO;
+import wadiz.admin.dto.AdminProjectPerformanceDTO;
 import wadiz.admin.dto.AdminStatDTO;
+import wadiz.admin.util.AdminAnalyticsCsv;
 import wadiz.common.Action;
 import wadiz.common.ActionForward;
 import wadiz.product.dao.CommentDAO;
@@ -76,6 +81,12 @@ public class WadizAdminAction implements Action {
             return null;
         }
 
+        // 분석 전용 다운로드: 기존 재무·시스템 백업과 별도로 처리한다.
+        if ("exportAnalyticsCsv".equals(mode)) {
+            exportAnalyticsCsv(request, response);
+            return null;
+        }
+
         // === [관리자 대시보드 8대 분류 · 32개 기능 + AI 자동화 데이터 통합 로드] ===
         String filter = request.getParameter("filter");
         if (filter == null || filter.isEmpty()) filter = "ALL";
@@ -88,11 +99,23 @@ public class WadizAdminAction implements Action {
 
         // 1. 대시보드 & 통계
         AdminStatDTO stat = adminDao.getAdminStatSummary();
+        AdminAnalyticsDAO analyticsDao = new AdminAnalyticsDAO();
+        AdminAnalyticsDTO overview = analyticsDao.getOverview();
+        // URL에서 선택한 기간을 세션에 보관해 다른 탭이나 업무 처리 후에도 유지한다.
+        HttpSession periodSession = request.getSession();
+        String selectedPeriod = request.getParameter("period");
+        if (selectedPeriod == null) selectedPeriod = (String) periodSession.getAttribute("adminAnalyticsPeriod");
+        AdminPeriodDTO.Range periodRange = AdminPeriodDTO.Range.fromCode(selectedPeriod);
+        periodSession.setAttribute("adminAnalyticsPeriod", periodRange.getCode());
+        AdminPeriodDTO periodStats = analyticsDao.getPeriodStats(periodRange);
+        AdminProjectPerformanceDTO.Report projectReport = new AdminProjectPerformanceDTO.Report(
+                periodStats == null ? null : periodStats.getProjectPerformance(),
+                request.getParameter("analyticsKeyword"), request.getParameter("analyticsCategory"),
+                request.getParameter("analyticsSort"), parseIntSafe(request.getParameter("analyticsPage"), 1));
+        Map<String, Long> projectProgress = overview == null ? null : overview.getProjectProgress();
         Map<String, Integer> lifecycleStats = adminDao.getLifecycleStats();
-        List<String[]> dailyTrend = adminDao.getDailyOrderTrend();
-        List<String[]> categoryStats = adminDao.getCategoryStats();
+        List<String[]> categoryStats = adminDao.getCategoryStatsForAnalysis();
         List<String[]> payMethodStats = adminDao.getPaymentMethodStats();
-        List<String[]> conversionReport = adminDao.getConversionReport();
         List<String[]> projectHistories = adminDao.getProjectChangeHistories();
 
         // 2. 프로젝트 심사 + AI 적합도 자동 채점
@@ -132,7 +155,7 @@ public class WadizAdminAction implements Action {
 
         // [AI · 오토파일럿] 자동화 스위치 상태 & 일일 자연어 브리핑
         Map<String, String[]> autoConfigs = autoDao.getAutoConfigs();
-        List<String> aiBriefing = autoDao.buildDailyBriefing(stat, allProjects, aiProjectScores, settlementList, anomalyOrders);
+        List<String> aiBriefing = buildOverviewBriefing(overview);
 
         // 세션 알림(토스트 메시지) 꺼내고 비우기
         HttpSession session = request.getSession(false);
@@ -154,11 +177,13 @@ public class WadizAdminAction implements Action {
         request.setAttribute("activeTab", activeTab);
         request.setAttribute("activeSub", activeSub);
         request.setAttribute("stat", stat);
+        request.setAttribute("overview", overview);
         request.setAttribute("lifecycleStats", lifecycleStats);
-        request.setAttribute("dailyTrend", dailyTrend);
+        request.setAttribute("periodRange", periodRange);
+        request.setAttribute("periodStats", periodStats);
         request.setAttribute("categoryStats", categoryStats);
         request.setAttribute("payMethodStats", payMethodStats);
-        request.setAttribute("conversionReport", conversionReport);
+        request.setAttribute("projectPerformanceReport", projectReport);
         request.setAttribute("projectMetaMap", projectMetaMap);
         request.setAttribute("aiProjectScores", aiProjectScores);
         request.setAttribute("settlementList", settlementList);
@@ -181,7 +206,11 @@ public class WadizAdminAction implements Action {
 
         // Chart.js 렌더링용 JSON 문자열
         request.setAttribute("lifecycleJson", gson.toJson(lifecycleStats));
-        request.setAttribute("dailyTrendJson", gson.toJson(dailyTrend));
+        Map<String, Object> chartData = new LinkedHashMap<>();
+        chartData.put("trend", periodStats == null ? null : periodStats.getDaily());
+        chartData.put("projects", projectProgress);
+        chartData.put("categories", periodStats == null ? null : periodStats.getCategoryPayments());
+        request.setAttribute("adminChartDataJson", gson.toJson(chartData));
         request.setAttribute("categoryStatsJson", gson.toJson(categoryStats));
         request.setAttribute("payMethodJson", gson.toJson(payMethodStats));
         request.setAttribute("projectHistories", projectHistories);
@@ -190,6 +219,32 @@ public class WadizAdminAction implements Action {
         forward.setRedirect(false);
         forward.setPath("./wadiz_admin.jsp");
         return forward;
+    }
+
+    // 화면 브리핑과 상단 음성 브리핑은 동일한 실제 집계값을 사용한다.
+    private List<String> buildOverviewBriefing(AdminAnalyticsDTO overview) {
+        List<String> lines = new ArrayList<String>();
+        if (overview == null) {
+            lines.add("종합 현황 집계에 실패했습니다. 데이터를 다시 조회한 후 판단해 주세요.");
+            return lines;
+        }
+        lines.add(String.format("유효 펀딩 신청액은 %,d원, 현재 정상 결제액은 %,d원입니다. 결제액 기준 예상 수수료는 %,d원입니다.",
+                overview.getApplicationAmount(), overview.getPaymentAmount(), overview.getPlatformFee()));
+        String rate = overview.getDecidedProjects() == 0 ? "마감 판정 데이터가 없습니다."
+                : String.format("현재 승인 상태인 마감 판정 완료 %d건 중 성공 %d건, 실패 %d건으로 펀딩 성공률은 %.1f%%입니다.",
+                        overview.getDecidedProjects(), overview.getSuccessfulProjects(), overview.getFailedProjects(), overview.getFundingSuccessRate());
+        lines.add(rate);
+        lines.add(String.format("신규 심사 %d건, 수정 신청 %d건, 모집 진행 %d건, 마감 판정 대기 %d건입니다.",
+                overview.getPendingProjects(), overview.getEditRequests(), overview.getRecruitingProjects(), overview.getAwaitingClosure()));
+        lines.add(String.format("마감 성공 후 결제 대기 %d건, 결제 처리 중 %d건, 결과 미확인 %d건, 정산 검토 대기 프로젝트 %d건입니다.",
+                overview.getBillingPending(), overview.getBillingProcessing(), overview.getBillingUnknown(), overview.getSettlementReviewProjects()));
+        lines.add(String.format("수정 신청 %d건 중 기존 결제·예약·미확정 주문이 포함된 신청은 %d건, 취소 신청 %d건 중 해당 주문이 포함된 신청은 %d건입니다. 미답변 문의는 %d건입니다.",
+                overview.getEditRequests(), overview.getAffectedEditRequests(), overview.getCancelRequests(), overview.getAffectedCancelRequests(), overview.getWaitingQnaCount()));
+        lines.add(String.format("환불 상태 주문은 %d건이며, 결제 완료일 미기록 주문 %d건이 포함되어 있습니다. 실제 환불 완료액은 이 상태만으로 확인할 수 없습니다.",
+                overview.getRefundStateOrders(), overview.getRefundWithoutPaidAtOrders()));
+        lines.add(String.format("참고 신호로 이상거래 규칙 감지 주문 %d건, 저평점 리뷰 %d건이 기록되어 있습니다. 미처리 건수를 의미하지는 않습니다.",
+                overview.getAnomalySignals(), overview.getLowRatingSignals()));
+        return lines;
     }
 
     private void writeJson(HttpServletResponse response, String json) throws Exception {
@@ -229,6 +284,36 @@ public class WadizAdminAction implements Action {
             }
         }
         out.flush();
+    }
+
+    private void exportAnalyticsCsv(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        HttpSession session = request.getSession(false);
+        if (session == null || !("ADMIN".equalsIgnoreCase(String.valueOf(session.getAttribute("role")))
+                || "admin".equalsIgnoreCase(String.valueOf(session.getAttribute("user_id"))))) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "관리자 로그인 후 다운로드할 수 있습니다.");
+            return;
+        }
+        String target = request.getParameter("target");
+        if (!AdminAnalyticsCsv.isSupported(target)) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "지원하지 않는 분석 보고서입니다.");
+            return;
+        }
+        String selected = request.getParameter("period");
+        if (selected == null) selected = (String) session.getAttribute("adminAnalyticsPeriod");
+        AdminPeriodDTO.Range range = AdminPeriodDTO.Range.fromCode(selected);
+        AdminPeriodDTO period = new AdminAnalyticsDAO().getPeriodStats(range);
+        AdminProjectPerformanceDTO.Report report = "projects".equals(target) && period != null
+                ? new AdminProjectPerformanceDTO.Report(period.getProjectPerformance(), request.getParameter("analyticsKeyword"),
+                    request.getParameter("analyticsCategory"), request.getParameter("analyticsSort"), 1) : null;
+        if (!AdminAnalyticsCsv.isAvailable(target, period, report)) {
+            response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "분석 집계에 실패했습니다. 다시 조회해 주세요.");
+            return;
+        }
+        String stamp = period.getCurrentWindow().getUntil().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        response.setContentType("text/csv; charset=UTF-8");
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("Content-Disposition", "attachment; filename=\"wadiz_analytics_" + target + "_" + range.getCode() + "_" + stamp + ".csv\"");
+        AdminAnalyticsCsv.write(response.getWriter(), target, period, report);
     }
 
     private String csvJoin(String... cols) {

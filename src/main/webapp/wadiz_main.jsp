@@ -54,6 +54,169 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="wadiz_style.css?v=26">
+    <style>
+        /* 히어로 배너 높이 및 내부 여백 완벽 보정 */
+        .hero-section {
+            max-width: 1280px;
+            margin: 26px auto 18px;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 24px;
+            align-items: stretch;
+        }
+        .hero-slider-wrap {
+            position: relative;
+            width: 100%;
+            min-height: 360px;
+            height: 100%;
+            overflow: hidden;
+            border-radius: 16px;
+            background: #181a1b;
+            padding: 0 !important;
+        }
+        .hero-slide-item {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.45s ease-in-out, visibility 0.45s ease-in-out;
+            display: flex;
+            align-items: flex-end;
+            padding: 36px 68px 42px;
+            overflow: hidden;
+            border-radius: 16px;
+        }
+        .hero-slide-item.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 5;
+        }
+        /* 슬라이드 내부 오픈 알림 신청 버튼 */
+        .btn-hero-alarm {
+            margin-top: 14px;
+            padding: 10px 18px;
+            border-radius: 24px;
+            border: 1.5px solid #00c4c4;
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: blur(4px);
+            transition: all 0.2s;
+        }
+        .btn-hero-alarm:hover {
+            background: #00c4c4;
+            color: #fff;
+        }
+        .btn-hero-alarm.subscribed {
+            background: #00c4c4;
+            border-color: #00c4c4;
+            color: #fff;
+        }
+        .ranking-card .ranking-header {
+            margin-bottom: 10px;
+        }
+        .ranking-time,
+        .ranking-empty,
+        .ranking-status {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+        .ranking-filters {
+            display: inline-flex;
+            gap: 2px;
+            padding: 2px;
+            margin-bottom: 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-body);
+        }
+        .ranking-filters button {
+            padding: 3px 9px;
+            min-height: 26px;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-sub);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .ranking-filters button:hover {
+            background: var(--bg-card);
+        }
+        .ranking-filters button[aria-pressed="true"] {
+            border-color: #96f2d7;
+            background: #e6fcf5;
+            color: #006b63;
+        }
+        .ranking-filters button:focus-visible {
+            outline: 2px solid #006b63;
+            outline-offset: 1px;
+        }
+        .ranking-list {
+            min-height: 270px;
+        }
+        .ranking-list .rank-item {
+            min-height: 53px;
+            padding: 6px 0;
+        }
+        .ranking-empty {
+            padding: 22px 0;
+            text-align: center;
+        }
+        .project-list-header,
+        .project-list-header .section-title {
+            flex-wrap: wrap;
+        }
+        .project-list-header {
+            gap: 12px;
+        }
+        .project-type-nav {
+            display: inline-flex;
+            gap: 3px;
+            margin-inline-start: 6px;
+            padding: 3px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-card);
+        }
+        .project-type-nav a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 74px;
+            min-height: 34px;
+            padding: 0 12px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            color: var(--text-sub);
+            font-size: 14px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .project-type-nav a:hover {
+            background: var(--bg-body);
+            color: var(--text-main);
+        }
+        .project-type-nav a.active {
+            border-color: #96f2d7;
+            background: #e6fcf5;
+            color: #006b63;
+            font-weight: 800;
+        }
+        .project-type-nav a:focus-visible {
+            outline: 2px solid #006b63;
+            outline-offset: 1px;
+        }
+    </style>
     <link rel="stylesheet" href="css/main_detail.css?v=26">
 </head>
 <body>
@@ -74,38 +237,11 @@
             <button type="submit"><i class="fa-solid fa-magnifying-glass"></i></button>
 
             <div id="searchDropdownLayer" class="search-dropdown-layer">
-                <div class="search-drop-grid">
-                    <div style="border-right:1px solid #f1f3f5; padding-right:14px;">
-                        <div class="search-drop-col-title">
-                            <span>🕒 최근 검색어</span>
-                            <span onclick="clearAllRecentKeywords(event)" style="font-size:11px; color:#868e96; cursor:pointer; font-weight:700;">전체삭제</span>
-                        </div>
-                        <div id="recentKeywordListBox" class="recent-kw-list"></div>
-                    </div>
-                    <div>
-                        <div class="search-drop-col-title">
-                            <span>🔥 실시간 급상승 TOP 5</span>
-                            <span style="font-size:10.5px; color:#00c4c4; font-weight:800;">LIVE</span>
-                        </div>
-                        <div class="hot-kw-list">
-                            <div class="hot-kw-item" onclick="quickSearchByKeyword('캡슐머신')">
-                                <span class="hot-kw-num">1</span><span>캡슐머신</span><span class="hot-kw-tag">HOT</span>
-                            </div>
-                            <div class="hot-kw-item" onclick="quickSearchByKeyword('손글씨')">
-                                <span class="hot-kw-num">2</span><span>손글씨 교정</span><span class="hot-kw-tag">급상승</span>
-                            </div>
-                            <div class="hot-kw-item" onclick="quickSearchByKeyword('청소기')">
-                                <span class="hot-kw-num">3</span><span>초경량 무선 청소기</span><span style="margin-left:auto; font-size:11px; color:#fa5252;">▲ 2</span>
-                            </div>
-                            <div class="hot-kw-item" onclick="quickSearchByKeyword('앰플')">
-                                <span class="hot-kw-num" style="color:#495057;">4</span><span>시카 모공 앰플</span><span style="margin-left:auto; font-size:11px; color:#fa5252;">▲ 1</span>
-                            </div>
-                            <div class="hot-kw-item" onclick="quickSearchByKeyword('요거트')">
-                                <span class="hot-kw-num" style="color:#495057;">5</span><span>수제 그릭요거트</span><span style="margin-left:auto; font-size:11px; color:#adb5bd;">-</span>
-                            </div>
-                        </div>
-                    </div>
+                <div class="search-drop-col-title">
+                    <span>🕒 최근 검색어</span>
+                    <span onclick="clearAllRecentKeywords(event)" style="font-size:11px; color:#868e96; cursor:pointer; font-weight:700;">전체삭제</span>
                 </div>
+                <div id="recentKeywordListBox" class="recent-kw-list"></div>
             </div>
         </form>
 
