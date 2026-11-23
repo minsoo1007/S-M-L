@@ -265,8 +265,9 @@ public class WadizAdminStatusAction implements Action {
                 String userId = request.getParameter("userId");
                 String userStatus = request.getParameter("userStatus");
                 if (userId != null && !userId.isEmpty() && userStatus != null) {
-                    adminDao.updateUserStatus(userId, userStatus, adminId);
-                    toastMsg = "회원 [" + userId + "] 계정 상태가 [" + userStatus + "] 변경되었습니다.";
+                    boolean updated = adminDao.updateUserStatus(userId, userStatus, adminId);
+                    toastMsg = updated ? "회원 [" + userId + "] 계정 상태가 [" + userStatus + "] 변경되었습니다."
+                            : "계정 상태를 변경하지 못했습니다. 회원과 현재 상태를 확인해 주세요.";
                 }
                 break;
             }

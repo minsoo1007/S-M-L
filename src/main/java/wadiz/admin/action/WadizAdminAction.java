@@ -37,6 +37,10 @@ public class WadizAdminAction implements Action {
         Gson gson = new Gson();
 
         String mode = request.getParameter("mode");
+        HttpSession currentSession = request.getSession(false);
+        String currentUser = FundingWeb.user(currentSession);
+        boolean canViewWithdrawn = currentUser != null && ("admin".equalsIgnoreCase(currentUser)
+                || "ADMIN".equalsIgnoreCase(String.valueOf(currentSession.getAttribute("role"))));
 
         if ("purchaseProjects".equals(mode) || "purchaseOrders".equals(mode) || "settlementProjects".equals(mode)) {
             financeHistory(request, response, gson, mode);
@@ -88,6 +92,10 @@ public class WadizAdminAction implements Action {
         // [다운로드] 8-2 데이터 센터: 원클릭 엑셀(CSV) 내보내기
         if ("exportCsv".equals(mode)) {
             String target = request.getParameter("target");
+            if ("members".equals(target) && !canViewWithdrawn) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                return null;
+            }
             exportCsv(response, adminDao, target != null ? target : "orders");
             return null;
         }
@@ -107,6 +115,12 @@ public class WadizAdminAction implements Action {
 
         String activeSub = request.getParameter("sub");
         if (activeSub == null) activeSub = "";
+
+        boolean withdrawnTab = "crm".equals(activeTab) && "crm-5".equals(activeSub);
+        if (withdrawnTab && !canViewWithdrawn) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return null;
+        }
 
         // 1. 대시보드 & 통계
         AdminStatDTO stat = adminDao.getAdminStatSummary();
@@ -140,8 +154,24 @@ public class WadizAdminAction implements Action {
         List<String[]> anomalyOrders = adminDao.getAnomalyOrders();
 
         // 5. 회원 및 메이커 CRM
-        List<String[]> memberList = adminDao.getAllMembers();
+        List<String[]> memberList = adminDao.getManagedMembers();
         List<String[]> makerList = adminDao.getMakerSummaryList();
+        if (withdrawnTab) {
+            response.setHeader("Cache-Control", "no-store");
+            String keyword = purchaseParam(request, "withdrawnKeyword");
+            if (keyword.length() > 100) keyword = keyword.substring(0, 100);
+            int page = Math.max(1, parseIntSafe(request.getParameter("withdrawnPage"), 1));
+            request.setAttribute("withdrawnKeyword", keyword);
+            request.setAttribute("withdrawnPage", page);
+            try {
+                List<String[]> rows = adminDao.getWithdrawnMembers(keyword, page);
+                int pageSize = AdminDAO.WITHDRAWN_PAGE_SIZE;
+                request.setAttribute("withdrawnHasNext", rows.size() > pageSize && page < Integer.MAX_VALUE);
+                request.setAttribute("withdrawnMembers", rows.subList(0, Math.min(rows.size(), pageSize)));
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
 
         // 6. CS 커뮤니티
         List<String[]> qnaLogs = adminDao.getAllQnaLogs();
@@ -194,6 +224,7 @@ public class WadizAdminAction implements Action {
         request.setAttribute("aiProjectScores", aiProjectScores);
         request.setAttribute("anomalyOrders", anomalyOrders);
         request.setAttribute("memberList", memberList);
+        request.setAttribute("canViewWithdrawn", canViewWithdrawn);
         request.setAttribute("makerList", makerList);
         request.setAttribute("qnaLogs", qnaLogs);
         request.setAttribute("noticeList", noticeList);
