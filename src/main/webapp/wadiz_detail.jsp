@@ -727,4 +727,113 @@ function prepareInquiryText() {
 }
 </script>
 </body>
+
+<style>
+@media screen and (max-width: 768px) {
+    /* 1. 전체 컨테이너 좌우 여백 및 가로 넘침 방지 */
+    .container {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 14px !important;
+        margin-top: 16px !important;
+        box-sizing: border-box !important;
+    }
+
+    /* 2. 제목 크기 모바일 최적화 */
+    .container h1 {
+        font-size: 20px !important;
+        line-height: 1.4 !important;
+        word-break: keep-all;
+    }
+
+    /* 3. PC 2단 레이아웃(좌측 스토리 + 우측 리워드) -> 모바일 세로 1단 전환 */
+    .detail-main-grid {
+        grid-template-columns: 1fr !important;
+        gap: 20px !important;
+    }
+
+    /* 그리드 내부 자식이 화면 폭(440px)을 뚫고 나가는 현상 원천 차단 */
+    .detail-main-grid > div,
+    .detail-main-grid > aside {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        position: static !important; /* 모바일에서 사이드바 sticky 해제 */
+    }
+
+    /* 4. 대표 이미지 크기 화면에 딱 맞게 조정 */
+    .detail-main-grid img {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: 320px !important;
+    }
+
+    /* 5. 4대 탭 네비게이션 (스토리/새소식/리뷰/정책) 가로 스와이프 허용 */
+    .detail-tab-nav {
+        display: flex !important;
+        overflow-x: auto !important;
+        white-space: nowrap !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 2px !important;
+        scrollbar-width: none;
+    }
+    .detail-tab-nav::-webkit-scrollbar {
+        display: none;
+    }
+    .detail-tab-btn {
+        padding: 12px 12px !important;
+        font-size: 13.5px !important;
+        flex-shrink: 0 !important;
+    }
+
+    /* 6. 패널 내부 여백 축소 및 스토리 3단 카드 -> 1단 전환 */
+    .panel {
+        padding: 18px 14px !important;
+    }
+    .detail-feature-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
+
+    /* 7. 상품정보 제공고시 테이블 줄바꿈 처리 */
+    .spec-info-table {
+        display: table !important;
+        width: 100% !important;
+        white-space: normal !important;
+        table-layout: fixed;
+    }
+    .spec-info-table th {
+        width: 34% !important;
+        padding: 10px 8px !important;
+        font-size: 12px !important;
+        word-break: keep-all;
+    }
+    .spec-info-table td {
+        padding: 10px 8px !important;
+        font-size: 12.5px !important;
+        word-break: break-word;
+    }
+
+    /* 8. 리뷰/문의 입력 폼 세로 배치 */
+    .detail-comment-row {
+        flex-direction: column !important;
+        gap: 8px !important;
+    }
+    .detail-comment-row select,
+    .detail-comment-row input,
+    .detail-comment-row button {
+        width: 100% !important;
+        padding: 10px 12px !important;
+        box-sizing: border-box !important;
+    }
+
+    /* 9. 하단 연관 프로젝트 4열 -> 모바일 2열 배치 */
+    .detail-related-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+    }
+}
+</style>
+
 </html>
