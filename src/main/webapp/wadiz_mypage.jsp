@@ -445,28 +445,33 @@
                         </div>
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
-                        <% if (isCanceled) { %>
-                            <button type="button" disabled style="padding:7px 12px; border:1px solid #ced4da; border-radius:6px; font-size:12px; font-weight:800; color:#6c757d; background:#e9ecef; cursor:not-allowed;">🚫 취소 완료됨</button>
-                        <% } else if (isEditAllowed) { %>
-                            <button type="button"
-                                    onclick="openApplyEditModal(<%= mp.getId() %>, '<%= safeTitle %>', '<%= safeCore %>', <%= mp.getTargetAmount() %>, <%= mp.getTotalAmount() %>, '<%= endDateStr %>', <%= mp.getRemainingDay() %>)"
-                                    style="padding:8px 14px; border:none; border-radius:6px; font-size:12.5px; font-weight:900; color:#fff; background:#00c4c4; cursor:pointer; box-shadow:0 2px 8px rgba(0,196,196,0.35);">
-                                ✏️ 지금 프로젝트 수정하기
-                            </button>
-                        <% } else if (isEditReq) { %>
-                            <button type="button" disabled style="padding:7px 11px; border:1px solid #d0bfff; border-radius:6px; font-size:12px; font-weight:700; color:#7950f2; background:#f3f0ff; cursor:not-allowed;">⏳ 수정 권한 승인 대기중</button>
-                        <% } else if (isCancelReq) { %>
-                            <button type="button" disabled style="padding:7px 11px; border:1px solid #ffc9c9; border-radius:6px; font-size:12px; font-weight:700; color:#e03131; background:#fff5f5; cursor:not-allowed;">⏳ 취소 승인 대기중</button>
-                        <% } else if (isExpired) { %>
-                            <button type="button" disabled style="padding:7px 11px; border:1px solid #dee2e6; border-radius:6px; font-size:12px; font-weight:700; color:#adb5bd; background:#f1f3f5; cursor:not-allowed;">수정신청 (마감됨)</button>
-                            <button type="button" disabled style="padding:7px 11px; border:1px solid #dee2e6; border-radius:6px; font-size:12px; font-weight:700; color:#adb5bd; background:#f1f3f5; cursor:not-allowed;">취소신청 (마감됨)</button>
-                        <% } else { %>
-                            <button type="button" onclick="openRequestEditModal(<%= mp.getId() %>, '<%= safeTitle %>')"
-                                    style="padding:7px 11px; border:1px solid #00c4c4; border-radius:6px; font-size:12px; font-weight:700; color:#00c4c4; background:#fff; cursor:pointer;">✏️ 프로젝트 수정신청</button>
-                            <button type="button" onclick="openRequestCancelModal(<%= mp.getId() %>, '<%= safeTitle %>')"
-                                    style="padding:7px 11px; border:1px solid #ffc9c9; border-radius:6px; font-size:12px; font-weight:700; color:#e03131; background:#fff5f5; cursor:pointer;">🚫 프로젝트 취소신청</button>
-                        <% } %>
-                    </div>
+					    <% if (isCanceled) { %>
+					        <button type="button" disabled style="padding:7px 12px; border:1px solid #ced4da; border-radius:6px; font-size:12px; font-weight:800; color:#6c757d; background:#e9ecef; cursor:not-allowed;">
+					            🚫 취소 완료됨
+					        </button>
+					    <% } else { %>
+					        <a href="MakerManage.wa?id=<%= mp.getId() %>"
+					           style="padding:8px 14px; border:none; border-radius:6px; font-size:12.5px; font-weight:800; color:#fff; background:#212529; text-decoration:none;">
+					            📊 판매자 관리
+					        </a>
+					
+					        <% if (isEditAllowed) { %>
+					            <button type="button"
+					                    onclick="openApplyEditModal(<%= mp.getId() %>, '<%= safeTitle %>', '<%= safeCore %>', <%= mp.getTargetAmount() %>, <%= mp.getTotalAmount() %>, '<%= endDateStr %>', <%= mp.getRemainingDay() %>)"
+					                    style="padding:8px 14px; border:none; border-radius:6px; font-size:12.5px; font-weight:900; color:#fff; background:#00c4c4; cursor:pointer; box-shadow:0 2px 8px rgba(0,196,196,0.35);">
+					                ✏️ 지금 프로젝트 수정하기
+					            </button>
+					        <% } else if (isEditReq) { %>
+					            <button type="button" disabled style="padding:7px 11px; border:1px solid #d0bfff; border-radius:6px; font-size:12px; font-weight:700; color:#7950f2; background:#f3f0ff; cursor:not-allowed;">
+					                ⏳ 수정 승인 대기중
+					            </button>
+					        <% } else if (isCancelReq) { %>
+					            <button type="button" disabled style="padding:7px 11px; border:1px solid #ffc9c9; border-radius:6px; font-size:12px; font-weight:700; color:#e03131; background:#fff5f5; cursor:not-allowed;">
+					                ⏳ 취소 승인 대기중
+					            </button>
+					        <% } %>
+					    <% } %>
+					</div>
                 </div>
             </div>
         <%  }
