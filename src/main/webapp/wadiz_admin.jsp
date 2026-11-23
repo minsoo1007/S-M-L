@@ -1184,7 +1184,7 @@
                     <div class="adm-switch-grid">
                         <% for (Map.Entry<String, String[]> entry : autoConfigs.entrySet()) {
                             String key = entry.getKey();
-                            if ("GEMINI_API_KEY".equals(key) || "AUTO_VIP_REWARD".equals(key)) continue;
+                            if ("GEMINI_API_KEY".equals(key) || "AUTO_VIP_REWARD".equals(key) || "ALERT_EMAIL".equals(key)) continue;
                             String val = entry.getValue()[0];
                             String label = entry.getValue()[1];
                             String desc = entry.getValue()[2];
@@ -1417,6 +1417,33 @@
                             <input type="hidden" name="sub" value="sys-4">
                             <input type="password" name="apiKey" class="adm-input" value="<%= esc(savedApiKey) %>" placeholder="예비 API Key (미입력 시 로컬 LLM 전용)">
                             <button type="submit" class="adm-btn adm-btn-blue">저장</button>
+                        </form>
+                    </div>
+                </div>
+                <% String savedAlertEmail = autoConfigs.containsKey("ALERT_EMAIL") ? autoConfigs.get("ALERT_EMAIL")[0] : ""; %>
+                <div class="adm-card" style="margin-top:16px;">
+                    <div class="adm-card-head">
+                        <h3 class="adm-card-title">📧 관리자 이메일 자동 알림 (예외 건 발생 시 즉시 보고)</h3>
+                        <span class="adm-pill <%= !savedAlertEmail.isEmpty() ? "pill-ok" : "pill-gray" %>">
+                            <%= !savedAlertEmail.isEmpty() ? "연동됨" : "미설정" %>
+                        </span>
+                    </div>
+                    <p style="font-size:13px; color:#6b7684; line-height:1.6; margin-top:0;">
+                        알림을 받을 이메일 주소를 등록해 두면, <strong>환불 동반 취소 · 이상 거래(FDS) · 저평점 리뷰</strong>가 발생할 때만 자동으로 메일을 보냅니다.
+                    </p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <form action="AdminStatusAction.wa" method="post" style="display:flex; gap:8px; flex:1; min-width:280px;">
+                            <input type="hidden" name="cmd" value="SAVE_ALERT_EMAIL">
+                            <input type="hidden" name="tab" value="system">
+                            <input type="hidden" name="sub" value="sys-4">
+                            <input type="email" name="alertEmail" class="adm-input" value="<%= esc(savedAlertEmail) %>" placeholder="admin@example.com" style="flex:1;" required>
+                            <button type="submit" class="adm-btn adm-btn-blue">저장</button>
+                        </form>
+                        <form action="AdminStatusAction.wa" method="post">
+                            <input type="hidden" name="cmd" value="TEST_ALERT_EMAIL">
+                            <input type="hidden" name="tab" value="system">
+                            <input type="hidden" name="sub" value="sys-4">
+                            <button type="submit" class="adm-btn adm-btn-mint">🔔 테스트 메일 보내기</button>
                         </form>
                     </div>
                 </div>
