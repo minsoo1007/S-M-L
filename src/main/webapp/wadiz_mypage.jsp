@@ -36,7 +36,10 @@
     Map<String, String> userDetail = (Map<String, String>) request.getAttribute("userDetail");
     String userName = (String) request.getAttribute("userName");
     String userId = (String) request.getAttribute("userId");
+    
     boolean profileVerified = Boolean.TRUE.equals(request.getAttribute("profileVerified"));
+    boolean isSocialUser = Boolean.TRUE.equals(request.getAttribute("isSocialUser"));
+    String socialProvider = request.getAttribute("socialProvider") != null ? (String) request.getAttribute("socialProvider") : "";
 
     String userEmail = (userDetail != null && userDetail.get("email") != null) ? userDetail.get("email") : "";
     String userPhone = (userDetail != null && userDetail.get("phone") != null) ? userDetail.get("phone") : "";
@@ -512,7 +515,13 @@
             <div class="panel" style="max-width:600px; margin:0 auto; padding:32px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                     <h3>⚙️ 내 정보 및 기본 배송지 수정</h3>
-                    <span style="background:#e6fcf5; color:#0ca678; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">✔ 비밀번호 인증 완료</span>
+                    <% if (isSocialUser) { %>
+                        <span style="background:#fff3bf; color:#e67700; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">
+                            🔗 <%= socialProvider %> 연동 계정
+                        </span>
+                    <% } else { %>
+                        <span style="background:#e6fcf5; color:#0ca678; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">✔ 비밀번호 인증 완료</span>
+                    <% } %>
                 </div>
                 <p style="font-size:13px; color:#868e96; margin-bottom:20px;">여기서 수정한 연락처와 주소는 주문서 작성 시 기본 배송지로 자동 입력됩니다.</p>
 
@@ -537,13 +546,19 @@
                         <button type="button" class="btn-addr" onclick="findMyPageAddr()">우편번호 검색</button>
                     </div>
 
-                    <div style="margin-top:20px; padding-top:16px; border-top:1px dashed #dee2e6;">
-                        <label>새 비밀번호 (변경할 경우에만 입력)</label>
-                        <input type="password" name="new_password" id="mp_pw1" placeholder="변경하지 않으려면 비워두세요">
+                    <% if (isSocialUser) { %>
+                        <div style="margin-top:20px; padding:14px 16px; background:#f8f9fa; border:1px solid #e9ecef; border-radius:8px; font-size:13px; color:#495057;">
+                            🔒 <strong><%= socialProvider %> 소셜 로그인 연동 계정</strong>입니다. 비밀번호는 해당 플랫폼에서 관리되므로 별도 변경이 필요하지 않습니다.
+                        </div>
+                    <% } else { %>
+                        <div style="margin-top:20px; padding-top:16px; border-top:1px dashed #dee2e6;">
+                            <label>새 비밀번호 (변경할 경우에만 입력)</label>
+                            <input type="password" name="new_password" id="mp_pw1" placeholder="변경하지 않으려면 비워두세요">
 
-                        <label>새 비밀번호 확인</label>
-                        <input type="password" id="mp_pw2" placeholder="새 비밀번호 재입력">
-                    </div>
+                            <label>새 비밀번호 확인</label>
+                            <input type="password" id="mp_pw2" placeholder="새 비밀번호 재입력">
+                        </div>
+                    <% } %>
 
                     <button type="submit" class="btn-pay" style="margin-top:24px;">개인정보 저장하기</button>
                 </form>
@@ -743,13 +758,12 @@ function findMyPageAddr() {
 }
 
 function validateProfileForm() {
-    const pw1 = document.getElementById('mp_pw1').value;
-    const pw2 = document.getElementById('mp_pw2').value;
-    if (pw1 !== pw2) {
+    const pw1El = document.getElementById('mp_pw1');
+    const pw2El = document.getElementById('mp_pw2');
+    if (pw1El && pw2El && pw1El.value !== pw2El.value) {
         alert('새 비밀번호와 비밀번호 확인이 일치하지 않습니다.');
         return false;
     }
-    // 개인정보 수정 탭에서 저장할 때도 기본 배송지 캐시 동기화
     const addrObj = {
         name: document.getElementById('mp_name').value.trim(),
         phone: document.getElementById('mp_phone').value.trim(),
