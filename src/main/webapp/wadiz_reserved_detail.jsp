@@ -7,9 +7,10 @@
     }
 
     String paymentStatus = (String) d.get("paymentStatus");
-    boolean paid = "SUCCESS".equals(paymentStatus);
-    boolean refunded = "REFUNDED".equals(paymentStatus);
-    String statusLabel = FundingWeb.status(paymentStatus);
+    boolean refunded = "REFUNDED".equals(paymentStatus) || "REFUNDED".equals(d.get("refundStatus"))
+            || d.get("completedRefundAt") != null;
+    boolean paid = !refunded && "SUCCESS".equals(paymentStatus);
+    String statusLabel = refunded ? "환불 완료" : FundingWeb.status(paymentStatus);
     String orderId = FundingWeb.html(d.get("orderId"));
     String productId = FundingWeb.html(d.get("productId"));
     String quantity = FundingWeb.html(d.get("quantity"));
@@ -86,7 +87,7 @@
     <section class="panel reserved-top">
         <div>
             <span class="reserved-order-no">주문번호 #<%= orderId %></span>
-            <span class="badge <%= paid ? "APPROVED" : "PENDING" %>"><%= statusLabel %></span>
+            <span class="badge <%= refunded ? "refund-complete" : paid ? "APPROVED" : "PENDING" %>"><%= statusLabel %></span>
             <div class="reserved-date">참여 일시: <%= FundingWeb.html(d.get("fundedAt")) %></div>
         </div>
         <% if (paid || refunded) { %>
@@ -138,30 +139,29 @@
                 <%= FundingWeb.html(d.get("address")) %>
             </div>
             <%
-            String refundState = (String)d.get("refundStatus");
+            String refundState = refunded ? "REFUNDED" : (String)d.get("refundStatus");
             String projectState = (String)d.get("projectStatus");
-            boolean requestable = "SUCCESS".equals(d.get("paymentStatus"))
-                    && "SUCCESS".equals(d.get("fundingState")) && projectState != null
+            boolean fundingOpen = "OPEN".equals(d.get("fundingState"));
+            boolean requestable = !refunded && "SUCCESS".equals(d.get("paymentStatus"))
+                    && (fundingOpen || "SUCCESS".equals(d.get("fundingState"))) && projectState != null
                     && !"CANCELED".equals(projectState) && !"CANCEL_REQ".equals(projectState)
                     && (refundState == null || "REJECTED".equals(refundState) || "CANCELED".equals(refundState));
             %>
             <div id="buyer-refund" class="buyer-refund-action">
-            <% if (refundState != null) { %>
+            <% if ("REFUNDED".equals(refundState)) { %>
+                <span style="font-size:16px; font-weight:700; color:#fa5252;">환불 완료</span>
+            <% } else if (refundState != null) { %>
                 <span>환불 신청 · <%= Map.of("PENDING","접수", "APPROVED","승인", "REFUNDED","환불 완료", "REJECTED","반려", "CANCELED","취소").getOrDefault(refundState,"처리 중") %></span>
             <% } %>
             <% if (requestable) { %>
                 <button type="button" class="order-detail-link compact" onclick="document.getElementById('refundRequestDialog').showModal()">환불 신청</button>
-            <% } %>
-            <% if (!requestable && refundState == null && "SUCCESS".equals(d.get("paymentStatus")) && "OPEN".equals(d.get("fundingState"))) { %>
-                <button type="button" class="order-detail-link compact" disabled>환불 신청</button>
-                <span>펀딩 성공 후 신청할 수 있습니다.</span>
             <% } %>
             </div>
             <% if (requestable) { %>
             <dialog id="refundRequestDialog" aria-labelledby="refundTitle">
                 <form method="post" action="OrderDetail.wa">
                     <h3 id="refundTitle">환불 신청</h3>
-                    <p class="refund-note">펀딩 성공 후 단순 변심으로 환불을 신청하면 결제 금액의 20%를 구매자가 수수료로 부담합니다.</p>
+                    <p class="refund-note"><%= fundingOpen ? "펀딩 성공 전에는 취소 수수료가 없습니다." : "펀딩 성공 후 단순 변심으로 환불을 신청하면 결제 금액의 20%를 구매자가 수수료로 부담합니다." %></p>
                     <input type="hidden" name="mode" value="requestRefund">
                     <input type="hidden" name="order_id" value="<%= orderId %>">
                     <input type="hidden" name="csrf" value="<%= FundingWeb.csrf(session) %>">
@@ -187,7 +187,7 @@
                     <input type="hidden" name="mode" value="cancel">
                     <input type="hidden" name="csrf" value="<%= FundingWeb.csrf(session) %>">
                     <input type="hidden" name="order_id" value="<%= orderId %>">
-                    <button type="submit">펀딩 신청 취소</button>
+                    <button type="submit" class="order-detail-link compact">펀딩 신청 취소</button>
                 </form>
             <% } %>
         </section>

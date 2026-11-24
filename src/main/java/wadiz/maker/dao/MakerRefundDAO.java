@@ -11,16 +11,18 @@ public class MakerRefundDAO {
         try (Connection c = DBManager.getConnection()) {
             c.setAutoCommit(false);
             try {
-                String eligible = "SELECT o.amount FROM wadiz_orders o JOIN wadiz_product p ON p.id=o.product_id "
+                String eligible = "SELECT o.amount, p.funding_state FROM wadiz_orders o JOIN wadiz_product p ON p.id=o.product_id "
                     + "JOIN wadiz_project_meta m ON m.product_id=p.id WHERE o.order_id=? AND o.user_id=? "
-                    + "AND p.funding_state='SUCCESS' AND m.status NOT IN ('CANCEL_REQ','CANCELED') "
+                    + "AND p.funding_state IN ('OPEN','SUCCESS') AND m.status NOT IN ('CANCEL_REQ','CANCELED') "
                     + "AND o.payment_status='SUCCESS' FOR UPDATE";
-                long amount;
+                long refundAmount;
                 try (PreparedStatement q=c.prepareStatement(eligible)) {
                     q.setInt(1,orderId); q.setString(2,buyer);
                     try(ResultSet r=q.executeQuery()) {
                         if(!r.next()) { c.rollback(); return false; }
-                        amount=r.getLong(1);
+                        long amount = r.getLong("amount");
+                        boolean chargeFee = changeOfMind && "SUCCESS".equals(r.getString("funding_state"));
+                        refundAmount = chargeFee ? amount - amount / 5 : amount;
                     }
                 }
                 String insert="INSERT INTO wadiz_refund_request(order_id,refund_type,reason,refund_amount) "
@@ -28,7 +30,7 @@ public class MakerRefundDAO {
                     +"WHERE order_id=? AND status NOT IN ('REJECTED','CANCELED'))";
                 try(PreparedStatement q=c.prepareStatement(insert)){
                     q.setInt(1,orderId); q.setString(2,changeOfMind?"CHANGE_OF_MIND":"SELLER_FAULT");
-                    q.setString(3,reason); q.setLong(4,changeOfMind?amount-amount/5:amount); q.setInt(5,orderId);
+                    q.setString(3,reason); q.setLong(4,refundAmount); q.setInt(5,orderId);
                     boolean created=q.executeUpdate()==1; c.commit(); return created;
                 }
             } catch(Exception e){ c.rollback(); throw e; }
@@ -39,9 +41,9 @@ public class MakerRefundDAO {
         String sql="UPDATE wadiz_refund_request r JOIN wadiz_orders o ON r.order_id=o.order_id "
             +"JOIN wadiz_project_meta m ON m.product_id=o.product_id JOIN wadiz_product p ON p.id=m.product_id "
             +"SET r.status='APPROVED',r.handled_by=?,r.handled_at=NOW(),r.refund_amount="
-            +"IF(IF(r.refund_type='USER',?,r.refund_type)='CHANGE_OF_MIND',o.amount-o.amount DIV 5,o.amount), r.refund_type=IF(r.refund_type='USER',?,r.refund_type) "
+            +"IF(r.refund_type='USER',IF(?='CHANGE_OF_MIND' AND p.funding_state='SUCCESS',o.amount-o.amount DIV 5,o.amount),r.refund_amount), r.refund_type=IF(r.refund_type='USER',?,r.refund_type) "
             +"WHERE r.refund_id=? AND m.product_id=? AND m.maker_id=? AND r.status='PENDING' "
-            +"AND (r.refund_type IN ('CHANGE_OF_MIND','SELLER_FAULT') OR (r.refund_type='USER' AND ? IN ('CHANGE_OF_MIND','SELLER_FAULT'))) AND p.funding_state='SUCCESS' "
+            +"AND (r.refund_type IN ('CHANGE_OF_MIND','SELLER_FAULT') OR (r.refund_type='USER' AND ? IN ('CHANGE_OF_MIND','SELLER_FAULT'))) AND p.funding_state IN ('OPEN','SUCCESS') "
             +"AND o.payment_status='SUCCESS' AND m.status NOT IN ('CANCEL_REQ','CANCELED')";
         try(Connection c=DBManager.getConnection(); PreparedStatement q=c.prepareStatement(sql)){
             q.setString(1,maker); q.setString(2,category); q.setString(3,category);
