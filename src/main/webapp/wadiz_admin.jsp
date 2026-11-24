@@ -1786,8 +1786,6 @@
     <div class="adm-chart-dialog-viewport"><div class="adm-chart-canvas" id="adminChartDialogContainer"><canvas id="adminChartDialogCanvas" role="img"></canvas></div></div>
 </dialog>
 
-<%@ include file="wadiz_footer.jsp" %>
-
 <script type="application/json" id="adminChartData"><%= adminChartDataJson %></script>
 <script src="wadiz_admin_charts.js?v=4"></script>
 <script src="wadiz_admin_purchase.js?v=2"></script>
