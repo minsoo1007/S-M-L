@@ -1,0 +1,229 @@
+/* 메인 헤더 전용: 검색창과 순위 영역은 함께 배치한다. */
+.main-gnb {
+    max-width: 1280px;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.main-search-area {
+    display: flex;
+    flex: 1 1 360px;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+    max-width: 520px;
+}
+
+.main-search-area .search-container {
+    min-width: 0;
+}
+
+.main-gnb .user-menu {
+    flex-wrap: wrap;
+}
+
+.popular-keyword {
+    position: relative;
+    flex: 0 0 184px;
+    min-width: 0;
+    font-size: 15px;
+}
+
+.popular-keyword button {
+    cursor: pointer;
+}
+
+.popular-keyword button:focus-visible {
+    outline: 2px solid #008c85;
+    outline-offset: 2px;
+}
+
+.popular-keyword-open {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #212529;
+    font-size: 15px;
+}
+
+.popular-keyword-open:hover .popular-term {
+    color: #008d91;
+}
+
+.popular-keyword-chevron {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    margin-right: 3px;
+    border-right: 1px solid #65717f;
+    border-bottom: 1px solid #65717f;
+    transform: translateY(-3px) rotate(45deg);
+    transition: transform .18s ease;
+}
+
+.popular-keyword-open[aria-expanded="true"] .popular-keyword-chevron {
+    transform: translateY(3px) rotate(225deg);
+}
+
+.popular-keyword-roll {
+    position: relative;
+    display: block;
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    overflow: hidden;
+    line-height: 24px;
+    text-align: left;
+}
+
+.popular-keyword-roll-row,
+.popular-keyword-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.popular-keyword-roll-row {
+    position: absolute;
+    inset: 0;
+    height: 24px;
+}
+
+.popular-rank {
+    flex: 0 0 20px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: #00b9bd;
+    font-variant-numeric: tabular-nums;
+}
+
+.popular-term {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    font-weight: 500;
+    color: #202934;
+}
+
+.popular-keyword-roll .popular-term {
+    font-weight: 700;
+}
+
+.popular-keyword-panel[hidden] {
+    display: none;
+}
+
+.popular-keyword-panel {
+    position: absolute;
+    top: calc(100% + 14px);
+    left: var(--popular-panel-offset, 0px);
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    width: min(300px, calc(100vw - 24px));
+    max-height: var(--popular-panel-height, calc(100vh - 100px));
+    border: 1px solid #f2f3f5;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 6px 22px rgba(33, 37, 41, .12);
+    padding: 24px;
+}
+
+.popular-keyword-heading {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 0 14px;
+}
+
+.popular-keyword-heading strong {
+    color: #212529;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.popular-keyword-heading span {
+    font-size: 12px;
+    color: #929cab;
+}
+
+#popularKeywordList {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.popular-keyword-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.popular-keyword-option {
+    width: 100%;
+    padding: 10px 0;
+    min-height: 48px;
+    text-align: left;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 15px;
+}
+
+.popular-keyword-option:hover,
+.popular-keyword-option:focus-visible {
+    background: #f6f9f9;
+}
+
+.popular-keyword-option .popular-term {
+    flex: 1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.popular-keyword-empty {
+    padding: 24px 8px;
+    text-align: center;
+    color: #868e96;
+    font-size: 12px;
+}
+
+.popular-keyword-close {
+    align-self: flex-end;
+    flex: 0 0 auto;
+    margin-top: 8px;
+    padding: 4px 12px 8px;
+    border: 0;
+    background: transparent;
+    color: #929cab;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.popular-keyword-close:hover {
+    color: #343a40;
+    text-decoration: underline;
+}
+
+@media (max-width: 780px) {
+    .main-search-area {
+        flex-basis: auto;
+        width: 100%;
+        max-width: none;
+        gap: 12px;
+    }
+
+    .popular-keyword {
+        flex-basis: 126px;
+    }
+}
