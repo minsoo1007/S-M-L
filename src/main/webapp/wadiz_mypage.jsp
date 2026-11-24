@@ -244,7 +244,7 @@
                 </a>
                 <div style="flex:1;">
                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                        <% if(reservedV2){ %><span class="badge badge-mint"><%=wadiz.order.payment.FundingWeb.status(payStatus)%></span><% } else if (isCanceled) { %>
+                        <% if(reservedV2){ %><span class="badge badge-mint"<% if ("REFUNDED".equals(payStatus)) { %> style="background:#fa5252; color:#fff;"<% } %>><%=wadiz.order.payment.FundingWeb.status(payStatus)%></span><% } else if (isCanceled) { %>
                             <span class="badge" style="background:#e9ecef; color:#495057;">펀딩 취소됨 (환불완료)</span>
                         <% } else if (isFail) { %>
                             <span class="badge REJECTED">결제 재확인 필요</span>

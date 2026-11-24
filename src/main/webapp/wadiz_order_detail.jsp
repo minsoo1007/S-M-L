@@ -179,7 +179,7 @@
             %>
             <div id="buyer-refund" class="buyer-refund-action">
             <% if ("REFUNDED".equals(refundState)) { %>
-                <span class="refund-complete-text">환불 완료</span>
+                <span style="font-size:16px; font-weight:700; color:#fa5252;">환불 완료</span>
             <% } else if (refundState != null) { %>
                 <span>환불 신청 · <%= Map.of("PENDING","접수", "APPROVED","승인", "REFUNDED","환불 완료", "REJECTED","반려", "CANCELED","취소").getOrDefault(refundState,"처리 중") %></span>
             <% } %>
