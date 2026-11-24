@@ -26,8 +26,6 @@
     function syncSelection() {
         const checks = eligibleChecks();
         const selected = checks.filter(check => check.checked);
-        selectAll.disabled = checks.length === 0;
-        selectAll.checked = checks.length > 0 && selected.length === checks.length;
         selectAll.indeterminate = selected.length > 0 && selected.length < checks.length;
         $('settlement-selected-count').textContent = '선택 ' + number(selected.length) + '건';
         batchApprove.disabled = selected.length === 0;
