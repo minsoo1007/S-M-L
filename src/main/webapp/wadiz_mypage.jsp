@@ -36,7 +36,10 @@
     Map<String, String> userDetail = (Map<String, String>) request.getAttribute("userDetail");
     String userName = (String) request.getAttribute("userName");
     String userId = (String) request.getAttribute("userId");
+    
     boolean profileVerified = Boolean.TRUE.equals(request.getAttribute("profileVerified"));
+    boolean isSocialUser = Boolean.TRUE.equals(request.getAttribute("isSocialUser"));
+    String socialProvider = request.getAttribute("socialProvider") != null ? (String) request.getAttribute("socialProvider") : "";
 
     String userEmail = (userDetail != null && userDetail.get("email") != null) ? userDetail.get("email") : "";
     String userPhone = (userDetail != null && userDetail.get("phone") != null) ? userDetail.get("phone") : "";
@@ -306,7 +309,16 @@
                         </div>
                         <div>
                             <label>수령인 연락처 *</label>
-                            <input type="text" name="def_phone" id="def_phone" value="<%= savedDefPhone.isEmpty() ? "010-1234-5678" : savedDefPhone %>" placeholder="010-0000-0000" required>
+                            <input type="hidden" name="def_phone" id="def_phone" value="<%= savedDefPhone %>">
+                            <div style="display:flex; align-items:center; gap:5px;">
+                                <input type="text" value="010" readonly style="width:60px; text-align:center; background:#f1f3f5; color:#495057; font-weight:700; margin:0; padding:10px 4px;">
+                                <span style="font-weight:800; color:#868e96;">-</span>
+                                <input type="text" id="def_phone_mid" inputmode="numeric" maxlength="4" placeholder="0000"
+                                       oninput="onlyNum4(this, 'def_phone_last')" style="flex:1; min-width:0; text-align:center; margin:0; padding:10px 4px;" required>
+                                <span style="font-weight:800; color:#868e96;">-</span>
+                                <input type="text" id="def_phone_last" inputmode="numeric" maxlength="4" placeholder="0000"
+                                       oninput="onlyNum4(this, null)" style="flex:1; min-width:0; text-align:center; margin:0; padding:10px 4px;" required>
+                            </div>
                         </div>
                     </div>
 
@@ -509,7 +521,13 @@
             <div class="panel" style="max-width:600px; margin:0 auto; padding:32px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                     <h3>⚙️ 내 정보 및 기본 배송지 수정</h3>
-                    <span style="background:#e6fcf5; color:#0ca678; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">✔ 비밀번호 인증 완료</span>
+                    <% if (isSocialUser) { %>
+                        <span style="background:#fff3bf; color:#e67700; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">
+                            🔗 <%= socialProvider %> 연동 계정
+                        </span>
+                    <% } else { %>
+                        <span style="background:#e6fcf5; color:#0ca678; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">✔ 비밀번호 인증 완료</span>
+                    <% } %>
                 </div>
                 <p style="font-size:13px; color:#868e96; margin-bottom:20px;">여기서 수정한 연락처와 주소는 주문서 작성 시 기본 배송지로 자동 입력됩니다.</p>
 
@@ -523,10 +541,32 @@
                     <input type="text" name="name" id="mp_name" value="<%= userName %>" required>
 
                     <label>이메일 주소 *</label>
-                    <input type="email" name="email" value="<%= userEmail %>" placeholder="example@wadiz.kr" required style="width:100%; padding:11px 14px; border:1px solid #ced4da; border-radius:8px; font-size:14px;">
+                    <input type="hidden" name="email" id="mp_email" value="<%= userEmail %>">
+                    <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+                        <input type="text" id="mp_email_id" placeholder="이메일 아이디" style="flex:1; margin:0;" required>
+                        <span style="font-weight:800; color:#495057;">@</span>
+                        <select id="mp_email_domain" onchange="toggleCustomDomain('mp')" style="flex:1; margin:0;">
+                            <option value="gmail.com">gmail.com</option>
+                            <option value="naver.com">naver.com</option>
+                            <option value="outlook.com">outlook.com</option>
+                            <option value="daum.net">daum.net</option>
+                            <option value="kakao.com">kakao.com</option>
+                            <option value="DIRECT">직접 입력</option>
+                        </select>
+                    </div>
+                    <input type="text" id="mp_email_custom" placeholder="도메인 직접 입력 (예: company.co.kr)" style="display:none; margin-bottom:10px;">
 
                     <label>연락처 (휴대폰 번호) *</label>
-                    <input type="text" name="phone" id="mp_phone" value="<%= userPhone %>" placeholder="010-1234-5678" required>
+                    <input type="hidden" name="phone" id="mp_phone" value="<%= userPhone %>">
+                    <div style="display:flex; align-items:center; gap:6px; margin-bottom:10px;">
+                        <input type="text" value="010" readonly style="width:72px; text-align:center; background:#f1f3f5; color:#495057; font-weight:700; margin:0;">
+                        <span style="font-weight:800; color:#868e96;">-</span>
+                        <input type="text" id="mp_phone_mid" inputmode="numeric" maxlength="4" placeholder="0000"
+                               oninput="onlyNum4(this, 'mp_phone_last')" style="flex:1; text-align:center; margin:0;" required>
+                        <span style="font-weight:800; color:#868e96;">-</span>
+                        <input type="text" id="mp_phone_last" inputmode="numeric" maxlength="4" placeholder="0000"
+                               oninput="onlyNum4(this, null)" style="flex:1; text-align:center; margin:0;" required>
+                    </div>
 
                     <label>기본 배송지 주소 *</label>
                     <div class="addr-row" style="margin-bottom:12px;">
@@ -534,16 +574,29 @@
                         <button type="button" class="btn-addr" onclick="findMyPageAddr()">우편번호 검색</button>
                     </div>
 
-                    <div style="margin-top:20px; padding-top:16px; border-top:1px dashed #dee2e6;">
-                        <label>새 비밀번호 (변경할 경우에만 입력)</label>
-                        <input type="password" name="new_password" id="mp_pw1" placeholder="변경하지 않으려면 비워두세요">
+                    <% if (isSocialUser) { %>
+                        <div style="margin-top:20px; padding:14px 16px; background:#f8f9fa; border:1px solid #e9ecef; border-radius:8px; font-size:13px; color:#495057;">
+                            🔒 <strong><%= socialProvider %> 소셜 로그인 연동 계정</strong>입니다. 비밀번호는 해당 플랫폼에서 관리되므로 별도 변경이 필요하지 않습니다.
+                        </div>
+                    <% } else { %>
+                        <div style="margin-top:20px; padding-top:16px; border-top:1px dashed #dee2e6;">
+                            <label>새 비밀번호 (변경할 경우에만 입력)</label>
+                            <input type="password" name="new_password" id="mp_pw1" placeholder="변경하지 않으려면 비워두세요">
 
-                        <label>새 비밀번호 확인</label>
-                        <input type="password" id="mp_pw2" placeholder="새 비밀번호 재입력">
-                    </div>
+                            <label>새 비밀번호 확인</label>
+                            <input type="password" id="mp_pw2" placeholder="새 비밀번호 재입력">
+                        </div>
+                    <% } %>
 
                     <button type="submit" class="btn-pay" style="margin-top:24px;">개인정보 저장하기</button>
                 </form>
+                <div style="margin-top:28px; padding-top:18px; border-top:1px solid #f1f3f5; display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:12.5px; color:#868e96;">S-M-L 서비스를 더 이상 이용하지 않으시나요?</span>
+                    <button type="button" onclick="document.getElementById('withdrawModal').classList.add('active')"
+                            style="background:none; border:1px solid #ffc9c9; color:#e03131; padding:7px 14px; border-radius:8px; font-size:12.5px; font-weight:800; cursor:pointer;">
+                        회원 탈퇴
+                    </button>
+                </div>
             </div>
         <% } %>
     </div>
@@ -627,6 +680,40 @@
     </div>
 </div>
 
+<!-- [모달 3] 회원 탈퇴 확인 모달 -->
+<div id="withdrawModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:440px;">
+        <button type="button" class="modal-close" onclick="closeModalById('withdrawModal')">&times;</button>
+        <h3 style="font-size:18px; font-weight:900; margin-bottom:8px; color:#e03131;">⚠️ 회원 탈퇴 안내</h3>
+        <div style="background:#fff5f5; border:1px solid #ffc9c9; border-radius:10px; padding:12px 14px; font-size:12.5px; color:#c92a2a; line-height:1.6; margin-bottom:14px;">
+            • 탈퇴 시 해당 계정으로는 다시 로그인할 수 없습니다.<br>
+            • 기존 펀딩 참여·주문 내역은 전자상거래 법령에 따라 안전하게 보관됩니다.
+        </div>
+        <form action="MyPage.wa" method="post" onsubmit="return confirm('정말로 회원 탈퇴를 진행하시겠습니까?');">
+            <input type="hidden" name="mode" value="withdraw">
+
+            <label class="input-label">탈퇴 사유</label>
+            <select name="withdraw_reason" class="input-field" style="margin-bottom:12px;">
+                <option value="서비스 이용 빈도 감소">서비스 이용 빈도 감소</option>
+                <option value="원하는 프로젝트 부족">원하는 프로젝트 부족</option>
+                <option value="결제/배송 불편">결제 및 배송 이용 불편</option>
+                <option value="개인정보 보호 우려">개인정보 보호 우려</option>
+                <option value="기타 사유">기타 사유</option>
+            </select>
+
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:#495057; margin-bottom:16px; cursor:pointer;">
+                <input type="checkbox" required style="width:16px; height:16px; accent-color:#e03131;">
+                <span>위 안내 사항을 모두 확인했으며 탈퇴에 동의합니다.</span>
+            </label>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button type="button" onclick="closeModalById('withdrawModal')" style="padding:12px; background:#f1f3f5; color:#495057; border:none; border-radius:8px; font-weight:800; cursor:pointer;">취소</button>
+                <button type="submit" style="padding:12px; background:#e03131; color:#fff; border:none; border-radius:8px; font-weight:800; cursor:pointer;">탈퇴하기</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 window.addEventListener('DOMContentLoaded', () => {
     // URL 해시가 #defaultAddressSection 이거나 파라미터가 shipping이면 배송지 탭 오픈
@@ -659,6 +746,11 @@ function switchMyTab(tabName) {
     if (targetBtn && targetBox) {
         targetBtn.classList.add('active');
         targetBox.classList.add('active');
+
+        // 주소창에 현재 탭(?tab=...) 반영 (페이지 이동 없이 URL만 갱신)
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', tabName);
+        history.replaceState(null, '', url.toString());
     }
 }
 
@@ -740,13 +832,12 @@ function findMyPageAddr() {
 }
 
 function validateProfileForm() {
-    const pw1 = document.getElementById('mp_pw1').value;
-    const pw2 = document.getElementById('mp_pw2').value;
-    if (pw1 !== pw2) {
+    const pw1El = document.getElementById('mp_pw1');
+    const pw2El = document.getElementById('mp_pw2');
+    if (pw1El && pw2El && pw1El.value !== pw2El.value) {
         alert('새 비밀번호와 비밀번호 확인이 일치하지 않습니다.');
         return false;
     }
-    // 개인정보 수정 탭에서 저장할 때도 기본 배송지 캐시 동기화
     const addrObj = {
         name: document.getElementById('mp_name').value.trim(),
         phone: document.getElementById('mp_phone').value.trim(),
@@ -817,6 +908,131 @@ function confirmCancelProject(form) {
     form.querySelector('input[name="cancel_reason"]').value = reason.trim();
     return true;
 }
+//1) DOMContentLoaded 안쪽 맨 마지막 줄에 추가:
+initEmailSplit('mp', '<%= userEmail %>');
+initPhoneSplit('mp', '<%= userPhone %>');
+initPhoneSplit('def', document.getElementById('def_phone') ? document.getElementById('def_phone').value : '<%= savedDefPhone %>');
+
+// 2) 공통 유틸 함수 추가:
+function onlyNum4(el, nextId) {
+    el.value = el.value.replace(/[^0-9]/g, '').slice(0, 4);
+    if (nextId && el.value.length === 4) {
+        const nextEl = document.getElementById(nextId);
+        if (nextEl) nextEl.focus();
+    }
+}
+
+function toggleCustomDomain(prefix) {
+    const sel = document.getElementById(prefix + '_email_domain');
+    const custom = document.getElementById(prefix + '_email_custom');
+    if (!sel || !custom) return;
+    if (sel.value === 'DIRECT') {
+        custom.style.display = 'block';
+        custom.required = true;
+    } else {
+        custom.style.display = 'none';
+        custom.required = false;
+        custom.value = '';
+    }
+}
+
+function initEmailSplit(prefix, fullEmail) {
+    const idEl = document.getElementById(prefix + '_email_id');
+    const domEl = document.getElementById(prefix + '_email_domain');
+    const cusEl = document.getElementById(prefix + '_email_custom');
+    if (!idEl || !domEl || !fullEmail || !fullEmail.includes('@')) return;
+
+    const parts = fullEmail.split('@');
+    idEl.value = parts[0];
+    const domain = parts[1].toLowerCase();
+    const options = Array.from(domEl.options).map(o => o.value);
+    if (options.includes(domain)) {
+        domEl.value = domain;
+        toggleCustomDomain(prefix);
+    } else {
+        domEl.value = 'DIRECT';
+        toggleCustomDomain(prefix);
+        cusEl.value = domain;
+    }
+}
+
+function initPhoneSplit(prefix, fullPhone) {
+    const midEl = document.getElementById(prefix + '_phone_mid');
+    const lastEl = document.getElementById(prefix + '_phone_last');
+    if (!midEl || !lastEl || !fullPhone) return;
+
+    const digits = fullPhone.replace(/[^0-9]/g, '');
+    if (digits.length >= 11) {
+        midEl.value = digits.slice(3, 7);
+        lastEl.value = digits.slice(7, 11);
+    } else if (digits.length === 10) {
+        midEl.value = digits.slice(3, 6);
+        lastEl.value = digits.slice(6, 10);
+    }
+}
+
+// 3) 기존 syncDefaultShippingToLocal 교체:
+function syncDefaultShippingToLocal() {
+    const mid = document.getElementById('def_phone_mid').value.trim();
+    const last = document.getElementById('def_phone_last').value.trim();
+    if (mid.length !== 4 || last.length !== 4) {
+        alert('수령인 연락처는 010 뒤 4자리씩 숫자로 입력해 주세요.');
+        return false;
+    }
+    const fullPhone = '010-' + mid + '-' + last;
+    document.getElementById('def_phone').value = fullPhone;
+
+    const obj = {
+        name: document.getElementById('def_name').value.trim(),
+        phone: fullPhone,
+        addr1: document.getElementById('def_addr1').value.trim(),
+        addr2: document.getElementById('def_addr2').value.trim(),
+        req: document.getElementById('def_req').value
+    };
+    localStorage.setItem('sml_default_shipping_addr', JSON.stringify(obj));
+    return true;
+}
+
+// 4) 기존 validateProfileForm 교체:
+function validateProfileForm() {
+    const pw1El = document.getElementById('mp_pw1');
+    const pw2El = document.getElementById('mp_pw2');
+    if (pw1El && pw2El && pw1El.value !== pw2El.value) {
+        alert('새 비밀번호와 비밀번호 확인이 일치하지 않습니다.');
+        return false;
+    }
+
+    const emailId = document.getElementById('mp_email_id').value.trim();
+    const selDomain = document.getElementById('mp_email_domain').value;
+    const domain = (selDomain === 'DIRECT')
+        ? document.getElementById('mp_email_custom').value.trim()
+        : selDomain;
+    if (!emailId || !domain || !domain.includes('.')) {
+        alert('올바른 이메일 주소를 입력해 주세요.');
+        return false;
+    }
+    document.getElementById('mp_email').value = emailId + '@' + domain;
+
+    const mid = document.getElementById('mp_phone_mid').value.trim();
+    const last = document.getElementById('mp_phone_last').value.trim();
+    if (mid.length !== 4 || last.length !== 4) {
+        alert('연락처는 010 뒤 4자리씩 숫자로 입력해 주세요.');
+        return false;
+    }
+    const fullPhone = '010-' + mid + '-' + last;
+    document.getElementById('mp_phone').value = fullPhone;
+
+    const addrObj = {
+        name: document.getElementById('mp_name').value.trim(),
+        phone: fullPhone,
+        addr1: document.getElementById('mp_address').value.trim(),
+        addr2: '',
+        req: '문 앞에 놓아주세요'
+    };
+    localStorage.setItem('sml_default_shipping_addr', JSON.stringify(addrObj));
+    return true;
+}
+
 </script>
 <%@ include file="wadiz_footer.jsp" %>
 </body>

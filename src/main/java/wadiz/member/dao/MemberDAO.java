@@ -6,21 +6,27 @@ import wadiz.common.DBManager;
 import wadiz.product.dto.ProductDTO;
 
 public class MemberDAO {
-    // 5. 로그인 인증
+	// 5. 로그인 인증 (탈퇴 회원 차단)
     public Map<String, String> login(String userId, String password) {
-        String sql = "SELECT user_id, name, role FROM wadiz_user WHERE user_id = ? AND password = ?";
-        try (Connection conn = DBManager.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, userId);
-            pstmt.setString(2, password);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    Map<String, String> user = new HashMap<String, String>();
-                    user.put("userId", rs.getString("user_id"));
-                    user.put("id", rs.getString("user_id"));
-                    user.put("name", rs.getString("name"));
-                    user.put("role", rs.getString("role"));
-                    return user;
+        String sql = "SELECT user_id, name, role, COALESCE(user_status, 'ACTIVE') AS user_status "
+                   + "FROM wadiz_user WHERE user_id = ? AND password = ?";
+        try (Connection conn = DBManager.getConnection()) {
+            ensureWithdrawSchema(conn);
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setString(1, userId);
+                pstmt.setString(2, password);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    if (rs.next()) {
+                        if ("WITHDRAWN".equalsIgnoreCase(rs.getString("user_status"))) {
+                            return null;
+                        }
+                        Map<String, String> user = new HashMap<String, String>();
+                        user.put("userId", rs.getString("user_id"));
+                        user.put("id", rs.getString("user_id"));
+                        user.put("name", rs.getString("name"));
+                        user.put("role", rs.getString("role"));
+                        return user;
+                    }
                 }
             }
         } catch (Exception e) {
@@ -105,7 +111,8 @@ public class MemberDAO {
     // 아이디 찾기 (wadiz_user 테이블 기준)
     public String findUserId(String name, String phone) {
         String foundId = null;
-        String sql = "SELECT user_id FROM wadiz_user WHERE name = ? AND phone = ?";
+        String sql = "SELECT user_id FROM wadiz_user WHERE name = ? "
+        		+ "AND phone = ? AND COALESCE(user_status, 'ACTIVE') != 'WITHDRAWN'";
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, name);
@@ -181,37 +188,43 @@ public class MemberDAO {
         return false;
     }
 
-    // [소셜 로그인 연동] 카카오 / 네이버 / 구글 계정 자동 가입 및 로그인 처리
+ // [소셜 로그인 연동] 카카오 / 네이버 / 구글 계정 자동 가입 및 로그인 처리 (탈퇴 계정 차단)
     public Map<String, String> socialLoginOrJoin(String provider, String socialEmail, String nickname) {
         String prefix = provider.toLowerCase();
-        String idPart = (socialEmail != null && socialEmail.contains("@")) 
-                      ? socialEmail.split("@")[0].replaceAll("[^a-zA-Z0-9]", "") 
+        String idPart = (socialEmail != null && socialEmail.contains("@"))
+                      ? socialEmail.split("@")[0].replaceAll("[^a-zA-Z0-9]", "")
                       : "user";
         String socialUserId = prefix + "_" + idPart;
 
-        String checkSql = "SELECT user_id, name, role FROM wadiz_user WHERE user_id = ?";
-        try (Connection conn = DBManager.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(checkSql)) {
-            pstmt.setString(1, socialUserId);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    Map<String, String> user = new HashMap<String, String>();
-                    user.put("userId", rs.getString("user_id"));
-                    user.put("id", rs.getString("user_id"));
-                    user.put("name", rs.getString("name"));
-                    user.put("role", rs.getString("role"));
-                    return user;
+        String checkSql = "SELECT user_id, name, role, COALESCE(user_status, 'ACTIVE') AS user_status "
+                        + "FROM wadiz_user WHERE user_id = ?";
+        try (Connection conn = DBManager.getConnection()) {
+            ensureWithdrawSchema(conn);
+            try (PreparedStatement pstmt = conn.prepareStatement(checkSql)) {
+                pstmt.setString(1, socialUserId);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    if (rs.next()) {
+                        if ("WITHDRAWN".equalsIgnoreCase(rs.getString("user_status"))) {
+                            return null;
+                        }
+                        Map<String, String> user = new HashMap<String, String>();
+                        user.put("userId", rs.getString("user_id"));
+                        user.put("id", rs.getString("user_id"));
+                        user.put("name", rs.getString("name"));
+                        user.put("role", rs.getString("role"));
+                        return user;
+                    }
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
 
-        String finalName = (nickname != null && !nickname.trim().isEmpty()) 
-                         ? nickname.trim() 
+        String finalName = (nickname != null && !nickname.trim().isEmpty())
+                         ? nickname.trim()
                          : provider.toUpperCase() + "서포터";
-        String finalEmail = (socialEmail != null && !socialEmail.trim().isEmpty()) 
-                          ? socialEmail.trim() 
+        String finalEmail = (socialEmail != null && !socialEmail.trim().isEmpty())
+                          ? socialEmail.trim()
                           : socialUserId + "@" + prefix + ".com";
 
         joinUser(socialUserId, "SOCIAL_OAUTH_PW", finalName, finalEmail, "010-0000-0000", "경기도 수원시 영통구 월드컵로", "SUPPORTER");
@@ -224,5 +237,91 @@ public class MemberDAO {
         return newUser;
     }
 
+ // [수정] 회원 탈퇴 처리 (원인 로그 출력 + null 안전 처리)
+    public boolean withdrawUser(String userId, String reason) {
+        String selectSql = "SELECT user_id, name, email, phone, address, role FROM wadiz_user WHERE user_id = ?";
+        String archiveSql = "INSERT INTO wadiz_withdrawn_user (user_id, name, email, phone, address, role, reason) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String updateSql = "UPDATE wadiz_user SET user_status = 'WITHDRAWN' WHERE user_id = ?";
+
+        System.out.println("[withdrawUser] 탈퇴 시도 userId=" + userId);
+
+        try (Connection conn = DBManager.getConnection()) {
+            ensureWithdrawSchema(conn);
+            conn.setAutoCommit(false);
+            try {
+                String name = "", email = "", phone = "", address = "", role = "SUPPORTER";
+                try (PreparedStatement ps = conn.prepareStatement(selectSql)) {
+                    ps.setString(1, userId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            System.out.println("[withdrawUser] 실패: wadiz_user 테이블에 해당 user_id 없음 -> " + userId);
+                            conn.rollback();
+                            return false;
+                        }
+                        name = rs.getString("name") != null ? rs.getString("name") : "";
+                        email = rs.getString("email") != null ? rs.getString("email") : "";
+                        phone = rs.getString("phone") != null ? rs.getString("phone") : "";
+                        address = rs.getString("address") != null ? rs.getString("address") : "";
+                        role = rs.getString("role") != null ? rs.getString("role") : "SUPPORTER";
+                    }
+                }
+
+                try (PreparedStatement ps2 = conn.prepareStatement(archiveSql)) {
+                    ps2.setString(1, userId);
+                    ps2.setString(2, name);
+                    ps2.setString(3, email);
+                    ps2.setString(4, phone);
+                    ps2.setString(5, address);
+                    ps2.setString(6, role);
+                    ps2.setString(7, (reason != null && !reason.trim().isEmpty()) ? reason.trim() : "사용자 직접 탈퇴");
+                    ps2.executeUpdate();
+                }
+
+                try (PreparedStatement ps3 = conn.prepareStatement(updateSql)) {
+                    ps3.setString(1, userId);
+                    int updated = ps3.executeUpdate();
+                    System.out.println("[withdrawUser] user_status 변경 건수=" + updated);
+                }
+
+                conn.commit();
+                System.out.println("[withdrawUser] 탈퇴 성공 userId=" + userId);
+                return true;
+            } catch (Exception e) {
+                conn.rollback();
+                System.out.println("[withdrawUser] SQL 예외 발생: " + e.getMessage());
+                e.printStackTrace();
+                return false;
+            }
+        } catch (Exception e) {
+            System.out.println("[withdrawUser] DB 연결 예외 발생: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    private static boolean withdrawSchemaChecked = false;
+
+    private void ensureWithdrawSchema(Connection conn) {
+        if (withdrawSchemaChecked) return;
+        withdrawSchemaChecked = true;
+        try (Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate("ALTER TABLE wadiz_user ADD COLUMN user_status VARCHAR(20) DEFAULT 'ACTIVE'");
+        } catch (Exception ignored) {}
+
+        try (Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS wadiz_withdrawn_user (" +
+                "withdraw_id INT AUTO_INCREMENT PRIMARY KEY, " +
+                "user_id VARCHAR(50) NOT NULL, " +
+                "name VARCHAR(100), " +
+                "email VARCHAR(150), " +
+                "phone VARCHAR(50), " +
+                "address VARCHAR(255), " +
+                "role VARCHAR(30), " +
+                "reason VARCHAR(500), " +
+                "withdrawn_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+            );
+        } catch (Exception ignored) {}
+    }
 
 }

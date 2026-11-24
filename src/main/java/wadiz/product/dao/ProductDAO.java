@@ -7,6 +7,40 @@ import wadiz.product.dto.ProductDTO;
 import wadiz.product.dto.ProjectRankingDTO;
 
 public class ProductDAO {
+    // 일반 프로젝트 검색과 인기 검색어 검증이 같은 문자열 비교 조건을 사용한다.
+    static final String SEARCH_MATCH_SQL = "(LOCATE(?, LOWER(REPLACE(p.title, ' ', ''))) > 0 "
+            + "OR LOCATE(?, LOWER(REPLACE(p.core_message, ' ', ''))) > 0 "
+            + "OR LOCATE(?, LOWER(REPLACE(p.maker, ' ', ''))) > 0)";
+
+    static final String PUBLIC_PROJECT_SQL = "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
+            + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' ";
+
+    public static String normalizeSearchKeyword(String keyword) {
+        return keyword == null ? "" : keyword.replaceAll("(?U)\\s+", "").toLowerCase(Locale.ROOT);
+    }
+
+    static String projectFilterSql(String category, String typeFilter) {
+        String sql = "";
+        if (category != null && !category.isEmpty() && !"ALL".equals(category)) sql += " AND p.category = ? ";
+        if (typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter)) {
+            sql += "REWARD".equals(typeFilter) ? " AND COALESCE(p.product_type, 'REWARD') <> ? " : " AND p.product_type = ? ";
+        }
+        return sql;
+    }
+
+    static int bindProjectFilters(PreparedStatement stmt, String category, String typeFilter) throws SQLException {
+        int idx = 1;
+        if (category != null && !category.isEmpty() && !"ALL".equals(category)) stmt.setString(idx++, category);
+        if (typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter)) {
+            stmt.setString(idx++, "REWARD".equals(typeFilter) ? "PREORDER" : typeFilter);
+        }
+        return idx;
+    }
+
+    static void bindKeyword(PreparedStatement stmt, int idx, String keyword) throws SQLException {
+        for (int i = 0; i < 3; i++) stmt.setString(idx + i, keyword);
+    }
+
     // 1. 카테고리 목록 조회
     public List<String> getCategories() {
         List<String> cats = new ArrayList<String>();
@@ -35,8 +69,7 @@ public class ProductDAO {
 
     public List<ProductDTO> getProductList(String category, String keyword, String sort, String typeFilter) {
         List<ProductDTO> list = new ArrayList<ProductDTO>();
-        boolean filterByType = typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter);
-        boolean fundingOnly = "REWARD".equals(typeFilter);
+        String normalizedKeyword = normalizeSearchKeyword(keyword);
         StringBuilder sql = new StringBuilder(
             "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
           + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
@@ -45,15 +78,9 @@ public class ProductDAO {
           + "AND p.funding_end_at > DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) "
         );
 
-        if (category != null && !category.isEmpty() && !"ALL".equals(category)) {
-            sql.append(" AND p.category = ? ");
-        }
-        if (filterByType) {
-            // 목록 배지와 같은 기준으로 유형이 없는 기존 상품도 펀딩+에 포함한다.
-            sql.append(fundingOnly ? " AND COALESCE(p.product_type, 'REWARD') <> ? " : " AND p.product_type = ? ");
-        }
-        if (keyword != null && !keyword.trim().isEmpty()) {
-            sql.append(" AND (p.title LIKE ? OR p.core_message LIKE ? OR p.maker LIKE ?) ");
+        sql.append(projectFilterSql(category, typeFilter));
+        if (!normalizedKeyword.isEmpty()) {
+            sql.append(" AND ").append(SEARCH_MATCH_SQL);
         }
 
         if ("rate".equals(sort)) {
@@ -69,18 +96,9 @@ public class ProductDAO {
 
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
-            int idx = 1;
-            if (category != null && !category.isEmpty() && !"ALL".equals(category)) {
-                pstmt.setString(idx++, category);
-            }
-            if (filterByType) {
-                pstmt.setString(idx++, fundingOnly ? "PREORDER" : typeFilter);
-            }
-            if (keyword != null && !keyword.trim().isEmpty()) {
-                String kw = "%" + keyword.trim() + "%";
-                pstmt.setString(idx++, kw);
-                pstmt.setString(idx++, kw);
-                pstmt.setString(idx++, kw);
+            int idx = bindProjectFilters(pstmt, category, typeFilter);
+            if (!normalizedKeyword.isEmpty()) {
+                bindKeyword(pstmt, idx, normalizedKeyword);
             }
 
             try (ResultSet rs = pstmt.executeQuery()) {

@@ -64,15 +64,14 @@ public class MakerDAO {
     public List<ProductDTO> getMakerProjects(String makerId, String makerName) {
         List<ProductDTO> list = new ArrayList<ProductDTO>();
         String sql = "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
-                   + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
-                   + "WHERE m.maker_id = ? OR p.maker = ? "
-                   + "ORDER BY FIELD(COALESCE(m.status, 'APPROVED'), 'EDIT_ALLOWED', 'EDIT_REQ', 'CANCEL_REQ', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELED'), p.id DESC";
-        try (Connection conn = DBManager.getConnection()) {
-            DBManager.ensureProjectChangeSchema(conn);
-            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-                pstmt.setString(1, makerId);
-                pstmt.setString(2, makerName);
-                try (ResultSet rs = pstmt.executeQuery()) {
+                + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
+                + "WHERE m.maker_id = ? "
+                + "ORDER BY FIELD(COALESCE(m.status, 'APPROVED'), 'EDIT_ALLOWED', 'EDIT_REQ', 'CANCEL_REQ', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELED'), p.id DESC";
+	     try (Connection conn = DBManager.getConnection()) {
+	         DBManager.ensureProjectChangeSchema(conn);
+	         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+	             pstmt.setString(1, makerId);
+	             try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
                         list.add(DBManager.mapRow(rs));
                     }
@@ -88,17 +87,16 @@ public class MakerDAO {
     public Map<Integer, String[]> getMakerProjectMetaMap(String makerId, String makerName) {
         Map<Integer, String[]> map = new HashMap<Integer, String[]>();
         String sql = "SELECT m.product_id, "
-                   + "COALESCE(DATE_FORMAT(m.end_date, '%Y-%m-%d'), DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL GREATEST(p.remaining_day, 0) DAY), '%Y-%m-%d')) AS end_dt, "
-                   + "COALESCE(m.change_reason, '') AS chg_reason, "
-                   + "COALESCE(DATE_FORMAT(m.updated_at, '%Y-%m-%d %H:%i'), '-') AS upd_dt "
-                   + "FROM wadiz_project_meta m JOIN wadiz_product p ON m.product_id = p.id "
-                   + "WHERE m.maker_id = ? OR p.maker = ?";
-        try (Connection conn = DBManager.getConnection()) {
-            DBManager.ensureProjectChangeSchema(conn);
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, makerId);
-                ps.setString(2, makerName);
-                try (ResultSet rs = ps.executeQuery()) {
+                + "COALESCE(DATE_FORMAT(m.end_date, '%Y-%m-%d'), DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL GREATEST(p.remaining_day, 0) DAY), '%Y-%m-%d')) AS end_dt, "
+                + "COALESCE(m.change_reason, '') AS chg_reason, "
+                + "COALESCE(DATE_FORMAT(m.updated_at, '%Y-%m-%d %H:%i'), '-') AS upd_dt "
+                + "FROM wadiz_project_meta m JOIN wadiz_product p ON m.product_id = p.id "
+                + "WHERE m.maker_id = ?";
+	     try (Connection conn = DBManager.getConnection()) {
+	         DBManager.ensureProjectChangeSchema(conn);
+	         try (PreparedStatement ps = conn.prepareStatement(sql)) {
+	             ps.setString(1, makerId);
+	             try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         map.put(rs.getInt("product_id"), new String[] {
                             rs.getString("end_dt"),
@@ -123,17 +121,16 @@ public class MakerDAO {
     public boolean requestCancelProject(int productId, String makerId, String makerName, String reason) {
         String note = (reason != null && !reason.trim().isEmpty()) ? reason.trim() : "판매자 프로젝트 취소 요청";
         String sql = "UPDATE wadiz_project_meta m "
-                   + "JOIN wadiz_product p ON m.product_id = p.id "
-                   + "SET m.status = 'CANCEL_REQ', m.change_reason = ?, m.updated_at = NOW() "
-                   + "WHERE m.product_id = ? AND (m.maker_id = ? OR p.maker = ?) AND p.remaining_day > 0 "
-                   + "AND COALESCE(m.status, 'APPROVED') <> 'CANCELED'";
-        try (Connection conn = DBManager.getConnection()) {
-            DBManager.ensureProjectChangeSchema(conn);
-            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-                pstmt.setString(1, note);
-                pstmt.setInt(2, productId);
-                pstmt.setString(3, makerId);
-                pstmt.setString(4, makerName != null ? makerName : makerId);
+                + "JOIN wadiz_product p ON m.product_id = p.id "
+                + "SET m.status = 'CANCEL_REQ', m.change_reason = ?, m.updated_at = NOW() "
+                + "WHERE m.product_id = ? AND m.maker_id = ? AND p.remaining_day > 0 "
+                + "AND COALESCE(m.status, 'APPROVED') <> 'CANCELED'";
+	     try (Connection conn = DBManager.getConnection()) {
+	         DBManager.ensureProjectChangeSchema(conn);
+	         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+	             pstmt.setString(1, note);
+	             pstmt.setInt(2, productId);
+	             pstmt.setString(3, makerId);
                 if (pstmt.executeUpdate() > 0) {
                     insertSnapshotHistory(conn, productId, "CANCEL_REQ", makerId, note);
                     return true;
@@ -154,17 +151,16 @@ public class MakerDAO {
     public boolean requestEditPermission(int productId, String makerId, String makerName, String reason) {
         String note = (reason != null && !reason.trim().isEmpty()) ? reason.trim() : "프로젝트 정보(금액·기간·내용) 수정 권한 요청";
         String sql = "UPDATE wadiz_project_meta m "
-                   + "JOIN wadiz_product p ON m.product_id = p.id "
-                   + "SET m.status = 'EDIT_REQ', m.change_reason = ?, m.updated_at = NOW() "
-                   + "WHERE m.product_id = ? AND (m.maker_id = ? OR p.maker = ?) AND p.remaining_day > 0 "
-                   + "AND COALESCE(m.status, 'APPROVED') NOT IN ('CANCELED', 'CANCEL_REQ')";
-        try (Connection conn = DBManager.getConnection()) {
-            DBManager.ensureProjectChangeSchema(conn);
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, note);
-                ps.setInt(2, productId);
-                ps.setString(3, makerId);
-                ps.setString(4, makerName != null ? makerName : makerId);
+                + "JOIN wadiz_product p ON m.product_id = p.id "
+                + "SET m.status = 'EDIT_REQ', m.change_reason = ?, m.updated_at = NOW() "
+                + "WHERE m.product_id = ? AND m.maker_id = ? AND p.remaining_day > 0 "
+                + "AND COALESCE(m.status, 'APPROVED') NOT IN ('CANCELED', 'CANCEL_REQ')";
+	     try (Connection conn = DBManager.getConnection()) {
+	         DBManager.ensureProjectChangeSchema(conn);
+	         try (PreparedStatement ps = conn.prepareStatement(sql)) {
+	             ps.setString(1, note);
+	             ps.setInt(2, productId);
+	             ps.setString(3, makerId);
                 if (ps.executeUpdate() > 0) {
                     insertSnapshotHistory(conn, productId, "EDIT_REQ", makerId, note);
                     return true;
@@ -189,11 +185,11 @@ public class MakerDAO {
 
             // 1. 기존 값 및 수정 권한(EDIT_ALLOWED) 확인
             String selSql = "SELECT p.title, p.total_amount, p.remaining_day, "
-                          + "COALESCE(m.target_amount, 1000000) AS target_amt, "
-                          + "COALESCE(m.status, 'APPROVED') AS st, "
-                          + "COALESCE(DATE_FORMAT(m.end_date, '%Y-%m-%d'), DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL GREATEST(p.remaining_day, 0) DAY), '%Y-%m-%d')) AS prev_end "
-                          + "FROM wadiz_product p JOIN wadiz_project_meta m ON p.id = m.product_id "
-                          + "WHERE p.id = ? AND (m.maker_id = ? OR p.maker = ?)";
+                    + "COALESCE(m.target_amount, 1000000) AS target_amt, "
+                    + "COALESCE(m.status, 'APPROVED') AS st, "
+                    + "COALESCE(DATE_FORMAT(m.end_date, '%Y-%m-%d'), DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL GREATEST(p.remaining_day, 0) DAY), '%Y-%m-%d')) AS prev_end "
+                    + "FROM wadiz_product p JOIN wadiz_project_meta m ON p.id = m.product_id "
+                    + "WHERE p.id = ? AND m.maker_id = ?";
 
             String prevTitle = "";
             long prevTarget = 0L;
@@ -205,7 +201,6 @@ public class MakerDAO {
             try (PreparedStatement ps = conn.prepareStatement(selSql)) {
                 ps.setInt(1, productId);
                 ps.setString(2, makerId);
-                ps.setString(3, makerName != null ? makerName : makerId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) return false;
                     prevTitle = rs.getString("title");
