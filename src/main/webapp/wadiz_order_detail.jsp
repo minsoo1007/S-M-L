@@ -26,7 +26,9 @@
     long vatAmount = totalAmount - supplyPrice;
 
     String payStatus = detail.get("paymentStatus");
-    boolean isCanceled = "CANCELED".equalsIgnoreCase(payStatus);
+    boolean refunded = "REFUNDED".equals(detail.get("refundStatus"))
+            || detail.get("completedRefundAt") != null;
+    boolean isCanceled = refunded || "CANCELED".equalsIgnoreCase(payStatus);
 
     String approvalNo = "SML-2026-" + (100000 + orderId);
     String canceledMsg = request.getParameter("canceled");
@@ -65,7 +67,7 @@
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
                 <span style="font-size:13px; font-weight:800; color:#868e96;">주문번호 #<%= orderId %></span>
                 <% if (isCanceled) { %>
-                    <span class="badge REJECTED">결제취소 · 환불완료</span>
+                    <span class="badge refund-complete">환불 완료</span>
                 <% } else { %>
                     <span class="badge APPROVED">결제완료 · 리워드 준비중</span>
                 <% } %>
@@ -167,30 +169,29 @@
             </div>
 
             <%
-            String refundState = (String)detail.get("refundStatus");
+            String refundState = refunded ? "REFUNDED" : (String)detail.get("refundStatus");
             String projectState = (String)detail.get("projectStatus");
-            boolean requestable = "SUCCESS".equals(detail.get("paymentStatus"))
-                    && "SUCCESS".equals(detail.get("fundingState")) && projectState != null
+            boolean fundingOpen = "OPEN".equals(detail.get("fundingState"));
+            boolean requestable = !refunded && "SUCCESS".equals(detail.get("paymentStatus"))
+                    && (fundingOpen || "SUCCESS".equals(detail.get("fundingState"))) && projectState != null
                     && !"CANCELED".equals(projectState) && !"CANCEL_REQ".equals(projectState)
                     && (refundState == null || "REJECTED".equals(refundState) || "CANCELED".equals(refundState));
             %>
             <div id="buyer-refund" class="buyer-refund-action">
-            <% if (refundState != null) { %>
+            <% if ("REFUNDED".equals(refundState)) { %>
+                <span style="font-size:16px; font-weight:700; color:#fa5252;">환불 완료</span>
+            <% } else if (refundState != null) { %>
                 <span>환불 신청 · <%= Map.of("PENDING","접수", "APPROVED","승인", "REFUNDED","환불 완료", "REJECTED","반려", "CANCELED","취소").getOrDefault(refundState,"처리 중") %></span>
             <% } %>
             <% if (requestable) { %>
                 <button type="button" class="order-detail-link compact" onclick="document.getElementById('refundRequestDialog').showModal()">환불 신청</button>
-            <% } %>
-            <% if (!requestable && refundState == null && "SUCCESS".equals(detail.get("paymentStatus")) && "OPEN".equals(detail.get("fundingState"))) { %>
-                <button type="button" class="order-detail-link compact" disabled>환불 신청</button>
-                <span>펀딩 성공 후 신청할 수 있습니다.</span>
             <% } %>
             </div>
             <% if (requestable) { %>
             <dialog id="refundRequestDialog" aria-labelledby="refundTitle">
                 <form method="post" action="OrderDetail.wa">
                     <h3 id="refundTitle">환불 신청</h3>
-                    <p class="refund-note">펀딩 성공 후 단순 변심으로 환불을 신청하면 결제 금액의 20%를 구매자가 수수료로 부담합니다.</p>
+                    <p class="refund-note"><%= fundingOpen ? "펀딩 성공 전에는 취소 수수료가 없습니다." : "펀딩 성공 후 단순 변심으로 환불을 신청하면 결제 금액의 20%를 구매자가 수수료로 부담합니다." %></p>
                     <input type="hidden" name="mode" value="requestRefund">
                     <input type="hidden" name="order_id" value="<%= orderId %>">
                     <input type="hidden" name="csrf" value="<%= FundingWeb.csrf(session) %>">

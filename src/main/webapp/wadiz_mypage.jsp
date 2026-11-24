@@ -143,7 +143,7 @@
         <div class="alert-toast" style="background:#fff5f5; color:#e03131; border-color:#ffc9c9;">⚠️ 진행 기간이 종료되었거나 취소된 프로젝트는 신청할 수 없습니다.</div>
     <% } %>
 
-    <!-- 상단 프로필 요약 배너 (+ 서포터 등급 & 기본 배송지 설정 바로가기 버튼 탑재) -->
+    <!-- 상단 프로필 요약 배너 -->
     <div class="mypage-profile-banner" style="display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;">
         
         <!-- 좌측: 유저 프로필 및 기본 배송지 요약 -->
@@ -165,7 +165,7 @@
                     <%= userEmail.isEmpty() ? "이메일 미등록" : userEmail %> · <%= savedDefPhone.isEmpty() ? "연락처 미등록" : savedDefPhone %>
                 </div>
 
-                <!-- 기본 배송지 안내 및 설정 버튼을 별도 한 줄로 깔끔하게 배치 -->
+                <!-- 기본 배송지 안내 -->
                 <div style="margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                     <% if (!savedDefAddr1.isEmpty()) { %>
                         <span style="font-size:12.5px; color:#495057; font-weight:700; background:#f8f9fa; padding:4px 10px; border-radius:6px; border:1px solid #e9ecef;">
@@ -244,7 +244,7 @@
                 </a>
                 <div style="flex:1;">
                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                        <% if(reservedV2){ %><span class="badge badge-mint"><%=wadiz.order.payment.FundingWeb.status(payStatus)%></span><% } else if (isCanceled) { %>
+                        <% if(reservedV2){ %><span class="badge badge-mint"<% if ("REFUNDED".equals(payStatus)) { %> style="background:#fa5252; color:#fff;"<% } %>><%=wadiz.order.payment.FundingWeb.status(payStatus)%></span><% } else if (isCanceled) { %>
                             <span class="badge" style="background:#e9ecef; color:#495057;">펀딩 취소됨 (환불완료)</span>
                         <% } else if (isFail) { %>
                             <span class="badge REJECTED">결제 재확인 필요</span>
@@ -271,9 +271,6 @@
                         <a href="OrderDetail.wa?order_id=<%= o[0] %>" style="padding:7px 12px; border:1px solid #ced4da; border-radius:6px; font-size:12.5px; font-weight:700; color:#495057; background:#fff;">
                             상세 보기 · 영수증
                         </a>
-                        <% if (!reservedV2 && !isCanceled) { %>
-                            <a href="OrderDetail.wa?order_id=<%= o[0] %>#buyer-refund" style="font-size:12px;color:#495057;">환불 신청 내역</a>
-                        <% } %>
                     </div>
                 </div>
             </div>
