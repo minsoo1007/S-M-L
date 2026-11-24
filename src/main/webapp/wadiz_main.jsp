@@ -417,7 +417,13 @@
     <div id="projectRanking" class="ranking-card" data-refresh-seconds="<%= request.getAttribute("rankingRefreshSeconds") %>">
         <div class="ranking-header">
             <h3>실시간 랭킹 <span class="live-badge">LIVE</span></h3>
-            <span class="ranking-time"><%= rankingTime.isEmpty() ? "" : rankingTime + " 기준" %></span>
+            <div class="ranking-header-right">
+                <span class="ranking-time"><%= rankingTime.isEmpty() ? "" : rankingTime + " 기준" %></span>
+                <button type="button" id="btnRefreshRanking" class="btn-ranking-refresh"
+                        onclick="refreshRealtimeRanking()" title="실시간 랭킹 새로고침" aria-label="실시간 랭킹 새로고침">
+                    <i class="fa-solid fa-rotate-right" id="rankingRefreshIcon" style="font-size:11px;"></i>
+                </button>
+            </div>
         </div>
         <div class="ranking-filters" role="group" aria-label="랭킹 기준">
             <button type="button" data-metric="views" aria-controls="rankingList" aria-pressed="true">조회수</button>
@@ -865,6 +871,57 @@ function stopHeroAutoplay() {
 
 function resetHeroAutoplay() {
     startHeroAutoplay();
+}
+
+async function refreshRealtimeRanking() {
+    const btn = document.getElementById('btnRefreshRanking');
+    const icon = document.getElementById('rankingRefreshIcon');
+    const listEl = document.getElementById('rankingList');
+    const timeEl = document.querySelector('#projectRanking .ranking-time');
+    const activeBtn = document.querySelector('#projectRanking .ranking-filters button[aria-pressed="true"]');
+    const activeMetric = activeBtn ? activeBtn.dataset.metric : 'views';
+
+    if (btn) btn.disabled = true;
+    if (icon) icon.classList.add('ranking-spinning');
+
+    try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('_t', Date.now());
+
+        const res = await fetch(url.toString(), { cache: 'no-store' });
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+
+        const newList = doc.getElementById('rankingList');
+        if (newList && listEl) {
+            listEl.innerHTML = newList.innerHTML;
+        }
+
+        // 기준 시간을 현재 시각(HH:mm 기준)으로 갱신
+        if (timeEl) {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            timeEl.textContent = hh + ':' + mm + ' 기준';
+        }
+
+        // 달성률 탭이 선택된 상태였다면 달성률 랭킹으로 다시 동기화
+        if (activeMetric === 'rate') {
+            const viewsBtn = document.querySelector('#projectRanking .ranking-filters button[data-metric="views"]');
+            const rateBtn = document.querySelector('#projectRanking .ranking-filters button[data-metric="rate"]');
+            if (viewsBtn && rateBtn) {
+                viewsBtn.click();
+                rateBtn.click();
+            }
+        }
+    } catch (e) {
+        console.error('실시간 랭킹 새로고침 실패:', e);
+    } finally {
+        setTimeout(() => {
+            if (icon) icon.classList.remove('ranking-spinning');
+            if (btn) btn.disabled = false;
+        }, 400);
+    }
 }
 </script>
 <script src="wadiz_ranking.js?v=3" defer></script>
