@@ -59,6 +59,22 @@
     String customStory = mmDao.getCustomStory(p.getId());
     List<String[]> customNewsList = mmDao.getProjectNews(p.getId());
     int totalNewsCount = 3 + customNewsList.size();
+    
+ // 현재 사용자의 찜 여부 확인 (WadizWishAction과 동일한 기준)
+    String wishUserId = sessionUserId != null ? sessionUserId : "user1";
+    boolean isWished = false;
+    try {
+        wadiz.cart.dao.WishDAO wishDao = new wadiz.cart.dao.WishDAO();
+        List<ProductDTO> myWishes = wishDao.getWishList(wishUserId);
+        if (myWishes != null) {
+            for (ProductDTO wp : myWishes) {
+                if (wp.getId() == p.getId()) {
+                    isWished = true;
+                    break;
+                }
+            }
+        }
+    } catch (Exception ignored) {}
 %>
 <!DOCTYPE html>
 <html lang="ko">
@@ -112,10 +128,17 @@
 
         <!-- 좌측 컬럼: 5대 시그니처 탭 -->
         <div>
-            <div style="border-radius:16px; overflow:hidden; border:1px solid #e9ecef; margin-bottom:20px; background:#f8f9fa;">
+            <div style="position:relative; border-radius:16px; overflow:hidden; border:1px solid #e9ecef; margin-bottom:20px; background:#f8f9fa;">
                 <img src="<%= p.getThumbnailUrl() %>" alt="<%= p.getTitle() %>" 
                      style="width:100%; max-height:480px; object-fit:cover; display:block;"
                      onerror="this.src='https://placehold.co/800x500/f1f3f5/adb5bd?text=S-M-L+Project';">
+                <button type="button"
+                        class="btn-wish <%= isWished ? "active" : "" %>"
+                        onclick="toggleDetailWish(event, this, <%= p.getId() %>)"
+                        title="찜하기"
+                        style="position:absolute; right:16px; bottom:16px; width:44px; height:44px; border-radius:50%; border:none; background:rgba(255,255,255,0.92); box-shadow:0 4px 12px rgba(0,0,0,0.15); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:20px; color:<%= isWished ? "#ff4d4f" : "#495057" %>;">
+                    <i class="<%= isWished ? "fa-solid" : "fa-regular" %> fa-heart"></i>
+                </button>
             </div>
 
             <div style="background:#f8fffe; border:1.5px solid #96f2d7; border-radius:12px; padding:18px 20px; margin-bottom:24px;">
@@ -781,6 +804,28 @@ function prepareInquiryText() {
     const type = document.getElementById('inqTypeSelect').value;
     const raw = document.getElementById('inqRawText').value.trim();
     document.getElementById('finalInquiryContent').value = '[문의/' + type + '] ' + raw;
+}
+
+function toggleDetailWish(event, btn, productId) {
+    event.stopPropagation();
+    event.preventDefault();
+
+    btn.classList.toggle('active');
+    const icon = btn.querySelector('i');
+    if (btn.classList.contains('active')) {
+        icon.className = 'fa-solid fa-heart';
+        btn.style.color = '#ff4d4f';
+    } else {
+        icon.className = 'fa-regular fa-heart';
+        btn.style.color = '#495057';
+    }
+
+    fetch('Wish.wa?mode=toggle&ajax=1&product_id=' + productId, {
+        method: 'POST'
+    })
+    .then(response => response.text())
+    .then(data => console.log("상세페이지 찜 DB 동기화 성공:", data))
+    .catch(error => console.error("상세페이지 찜 DB 동기화 에러:", error));
 }
 </script>
 </body>
