@@ -637,9 +637,41 @@ public class AdminDAO {
     public int approveCancelRequest(int productId, String adminId) {
         int refundedOrders = 0;
         try (Connection conn = DBManager.getConnection()) {
-            DBManager.ensureAdminEnterpriseSchema(conn);
+            conn.setAutoCommit(false);
+            try {
+            try (PreparedStatement guard = conn.prepareStatement("SELECT status FROM wadiz_project_meta WHERE product_id=? FOR UPDATE")) {
+                guard.setInt(1, productId);
+                try (ResultSet row = guard.executeQuery()) {
+                    if (!row.next() || !"CANCEL_REQ".equals(row.getString(1))) { conn.rollback(); return 0; }
+                }
+            }
 
-            refundedOrders = refundAndCancelAllOrders(conn, productId);
+            try (PreparedStatement lock = conn.prepareStatement("SELECT payment_status FROM wadiz_orders WHERE product_id=? FOR UPDATE")) {
+                lock.setInt(1, productId);
+                try (ResultSet rows = lock.executeQuery()) {
+                    while (rows.next()) {
+                        String status = rows.getString(1);
+                        if ("PROCESSING".equals(status) || "UNKNOWN".equals(status))
+                            throw new SQLException("처리 중인 결제 결과를 확인한 후 취소하세요.");
+                    }
+                }
+            }
+            try (PreparedStatement close = conn.prepareStatement(
+                    "UPDATE wadiz_refund_request r JOIN wadiz_orders o ON o.order_id=r.order_id "
+                    +"SET r.status='CANCELED',r.handled_at=NOW(),r.handled_by=? WHERE o.product_id=? "
+                    +"AND o.payment_status='SUCCESS' AND r.status IN ('PENDING','APPROVED') AND r.refunded_at IS NULL")) {
+                close.setString(1,adminId); close.setInt(2,productId); close.executeUpdate();
+            }
+            try (PreparedStatement add = conn.prepareStatement(
+                    "INSERT INTO wadiz_refund_request(order_id,refund_type,reason,status,handled_by,handled_at,refund_amount) "
+                    +"SELECT order_id,'PROJECT_CANCEL','프로젝트 취소','APPROVED',?,NOW(),amount FROM wadiz_orders "
+                    +"WHERE product_id=? AND payment_status='SUCCESS'")) {
+                add.setString(1,adminId); add.setInt(2,productId); refundedOrders=add.executeUpdate();
+            }
+            try (PreparedStatement cancel = conn.prepareStatement(
+                    "UPDATE wadiz_orders SET payment_status='CANCELED' WHERE product_id=? AND payment_status IN ('PENDING','READY','SCHEDULED')")) {
+                cancel.setInt(1,productId); cancel.executeUpdate();
+            }
 
             try (PreparedStatement p1 = conn.prepareStatement("UPDATE wadiz_product SET remaining_day = 0 WHERE id = ?")) {
                 p1.setInt(1, productId);
@@ -657,14 +689,16 @@ public class AdminDAO {
                 "프로젝트 취소 신청이 승인되어 스토어에서 비노출 처리되었습니다.", adminId);
             if (refundedOrders > 0) {
                 sendProjectAlert(conn, "BUYER_" + productId, "[프로젝트 취소 및 환불 안내] 프로젝트 #" + productId,
-                    "프로젝트 취소 승인으로 기존 결제/예약 " + refundedOrders + "건이 전액 자동 환불·취소되었습니다.", adminId);
+                    "프로젝트 취소 승인으로 기존 결제/예약 " + refundedOrders + "건이 전액 환불 승인되었습니다.", adminId);
             }
 
             String note = "관리자 취소 승인 (소프트 삭제 · 기록 보존, 결제/예약 환불 " + refundedOrders + "건 · 알림 발송)";
             recordProjectHistory(conn, productId, "CANCEL_APPROVED", adminId, note);
             writeAuditLog(conn, adminId, "CANCEL_APPROVE", "PROJECT", String.valueOf(productId), note);
+            conn.commit();
+            } catch (Exception e) { conn.rollback(); throw e; }
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new IllegalStateException("프로젝트 취소 승인 실패", e);
         }
         return refundedOrders;
     }

@@ -24,7 +24,7 @@ public class DBManager {
     }
 
     public static ProductDTO mapRow(ResultSet rs) throws SQLException {
-        return new ProductDTO(
+        ProductDTO dto = new ProductDTO(
             rs.getInt("id"),
             rs.getString("title"),
             rs.getString("category"),
@@ -39,6 +39,13 @@ public class DBManager {
             rs.getString("status"),
             rs.getLong("target_amount")
         );
+        try {
+            int pVal = rs.getInt("price");
+            if (!rs.wasNull() && pVal > 0) {
+                dto.setPrice(pVal);
+            }
+        } catch (SQLException ignored) {}
+        return dto;
     }
 
     public static void ensureRatingColumn(Connection conn) {

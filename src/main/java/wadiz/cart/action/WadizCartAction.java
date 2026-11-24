@@ -8,8 +8,25 @@ import javax.servlet.http.HttpSession;
 import wadiz.common.Action;
 import wadiz.common.ActionForward;
 import wadiz.cart.dao.CartDAO;
+import wadiz.product.dao.ProductDAO;
+import wadiz.product.dto.ProductDTO;
 
 public class WadizCartAction implements Action {
+    private int resolveUnitPrice(HttpServletRequest request, int productId) {
+        String pParam = request.getParameter("unit_price");
+        if (pParam == null || pParam.isBlank()) {
+            pParam = request.getParameter("price");
+        }
+        if (pParam != null && !pParam.isBlank()) {
+            try {
+                int parsed = Integer.parseInt(pParam.trim());
+                if (parsed > 0) return parsed;
+            } catch (NumberFormatException ignored) {}
+        }
+        ProductDTO product = new ProductDAO().getProductById(productId);
+        return (product != null && product.getPrice() > 0) ? product.getPrice() : 25000;
+    }
+
     @Override
     public ActionForward execute(HttpServletRequest request, HttpServletResponse response) throws Exception {
         request.setCharacterEncoding("UTF-8");
@@ -25,11 +42,11 @@ public class WadizCartAction implements Action {
 
         if ("add".equals(mode)) {
             int productId = Integer.parseInt(request.getParameter("product_id"));
-            String rewardName = request.getParameter("reward_name") != null ? request.getParameter("reward_name") : "슈퍼얼리버드 리워드 패키지";
-            int unitPrice = request.getParameter("unit_price") != null ? Integer.parseInt(request.getParameter("unit_price")) : 29000;
+            String rewardName = request.getParameter("reward_name") != null ? request.getParameter("reward_name") : "본품 1개 (기본가)";
+            int unitPrice = resolveUnitPrice(request, productId);
             int quantity = request.getParameter("quantity") != null ? Integer.parseInt(request.getParameter("quantity")) : 1;
             cartDao.addToCart(userId, productId, rewardName, unitPrice, quantity);
-            
+
             if ("1".equals(request.getParameter("ajax"))) {
                 response.setContentType("text/plain; charset=UTF-8");
                 response.getWriter().write("OK");

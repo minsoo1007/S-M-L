@@ -8,6 +8,7 @@
 
     String paymentStatus = (String) d.get("paymentStatus");
     boolean paid = "SUCCESS".equals(paymentStatus);
+    boolean refunded = "REFUNDED".equals(paymentStatus);
     String statusLabel = FundingWeb.status(paymentStatus);
     String orderId = FundingWeb.html(d.get("orderId"));
     String productId = FundingWeb.html(d.get("productId"));
@@ -71,6 +72,7 @@
             #receiptPrintModal .modal-box { max-height: none; overflow: visible; box-shadow: none; }
         }
     </style>
+<link rel="stylesheet" href="css/buyer_refund.css">
 </head>
 <body>
 <header class="reserved-header no-print">
@@ -87,10 +89,10 @@
             <span class="badge <%= paid ? "APPROVED" : "PENDING" %>"><%= statusLabel %></span>
             <div class="reserved-date">참여 일시: <%= FundingWeb.html(d.get("fundedAt")) %></div>
         </div>
-        <% if (paid) { %>
+        <% if (paid || refunded) { %>
             <div class="reserved-actions">
-                <button type="button" onclick="openReceiptModal()">🧾 전자 영수증(결제 내역)</button>
-                <button type="button" class="reserved-track" data-order-id="<%= orderId %>" onclick="openTrackingModal(this.dataset.orderId)">🚚 실시간 배송 조회</button>
+                <button type="button" onclick="openReceiptModal()"><%= refunded ? "환불 전표 보기" : "🧾 전자 영수증(결제 내역)" %></button>
+                <% if (paid) { %><button type="button" class="reserved-track" data-order-id="<%= orderId %>" onclick="openTrackingModal(this.dataset.orderId)">🚚 실시간 배송 조회</button><% } %>
             </div>
         <% } %>
     </section>
@@ -109,7 +111,7 @@
                 </div>
             </div>
             <div class="reserved-project-link">
-                <a href="Detail.wa?id=<%= productId %>" style="display:inline-block; padding:8px 14px; background:#f8f9fa; border:1px solid #ced4da; border-radius:8px; font-size:12.5px; font-weight:700; color:#495057; text-decoration:none;">
+                <a href="Detail.wa?id=<%= productId %>" class="order-detail-link">
                     상세 페이지 보기 →
                 </a>
             </div>
@@ -135,6 +137,51 @@
                 <span class="reserved-muted-label">배송지 주소 및 요청사항</span>
                 <%= FundingWeb.html(d.get("address")) %>
             </div>
+            <%
+            String refundState = (String)d.get("refundStatus");
+            String projectState = (String)d.get("projectStatus");
+            boolean requestable = "SUCCESS".equals(d.get("paymentStatus"))
+                    && "SUCCESS".equals(d.get("fundingState")) && projectState != null
+                    && !"CANCELED".equals(projectState) && !"CANCEL_REQ".equals(projectState)
+                    && (refundState == null || "REJECTED".equals(refundState) || "CANCELED".equals(refundState));
+            %>
+            <div id="buyer-refund" class="buyer-refund-action">
+            <% if (refundState != null) { %>
+                <span>환불 신청 · <%= Map.of("PENDING","접수", "APPROVED","승인", "REFUNDED","환불 완료", "REJECTED","반려", "CANCELED","취소").getOrDefault(refundState,"처리 중") %></span>
+            <% } %>
+            <% if (requestable) { %>
+                <button type="button" class="order-detail-link compact" onclick="document.getElementById('refundRequestDialog').showModal()">환불 신청</button>
+            <% } %>
+            <% if (!requestable && refundState == null && "SUCCESS".equals(d.get("paymentStatus")) && "OPEN".equals(d.get("fundingState"))) { %>
+                <button type="button" class="order-detail-link compact" disabled>환불 신청</button>
+                <span>펀딩 성공 후 신청할 수 있습니다.</span>
+            <% } %>
+            </div>
+            <% if (requestable) { %>
+            <dialog id="refundRequestDialog" aria-labelledby="refundTitle">
+                <form method="post" action="OrderDetail.wa">
+                    <h3 id="refundTitle">환불 신청</h3>
+                    <p class="refund-note">펀딩 성공 후 단순 변심으로 환불을 신청하면 결제 금액의 20%를 구매자가 수수료로 부담합니다.</p>
+                    <input type="hidden" name="mode" value="requestRefund">
+                    <input type="hidden" name="order_id" value="<%= orderId %>">
+                    <input type="hidden" name="csrf" value="<%= FundingWeb.csrf(session) %>">
+                    <label>사유 구분
+                        <select name="category" required>
+                            <option value="">선택해 주세요</option>
+                            <option value="CHANGE_OF_MIND">단순 변심</option>
+                            <option value="SELLER_FAULT">판매자 귀책</option>
+                        </select>
+                    </label>
+                    <label>환불 사유
+                        <textarea name="reason" rows="4" maxlength="1000" required></textarea>
+                    </label>
+                    <div class="refund-buttons">
+                        <button type="button" class="order-detail-link" onclick="this.closest('dialog').close()">취소</button>
+                        <button type="submit" class="order-detail-link refund-submit">환불 신청</button>
+                    </div>
+                </form>
+            </dialog>
+            <% } %>
             <% if ("PENDING".equals(paymentStatus)) { %>
                 <form class="reserved-cancel" action="OrderProcess.wa" method="post">
                     <input type="hidden" name="mode" value="cancel">
@@ -147,7 +194,7 @@
     </div>
 </main>
 
-<% if (paid) { %>
+<% if (paid || refunded) { %>
     <div id="receiptPrintModal" class="modal-overlay reserved-modal">
         <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="reservedReceiptTitle" style="max-width:430px; padding:24px;">
             <button type="button" class="modal-close no-print" onclick="closeReceiptModal()" aria-label="닫기">&times;</button>
@@ -155,7 +202,7 @@
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                     <div>
                         <span class="reserved-muted-label">S-M-L ELECTRONIC RECEIPT</span>
-                        <h3 id="reservedReceiptTitle" style="font-size:19px; margin:2px 0 0;">결제 내역</h3>
+                        <h3 id="reservedReceiptTitle" style="font-size:19px; margin:2px 0 0;"><%= refunded ? "환불 전표" : "결제 내역" %></h3>
                     </div>
                     <span class="receipt-stamp-badge"><%= statusLabel %></span>
                 </div>
@@ -168,8 +215,12 @@
                 <span class="reserved-muted-label">품목명 (프로젝트 및 리워드)</span>
                 <strong><%= FundingWeb.html(d.get("title")) %></strong>
                 <div>옵션: <%= FundingWeb.html(d.get("rewardName")) %> (<%= quantity %>개)</div>
-                <div class="reserved-muted-box reserved-receipt-total"><span>합계 금액</span><strong><%= amount %>원</strong></div>
+                <div class="reserved-muted-box reserved-receipt-total"><span><%= refunded ? "주문 금액" : "합계 금액" %></span><strong><%= amount %>원</strong></div>
                 <div class="receipt-dashed-line"></div>
+                <% if (refunded) { %>
+                <div class="receipt-kv-row"><span>환불 금액</span><strong><%= d.get("completedRefundAmount")==null ? "기록 없음" : String.format("%,d원",Long.parseLong((String)d.get("completedRefundAmount"))) %></strong></div>
+                <div class="receipt-kv-row"><span>환불 처리 일시</span><span><%= d.get("completedRefundAt")==null ? "기록 없음" : FundingWeb.html(d.get("completedRefundAt")) %></span></div>
+                <% } %>
                 <p class="reserved-muted-label">주문 결제 내역입니다. 결제사 매출전표는 이 화면에서 조회할 수 없습니다.</p>
             </div>
             <div class="reserved-modal-actions no-print">
@@ -179,6 +230,8 @@
         </div>
     </div>
 
+    <% } %>
+    <% if (paid) { %>
     <div id="deliveryTrackingModal" class="modal-overlay reserved-modal no-print">
         <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="reservedTrackingTitle" style="max-width:460px;">
             <button type="button" class="modal-close" onclick="closeTrackingModal()" aria-label="닫기">&times;</button>
@@ -200,14 +253,18 @@
     </div>
 <script src="wadiz_delivery.js"></script>
 <script>
+function closeTrackingModal() {
+    document.getElementById('deliveryTrackingModal').classList.remove('active');
+}
+</script>
+<% } %>
+<% if (paid || refunded) { %>
+<script>
 function openReceiptModal() {
     document.getElementById('receiptPrintModal').classList.add('active');
 }
 function closeReceiptModal() {
     document.getElementById('receiptPrintModal').classList.remove('active');
-}
-function closeTrackingModal() {
-    document.getElementById('deliveryTrackingModal').classList.remove('active');
 }
 </script>
 <% } %>

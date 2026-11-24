@@ -142,36 +142,47 @@ public class ProductDAO {
         return null;
     }
 
+    private ProductDTO mapRelatedProduct(ResultSet rs) throws SQLException {
+        ProductDTO relDto = new ProductDTO(
+            rs.getInt("id"),
+            rs.getString("title"),
+            rs.getString("category"),
+            rs.getString("maker"),
+            rs.getLong("total_amount"),
+            rs.getInt("achievement_rate"),
+            rs.getInt("supporters"),
+            rs.getInt("remaining_day"),
+            rs.getString("product_type"),
+            rs.getString("core_message"),
+            rs.getString("thumbnail_url")
+        );
+        try {
+            int pVal = rs.getInt("price");
+            if (!rs.wasNull() && pVal > 0) {
+                relDto.setPrice(pVal);
+            }
+        } catch (SQLException ignored) {}
+        return relDto;
+    }
+
     // 연관 프로젝트 가져오기
     public List<ProductDTO> getRelatedProducts(String category, int currentProductId) {
         List<ProductDTO> list = new ArrayList<>();
         String sql = "SELECT * FROM wadiz_product WHERE category = ? AND id != ? ORDER BY achievement_rate DESC LIMIT 8";
-        
+
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, category);
             pstmt.setInt(2, currentProductId);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    list.add(new ProductDTO(
-                        rs.getInt("id"),
-                        rs.getString("title"),
-                        rs.getString("category"),
-                        rs.getString("maker"),
-                        rs.getLong("total_amount"),
-                        rs.getInt("achievement_rate"),
-                        rs.getInt("supporters"),
-                        rs.getInt("remaining_day"),
-                        rs.getString("product_type"),
-                        rs.getString("core_message"),
-                        rs.getString("thumbnail_url")
-                    ));
+                    list.add(mapRelatedProduct(rs));
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
-        
+
         if (list.isEmpty()) {
             String fallbackSql = "SELECT * FROM wadiz_product WHERE id != ? ORDER BY achievement_rate DESC LIMIT 8";
             try (Connection conn = DBManager.getConnection();
@@ -179,19 +190,7 @@ public class ProductDAO {
                 pstmt.setInt(1, currentProductId);
                 try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
-                        list.add(new ProductDTO(
-                            rs.getInt("id"),
-                            rs.getString("title"),
-                            rs.getString("category"),
-                            rs.getString("maker"),
-                            rs.getLong("total_amount"),
-                            rs.getInt("achievement_rate"),
-                            rs.getInt("supporters"),
-                            rs.getInt("remaining_day"),
-                            rs.getString("product_type"),
-                            rs.getString("core_message"),
-                            rs.getString("thumbnail_url")
-                        ));
+                        list.add(mapRelatedProduct(rs));
                     }
                 }
             } catch (Exception e) {
@@ -346,58 +345,57 @@ public class ProductDAO {
         return list;
     }
 
-//=========================================================================
-// 19. 메인 페이지 '오픈예정 기대작' 실시간 연동 (PENDING 상태 프로젝트 TOP 3 조회)
-// =========================================================================
-public List<ProductDTO> getComingSoonProjects() {
-    List<ProductDTO> list = new ArrayList<ProductDTO>();
-    String sql = "SELECT p.*, COALESCE(m.status, 'PENDING') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
-               + "FROM wadiz_product p JOIN wadiz_project_meta m ON p.id = m.product_id "
-               + "WHERE m.status = 'PENDING' "
-               + "ORDER BY p.id DESC LIMIT 3";
-    try (Connection conn = DBManager.getConnection();
-         PreparedStatement pstmt = conn.prepareStatement(sql);
-         ResultSet rs = pstmt.executeQuery()) {
-        while (rs.next()) {
-            list.add(DBManager.mapRow(rs));
+    // =========================================================================
+    // 19. 메인 페이지 '오픈예정 기대작' 실시간 연동 (PENDING 상태 프로젝트 TOP 3 조회)
+    // =========================================================================
+    public List<ProductDTO> getComingSoonProjects() {
+        List<ProductDTO> list = new ArrayList<ProductDTO>();
+        String sql = "SELECT p.*, COALESCE(m.status, 'PENDING') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
+                   + "FROM wadiz_product p JOIN wadiz_project_meta m ON p.id = m.product_id "
+                   + "WHERE m.status = 'PENDING' "
+                   + "ORDER BY p.id DESC LIMIT 3";
+        try (Connection conn = DBManager.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                list.add(DBManager.mapRow(rs));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-    } catch (Exception e) {
-        e.printStackTrace();
+        return list;
     }
-    return list;
-}
 
-//=========================================================================
-//20. AI 추천 도우미용 상품 목록 텍스트 추출 (승인된 인기 상품 TOP 20)
-//=========================================================================
-public String getProductListForAI() {
- StringBuilder sb = new StringBuilder();
- String sql = "SELECT p.id, p.title, p.category, p.maker, p.core_message, p.achievement_rate, p.remaining_day "
-            + "FROM wadiz_product p "
-            + "LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
-            + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' "
-            + "ORDER BY p.total_amount DESC LIMIT 20";
+    // =========================================================================
+    // 20. AI 추천 도우미용 상품 목록 텍스트 추출 (승인된 인기 상품 TOP 20)
+    // =========================================================================
+    public String getProductListForAI() {
+        StringBuilder sb = new StringBuilder();
+        String sql = "SELECT p.id, p.title, p.category, p.maker, p.core_message, p.achievement_rate, p.remaining_day "
+                   + "FROM wadiz_product p "
+                   + "LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
+                   + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' "
+                   + "ORDER BY p.total_amount DESC LIMIT 20";
 
- try (Connection conn = DBManager.getConnection();
-      PreparedStatement pstmt = conn.prepareStatement(sql);
-      ResultSet rs = pstmt.executeQuery()) {
+        try (Connection conn = DBManager.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
 
-     int idx = 1;
-     while (rs.next()) {
-         String coreMsg = rs.getString("core_message");
-         if (coreMsg == null) coreMsg = "";
+            int idx = 1;
+            while (rs.next()) {
+                String coreMsg = rs.getString("core_message");
+                if (coreMsg == null) coreMsg = "";
 
-         sb.append(idx++).append(". ")
-           .append("[").append(rs.getString("category")).append("] ")
-           .append(rs.getString("title"))
-           .append(" | 설명: ").append(coreMsg)
-           .append(" | 달성률: ").append(rs.getInt("achievement_rate")).append("%")
-           .append(" | 남은기간: ").append(rs.getInt("remaining_day")).append("일\n");
-     }
- } catch (Exception e) {
-     e.printStackTrace();
- }
- return sb.toString();
-}
-
+                sb.append(idx++).append(". ")
+                  .append("[").append(rs.getString("category")).append("] ")
+                  .append(rs.getString("title"))
+                  .append(" | 설명: ").append(coreMsg)
+                  .append(" | 달성률: ").append(rs.getInt("achievement_rate")).append("%")
+                  .append(" | 남은기간: ").append(rs.getInt("remaining_day")).append("일\n");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return sb.toString();
+    }
 }

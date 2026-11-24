@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*, java.text.NumberFormat" %>
+<%@ page import="java.util.*, java.text.NumberFormat, wadiz.order.payment.FundingWeb" %>
 <%
     request.setCharacterEncoding("UTF-8");
 
@@ -39,6 +39,7 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="wadiz_style.css?v=12">
+<link rel="stylesheet" href="css/buyer_refund.css">
 </head>
 <body>
 
@@ -102,7 +103,7 @@
                 </div>
             </div>
             <div style="text-align:right;">
-                <a href="Detail.wa?id=<%= productId %>" style="display:inline-block; padding:8px 14px; background:#f8f9fa; border:1px solid #ced4da; border-radius:8px; font-size:12.5px; font-weight:700; color:#495057; text-decoration:none;">
+                <a href="Detail.wa?id=<%= productId %>" class="order-detail-link">
                     상세 페이지 보기 →
                 </a>
             </div>
@@ -165,12 +166,50 @@
                 </div>
             </div>
 
-            <% if (!isCanceled) { %>
-                <form action="MyPage.wa" method="post" onsubmit="return confirm('정말 이 펀딩 결제를 취소하고 전액 환불받으시겠습니까?');" style="margin-top:14px; text-align:right;">
-                    <input type="hidden" name="mode" value="cancelOrder">
+            <%
+            String refundState = (String)detail.get("refundStatus");
+            String projectState = (String)detail.get("projectStatus");
+            boolean requestable = "SUCCESS".equals(detail.get("paymentStatus"))
+                    && "SUCCESS".equals(detail.get("fundingState")) && projectState != null
+                    && !"CANCELED".equals(projectState) && !"CANCEL_REQ".equals(projectState)
+                    && (refundState == null || "REJECTED".equals(refundState) || "CANCELED".equals(refundState));
+            %>
+            <div id="buyer-refund" class="buyer-refund-action">
+            <% if (refundState != null) { %>
+                <span>환불 신청 · <%= Map.of("PENDING","접수", "APPROVED","승인", "REFUNDED","환불 완료", "REJECTED","반려", "CANCELED","취소").getOrDefault(refundState,"처리 중") %></span>
+            <% } %>
+            <% if (requestable) { %>
+                <button type="button" class="order-detail-link compact" onclick="document.getElementById('refundRequestDialog').showModal()">환불 신청</button>
+            <% } %>
+            <% if (!requestable && refundState == null && "SUCCESS".equals(detail.get("paymentStatus")) && "OPEN".equals(detail.get("fundingState"))) { %>
+                <button type="button" class="order-detail-link compact" disabled>환불 신청</button>
+                <span>펀딩 성공 후 신청할 수 있습니다.</span>
+            <% } %>
+            </div>
+            <% if (requestable) { %>
+            <dialog id="refundRequestDialog" aria-labelledby="refundTitle">
+                <form method="post" action="OrderDetail.wa">
+                    <h3 id="refundTitle">환불 신청</h3>
+                    <p class="refund-note">펀딩 성공 후 단순 변심으로 환불을 신청하면 결제 금액의 20%를 구매자가 수수료로 부담합니다.</p>
+                    <input type="hidden" name="mode" value="requestRefund">
                     <input type="hidden" name="order_id" value="<%= orderId %>">
-                    <button type="submit" class="btn-cancel-order">결제 취소 및 전액 환불 신청</button>
+                    <input type="hidden" name="csrf" value="<%= FundingWeb.csrf(session) %>">
+                        <label>사유 구분
+                        <select name="category" required>
+                            <option value="">선택해 주세요</option>
+                            <option value="CHANGE_OF_MIND">단순 변심</option>
+                            <option value="SELLER_FAULT">판매자 귀책</option>
+                        </select>
+                    </label>
+                    <label>환불 사유
+                        <textarea name="reason" rows="4" maxlength="1000" required></textarea>
+                    </label>
+                    <div class="refund-buttons">
+                        <button type="button" class="order-detail-link" onclick="this.closest('dialog').close()">취소</button>
+                        <button type="submit" class="order-detail-link refund-submit">환불 신청</button>
+                    </div>
                 </form>
+            </dialog>
             <% } %>
         </div>
 

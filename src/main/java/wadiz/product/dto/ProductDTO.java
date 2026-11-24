@@ -12,10 +12,11 @@ public class ProductDTO {
     private String productType;
     private String coreMessage;
     private String thumbnailUrl;
-    
-    // 확장 필드 (메이커/관리자용)
+
+    // 확장 필드 (메이커/관리자/개당 가격용)
     private String status = "APPROVED";
     private long targetAmount = 1000000;
+    private int price = 25000;
 
     public ProductDTO() {}
 
@@ -59,4 +60,9 @@ public class ProductDTO {
     public String getThumbnailUrl() { return thumbnailUrl; }
     public String getStatus() { return status; }
     public long getTargetAmount() { return targetAmount; }
+    public int getPrice() { return price > 0 ? price : 25000; }
+
+    public void setPrice(int price) {
+        this.price = price > 0 ? price : 25000;
+    }
 }
