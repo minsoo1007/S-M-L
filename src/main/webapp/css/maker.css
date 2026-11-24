@@ -1,0 +1,441 @@
+@charset "UTF-8";
+
+/* Page-specific styles extracted from JSP attributes. */
+
+body.wadiz-maker-page .maker-create-header-width {
+    max-width: 1180px;
+}
+
+body.wadiz-maker-page .maker-create-brand {
+    font-size: 20px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+body.wadiz-maker-page .maker-create-brand-icon {
+    color: #00c4c4;
+}
+
+body.wadiz-maker-page .maker-create-brand-caption {
+    font-size: 14px;
+    font-weight: 600;
+    color: #adb5bd;
+}
+
+body.wadiz-maker-page .maker-create-header-links {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+body.wadiz-maker-page .maker-create-admin-link {
+    color: #00c4c4;
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 14px;
+}
+
+body.wadiz-maker-page .maker-create-mypage-link {
+    color: #dee2e6;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+body.wadiz-maker-page .maker-create-home-link {
+    color: #fff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+body.wadiz-maker-page .maker-create-content-width {
+    max-width: 1180px;
+    align-items: start;
+}
+
+body.wadiz-maker-page .maker-create-panel {
+    margin-bottom: 0;
+}
+
+body.wadiz-maker-page .maker-create-form-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+body.wadiz-maker-page .maker-create-heading-title {
+    margin-bottom: 0;
+}
+
+body.wadiz-maker-page .maker-create-realtime-badge {
+    font-size: 12px;
+    background: #e6fcf5;
+    color: #0ca678;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-weight: 800;
+}
+
+body.wadiz-maker-page .maker-create-presets {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+}
+
+body.wadiz-maker-page .maker-create-preset-caption {
+    font-size: 12px;
+    font-weight: 700;
+    color: #495057;
+    margin-bottom: 6px;
+}
+
+body.wadiz-maker-page .maker-create-preset-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+body.wadiz-maker-page .maker-create-preset-button {
+    padding: 5px 10px;
+    border: 1px solid #ced4da;
+    background: #fff;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #495057;
+}
+
+body.wadiz-maker-page .maker-create-success-message {
+    background: #d3f9d8;
+    color: #2b8a3e;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+body.wadiz-maker-page .maker-create-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+body.wadiz-maker-page .maker-create-image-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+}
+
+body.wadiz-maker-page .maker-create-image-hint {
+    font-size: 11.5px;
+    color: #868e96;
+    font-weight: 500;
+}
+
+body.wadiz-maker-page .maker-create-drop-zone {
+    border: 1.5px dashed #00c4c4;
+    background: #f8fffe;
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+body.wadiz-maker-page .maker-create-file-input {
+    display: none;
+}
+
+body.wadiz-maker-page .maker-create-upload-icon {
+    font-size: 22px;
+    color: #00c4c4;
+    margin-bottom: 4px;
+}
+
+body.wadiz-maker-page .maker-create-upload-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #212529;
+}
+
+body.wadiz-maker-page .maker-create-upload-hint {
+    font-size: 11.5px;
+    color: #868e96;
+    margin-top: 2px;
+}
+
+body.wadiz-maker-page .maker-create-attached-info {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #96f2d7;
+}
+
+body.wadiz-maker-page .maker-create-attached-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0ca678;
+    overflow: hidden;
+}
+
+body.wadiz-maker-page .maker-create-attached-filename {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.wadiz-maker-page .maker-create-remove-file {
+    background: #fff5f5;
+    color: #e03131;
+    border: 1px solid #ffc9c9;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+body.wadiz-maker-page .maker-create-submit-button {
+    margin-top: 18px;
+}
+
+body.wadiz-maker-page .maker-create-side-column {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+body.wadiz-maker-page .maker-create-preview-heading {
+    margin-bottom: 14px;
+}
+
+body.wadiz-maker-page .maker-create-preview-grid {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 18px;
+    align-items: stretch;
+}
+
+body.wadiz-maker-page .maker-create-preview-card {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+}
+
+body.wadiz-maker-page .maker-create-preview-card-body {
+    padding: 12px;
+}
+
+body.wadiz-maker-page .maker-create-preview-title {
+    font-size: 13.5px;
+    margin-bottom: 10px;
+}
+
+body.wadiz-maker-page .maker-create-preview-progress {
+    width: 100%;
+}
+
+body.wadiz-maker-page .maker-create-preview-stats {
+    font-size: 12px;
+}
+
+body.wadiz-maker-page .maker-create-fee-box {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+body.wadiz-maker-page .maker-create-fee-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #212529;
+    margin-bottom: 10px;
+}
+
+body.wadiz-maker-page .maker-create-fee-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 6px 0;
+    border-bottom: 1px solid #e9ecef;
+}
+
+body.wadiz-maker-page .maker-create-fee-label {
+    color: #868e96;
+}
+
+body.wadiz-maker-page .maker-create-fee-deduction {
+    color: #e03131;
+}
+
+body.wadiz-maker-page .maker-create-payout-box {
+    background: #fff;
+    border: 1.5px solid #00c4c4;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 10px;
+}
+
+body.wadiz-maker-page .maker-create-payout-label {
+    font-size: 11.5px;
+    color: #00c4c4;
+    font-weight: 800;
+}
+
+body.wadiz-maker-page .maker-create-payout-amount {
+    font-size: 20px;
+    font-weight: 900;
+    color: #212529;
+    margin-top: 2px;
+}
+
+body.wadiz-maker-page .maker-create-projects-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+body.wadiz-maker-page .maker-create-projects-count {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #00c4c4;
+}
+
+body.wadiz-maker-page .maker-create-projects-empty {
+    background: #f8f9fa;
+    border: 1px dashed #ced4da;
+    border-radius: 12px;
+    padding: 28px 20px;
+    text-align: center;
+}
+
+body.wadiz-maker-page .maker-create-empty-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+body.wadiz-maker-page .maker-create-empty-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #212529;
+    margin-bottom: 4px;
+}
+
+body.wadiz-maker-page .maker-create-empty-description {
+    font-size: 13px;
+    color: #868e96;
+    line-height: 1.5;
+}
+
+body.wadiz-maker-page .maker-create-project-row {
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    background: #fff;
+}
+
+body.wadiz-maker-page .maker-create-project-thumbnail {
+    width: 85px;
+    height: 65px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+body.wadiz-maker-page .maker-create-project-info {
+    flex: 1;
+    min-width: 0;
+}
+
+body.wadiz-maker-page .maker-create-project-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+body.wadiz-maker-page .maker-create-project-category {
+    font-size: 12px;
+    color: #868e96;
+}
+
+body.wadiz-maker-page .maker-create-project-link {
+    font-weight: 700;
+    font-size: 14px;
+    color: #212529;
+    text-decoration: none;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.wadiz-maker-page .maker-create-project-state {
+    font-size: 12.5px;
+    color: #00c4c4;
+    font-weight: 800;
+    margin-top: 4px;
+}
+
+body.wadiz-maker-page .maker-create-guide-panel {
+    margin-bottom: 0;
+    background: #f8f9fa;
+}
+
+body.wadiz-maker-page .maker-create-guide-heading {
+    font-size: 15px;
+    margin-bottom: 12px;
+}
+
+body.wadiz-maker-page .maker-create-guide-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    text-align: center;
+    font-size: 12px;
+}
+
+body.wadiz-maker-page .maker-create-guide-step {
+    background: #fff;
+    padding: 12px 8px;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+}
+
+body.wadiz-maker-page .maker-create-guide-number {
+    font-weight: 900;
+    color: #00c4c4;
+    margin-bottom: 4px;
+}
+
+body.wadiz-maker-page .maker-create-guide-title {
+    display: block;
+    color: #212529;
+}
+
+body.wadiz-maker-page .maker-create-guide-description {
+    color: #868e96;
+    font-size: 11px;
+}

@@ -1,0 +1,259 @@
+/* ==========================================================================
+   wadiz_reserved_detail.jsp 전용 스타일
+   ========================================================================== */
+.reserved-header .inner,
+.reserved-detail {
+    max-width: 860px;
+}
+
+.reserved-detail {
+    margin-top: 28px;
+}
+
+.reserved-header .inner,
+.reserved-top,
+.reserved-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.reserved-header .inner,
+.reserved-top {
+    justify-content: space-between;
+}
+
+.reserved-back {
+    font-size: 14px;
+    font-weight: 700;
+    color: #495057;
+}
+
+.reserved-order-no {
+    font-size: 13px;
+    font-weight: 800;
+    color: #868e96;
+}
+
+.reserved-date {
+    margin-top: 4px;
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.reserved-actions button {
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid #212529;
+    background: #fff;
+    color: #212529;
+}
+
+.reserved-actions .reserved-track {
+    background: #00c4c4;
+    border-color: #00c4c4;
+    color: #fff;
+}
+
+.reserved-project {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.reserved-project-thumb {
+    width: 120px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #e9ecef;
+}
+
+.reserved-project-info {
+    flex: 1 1 160px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.reserved-project-meta {
+    font-size: 12px;
+    font-weight: 800;
+    color: #00c4c4;
+}
+
+.reserved-project-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #212529;
+    text-decoration: none;
+    display: block;
+    margin: 4px 0;
+}
+
+.reserved-project-option {
+    font-size: 13.5px;
+    color: #495057;
+}
+
+.reserved-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.reserved-grid .receipt-kv-row,
+.receipt-paper-box .receipt-kv-row {
+    gap: 12px;
+}
+
+.reserved-grid .receipt-kv-row > :last-child,
+.receipt-paper-box .receipt-kv-row > :last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.reserved-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px dashed #ced4da;
+    margin-top: 12px;
+    padding-top: 12px;
+    font-weight: 900;
+}
+
+.reserved-total strong {
+    font-size: 22px;
+    color: #00c4c4;
+}
+
+.reserved-muted-box {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.reserved-muted-label {
+    display: block;
+    color: #868e96;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.reserved-refund-done {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fa5252;
+}
+
+.reserved-cancel {
+    margin-top: 14px;
+    text-align: right;
+}
+
+.reserved-dialog-title {
+    margin: 0 24px 14px 0;
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.reserved-modal .modal-box {
+    max-height: 100%;
+    overflow: auto;
+}
+
+.reserved-modal .modal-close {
+    z-index: 1;
+}
+
+.reserved-receipt-box {
+    max-width: 430px;
+    padding: 24px;
+}
+
+.reserved-receipt-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.reserved-receipt-title {
+    font-size: 19px;
+    margin: 2px 0 0;
+}
+
+.reserved-receipt-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    font-weight: 800;
+}
+
+.reserved-receipt-total strong {
+    font-size: 20px;
+    color: #00c4c4;
+}
+
+.reserved-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.reserved-modal-actions .btn-login {
+    margin: 0;
+    padding: 12px;
+    font-size: 13.5px;
+}
+
+.btn-receipt-print {
+    background: #212529;
+}
+
+.btn-receipt-close {
+    background: #f1f3f5;
+    color: #495057;
+}
+
+.reserved-tracking-box {
+    max-width: 460px;
+}
+
+.reserved-tracking-steps {
+    font-size: 11.5px;
+    color: #868e96;
+}
+
+.reserved-tracking-unavailable {
+    margin-bottom: 16px;
+    border: 1px solid #e9ecef;
+}
+
+.reserved-tracking-confirm {
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    .reserved-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
+
+@media print {
+    #receiptPrintModal .modal-box {
+        max-height: none;
+        overflow: visible;
+        box-shadow: none;
+    }
+}

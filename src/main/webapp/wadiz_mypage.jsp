@@ -94,9 +94,10 @@
     <title>마이페이지 - S-M-L</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="wadiz_style.css?v=19">
-    <link rel="stylesheet" href="css/member_mypage.css?v=3">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=19">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=3">
     <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
 </head>
 <body>
 <header>
@@ -648,6 +649,6 @@
 </div>
 
 <%@ include file="wadiz_footer.jsp" %>
-<script src="js/wadiz_mypage.js?v=1" defer></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_mypage.js?v=1" defer></script>
 </body>
 </html>

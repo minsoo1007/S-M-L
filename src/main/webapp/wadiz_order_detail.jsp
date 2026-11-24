@@ -40,50 +40,53 @@
     <title>주문·펀딩 상세 내역 (#<%= orderId %>) - S-M-L</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="wadiz_style.css?v=12">
-<link rel="stylesheet" href="css/buyer_refund.css">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=12">
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/buyer_refund.css">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/order_pages.css?v=1">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
+    <script src="<%= request.getContextPath() %>/js/wadiz_order_images.js?v=1"></script>
 </head>
-<body>
+<body class="wadiz-order-detail-page">
 
 <header class="no-print">
-    <div class="inner" style="max-width:860px;">
+    <div class="inner order-detail-header-width">
         <a href="Main.wa" class="logo">S-M-L 주문상세</a>
-        <div style="display:flex; gap:14px; align-items:center;">
+        <div class="order-detail-header-nav">
             <%@ include file="wadiz_notify.jsp" %>
-            <a href="MyPage.wa" style="text-decoration:none; font-weight:700; color:#495057; font-size:14px;">← 마이페이지로 돌아가기</a>
+            <a href="MyPage.wa" class="order-detail-back-link">← 마이페이지로 돌아가기</a>
         </div>
     </div>
 </header>
 
-<div class="container no-print" style="max-width:860px; margin-top:28px;">
+<div class="container no-print order-detail-content-width">
 
     <% if ("1".equals(canceledMsg)) { %>
         <div class="alert-toast">✅ 해당 펀딩 주문이 정상적으로 결제 취소(환불 완료) 처리되었습니다.</div>
     <% } %>
 
     <!-- 상단 주문 번호 & 영수증/배송조회 액션 바 -->
-    <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+    <div class="panel order-detail-summary">
         <div>
-            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                <span style="font-size:13px; font-weight:800; color:#868e96;">주문번호 #<%= orderId %></span>
+            <div class="order-detail-summary-heading">
+                <span class="order-detail-order-number">주문번호 #<%= orderId %></span>
                 <% if (isCanceled) { %>
                     <span class="badge refund-complete">환불 완료</span>
                 <% } else { %>
                     <span class="badge APPROVED">결제완료 · 리워드 준비중</span>
                 <% } %>
             </div>
-            <div style="font-size:18px; font-weight:900; color:#212529;">
+            <div class="order-detail-order-date">
                 참여 일시: <%= detail.get("fundedAt") %>
             </div>
         </div>
 
         <!-- [신규] 전자 영수증(매출전표) & 실시간 배송조회 버튼 -->
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" onclick="openReceiptModal()" style="padding:10px 15px; background:#fff; color:#212529; border:1.5px solid #212529; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px;">
+        <div class="order-detail-action-group">
+            <button type="button" data-order-detail-action="receipt-open" class="order-detail-receipt-button">
                 🧾 전자 영수증(매출전표)
             </button>
             <% if (!isCanceled) { %>
-                <button type="button" data-order-id="<%= orderId %>" onclick="openTrackingModal(this.dataset.orderId)" style="padding:10px 15px; background:#00c4c4; color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                <button type="button" data-order-id="<%= orderId %>" data-order-detail-action="tracking-open" class="order-detail-tracking-button">
                     🚚 실시간 배송 조회
                 </button>
             <% } %>
@@ -93,18 +96,18 @@
     <!-- 1. 참여한 프로젝트 및 리워드 정보 -->
     <div class="panel">
         <h3>🎁 1. 펀딩 참여 프로젝트 및 리워드 옵션</h3>
-        <div style="display:flex; gap:18px; align-items:center;">
-            <img src="<%= detail.get("thumbnailUrl") %>" style="width:120px; height:90px; object-fit:cover; border-radius:10px; border:1px solid #e9ecef;" onerror="this.src='https://placehold.co/160x120/f1f3f5/adb5bd?text=S-M-L';">
-            <div style="flex:1;">
-                <div style="font-size:12px; font-weight:800; color:#00c4c4;"><%= detail.get("category") %> · <%= detail.get("maker") %></div>
-                <a href="Detail.wa?id=<%= productId %>" style="font-size:17px; font-weight:800; color:#212529; text-decoration:none; display:block; margin:4px 0;">
+        <div class="order-detail-product-row">
+            <img src="<%= detail.get("thumbnailUrl") %>" class="order-detail-product-thumbnail" data-fallback-src="https://placehold.co/160x120/f1f3f5/adb5bd?text=S-M-L">
+            <div class="order-detail-product-info">
+                <div class="order-detail-product-maker"><%= detail.get("category") %> · <%= detail.get("maker") %></div>
+                <a href="Detail.wa?id=<%= productId %>" class="order-detail-product-link">
                     <%= detail.get("title") %>
                 </a>
-                <div style="font-size:13.5px; color:#495057;">
+                <div class="order-detail-product-option">
                     선택 옵션: <strong><%= detail.get("rewardName") %></strong> &nbsp;|&nbsp; 수량: <strong><%= quantity %>개</strong>
                 </div>
             </div>
-            <div style="text-align:right;">
+            <div class="order-detail-product-price">
                 <a href="Detail.wa?id=<%= productId %>" class="order-detail-link">
                     상세 페이지 보기 →
                 </a>
@@ -113,7 +116,7 @@
     </div>
 
     <!-- 2. 결제 금액 및 배송지 상세 정보 (2열 그리드) -->
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+    <div class="order-detail-info-grid">
         
         <!-- 왼쪽: 결제 수단 및 금액 명세 -->
         <div class="panel">
@@ -136,18 +139,18 @@
             </div>
             <div class="receipt-kv-row">
                 <span>배송비</span>
-                <strong style="color:#00c4c4;">무료배송 (0원)</strong>
+                <strong class="order-detail-free-shipping">무료배송 (0원)</strong>
             </div>
-            <div style="border-top:1px dashed #ced4da; margin-top:12px; padding-top:12px; display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:14.5px; font-weight:900; color:#212529;">총 결제 금액</span>
-                <span style="font-size:22px; font-weight:900; <%= isCanceled ? "color:#adb5bd; text-decoration:line-through;" : "color:#00c4c4;" %>">
+            <div class="order-detail-total-row">
+                <span class="order-detail-total-label">총 결제 금액</span>
+                <span class="order-detail-total-amount <%= isCanceled ? "order-detail-total-amount-canceled" : "" %>">
                     <%= nf.format(totalAmount) %>원
                 </span>
             </div>
         </div>
 
         <!-- 오른쪽: 수령인 및 배송지 정보 -->
-        <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+        <div class="panel order-detail-shipping-panel">
             <div>
                 <h3>🚚 3. 리워드 수령인 및 배송지</h3>
                 <div class="receipt-kv-row">
@@ -160,10 +163,10 @@
                 </div>
                 <div class="receipt-kv-row">
                     <span>운송장 번호</span>
-                    <strong style="color:#1971c2;"><a href="#deliveryTrackingModal" data-order-id="<%= orderId %>" onclick="openTrackingModal(this.dataset.orderId); return false;" id="detailTrackingNumber">배송 조회</a></strong>
+                    <strong class="order-detail-tracking-link"><a href="#deliveryTrackingModal" data-order-id="<%= orderId %>" data-order-detail-action="tracking-open" id="detailTrackingNumber">배송 조회</a></strong>
                 </div>
-                <div style="margin-top:10px; padding:12px; background:#f8f9fa; border-radius:8px; font-size:13px; color:#495057; line-height:1.5;">
-                    <div style="font-size:11.5px; color:#868e96; font-weight:700; margin-bottom:2px;">배송지 주소 및 요청사항</div>
+                <div class="order-detail-shipping-note">
+                    <div class="order-detail-shipping-note-label">배송지 주소 및 요청사항</div>
                     <%= detail.get("address") %>
                 </div>
             </div>
@@ -179,12 +182,12 @@
             %>
             <div id="buyer-refund" class="buyer-refund-action">
             <% if ("REFUNDED".equals(refundState)) { %>
-                <span style="font-size:16px; font-weight:700; color:#fa5252;">환불 완료</span>
+                <span class="order-detail-refund-complete">환불 완료</span>
             <% } else if (refundState != null) { %>
                 <span>환불 신청 · <%= Map.of("PENDING","접수", "APPROVED","승인", "REFUNDED","환불 완료", "REJECTED","반려", "CANCELED","취소").getOrDefault(refundState,"처리 중") %></span>
             <% } %>
             <% if (requestable) { %>
-                <button type="button" class="order-detail-link compact" onclick="document.getElementById('refundRequestDialog').showModal()">환불 신청</button>
+                <button type="button" class="order-detail-link compact" data-order-detail-action="refund-open">환불 신청</button>
             <% } %>
             </div>
             <% if (requestable) { %>
@@ -206,7 +209,7 @@
                         <textarea name="reason" rows="4" maxlength="1000" required></textarea>
                     </label>
                     <div class="refund-buttons">
-                        <button type="button" class="order-detail-link" onclick="this.closest('dialog').close()">취소</button>
+                        <button type="button" class="order-detail-link" data-order-detail-action="dialog-close">취소</button>
                         <button type="submit" class="order-detail-link refund-submit">환불 신청</button>
                     </div>
                 </form>
@@ -221,14 +224,14 @@
      [모달 1] 전자 영수증 (신용카드/간편결제 매출전표) 발급 및 인쇄 모달
      ========================================================================= -->
 <div id="receiptPrintModal" class="modal-overlay">
-    <div class="modal-box" style="max-width:430px; padding:24px;">
-        <button type="button" class="modal-close no-print" onclick="closeReceiptModal()">&times;</button>
+    <div class="modal-box order-detail-receipt-modal">
+        <button type="button" class="modal-close no-print" data-order-detail-action="receipt-close">&times;</button>
 
         <div class="receipt-paper-box">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+            <div class="order-detail-receipt-heading">
                 <div>
-                    <div style="font-size:11px; font-weight:800; color:#868e96;">S-M-L ELECTRONIC RECEIPT</div>
-                    <h3 style="font-size:19px; font-weight:900; color:#212529; margin:2px 0 0;">전자 영수증 (매출전표)</h3>
+                    <div class="order-detail-receipt-brand">S-M-L ELECTRONIC RECEIPT</div>
+                    <h3 class="order-detail-receipt-title">전자 영수증 (매출전표)</h3>
                 </div>
                 <span class="receipt-stamp-badge"><%= isCanceled ? "승인취소" : "정상승인" %></span>
             </div>
@@ -243,10 +246,10 @@
 
             <div class="receipt-dashed-line"></div>
 
-            <div style="margin-bottom:10px;">
-                <div style="font-size:11.5px; color:#868e96; font-weight:700;">품목명 (프로젝트 및 리워드)</div>
-                <div style="font-size:13px; font-weight:800; color:#212529; margin-top:2px;"><%= detail.get("title") %></div>
-                <div style="font-size:12px; color:#495057;">옵션: <%= detail.get("rewardName") %> (<%= quantity %>개)</div>
+            <div class="order-detail-receipt-product">
+                <div class="order-detail-receipt-label">품목명 (프로젝트 및 리워드)</div>
+                <div class="order-detail-receipt-product-title"><%= detail.get("title") %></div>
+                <div class="order-detail-receipt-product-option">옵션: <%= detail.get("rewardName") %> (<%= quantity %>개)</div>
             </div>
 
             <div class="receipt-dashed-line"></div>
@@ -255,14 +258,14 @@
             <div class="receipt-kv-row"><span>부가세액 (VAT 10%)</span><span><%= nf.format(vatAmount) %>원</span></div>
             <div class="receipt-kv-row"><span>봉사료 / 배송비</span><span>0원</span></div>
 
-            <div style="background:#f8f9fa; padding:12px 14px; border-radius:8px; margin:12px 0; display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:14px;">합계 금액</strong>
-                <strong style="font-size:20px; color:#00c4c4;"><%= nf.format(totalAmount) %>원</strong>
+            <div class="order-detail-receipt-total">
+                <strong class="order-detail-receipt-total-label">합계 금액</strong>
+                <strong class="order-detail-receipt-total-amount"><%= nf.format(totalAmount) %>원</strong>
             </div>
 
             <div class="receipt-dashed-line"></div>
 
-            <div style="font-size:11.5px; color:#868e96; line-height:1.55;">
+            <div class="order-detail-receipt-note">
                 <strong>[가맹점 정보]</strong> S-M-L(주) &nbsp;|&nbsp; 대표자: 김재민<br>
                 사업자등록번호: 258-87-01370 &nbsp;|&nbsp; TEL: 1661-9056<br>
                 소재지: 경기도 수원시 영통구 월드컵로 (S-M-L 디지털 캠퍼스)<br>
@@ -270,11 +273,11 @@
             </div>
         </div>
 
-        <div class="no-print" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px;">
-            <button type="button" onclick="window.print()" class="btn-login" style="margin:0; padding:12px; font-size:13.5px; background:#212529;">
+        <div class="no-print order-detail-receipt-actions">
+            <button type="button" data-order-detail-action="print" class="btn-login order-detail-receipt-print">
                 🖨️ 인쇄 / PDF 저장
             </button>
-            <button type="button" onclick="closeReceiptModal()" class="btn-login" style="margin:0; padding:12px; font-size:13.5px; background:#f1f3f5; color:#495057;">
+            <button type="button" data-order-detail-action="receipt-close" class="btn-login order-detail-receipt-close">
                 닫기
             </button>
         </div>
@@ -285,17 +288,17 @@
      [모달 2] 스마트 택배 실시간 배송 위치 조회 모달
      ========================================================================= -->
 <div id="deliveryTrackingModal" class="modal-overlay no-print">
-    <div class="modal-box" style="max-width:460px;">
-        <button type="button" class="modal-close" onclick="closeTrackingModal()">&times;</button>
-        <h3 style="font-size:18px; font-weight:900; margin-bottom:14px;">🚚 실시간 리워드 배송 조회</h3>
+    <div class="modal-box order-detail-tracking-modal">
+        <button type="button" class="modal-close" data-order-detail-action="tracking-close">&times;</button>
+        <h3 class="order-detail-tracking-title">🚚 실시간 리워드 배송 조회</h3>
 
         <div class="tracking-summary-banner">
             <div>
-                <div style="font-size:11.5px; color:#00c4c4; font-weight:800;">운송장 번호</div>
-                <div style="font-size:18px; font-weight:900; margin-top:2px;"><span data-number></span></div>
+                <div class="order-detail-tracking-number-label">운송장 번호</div>
+                <div class="order-detail-tracking-number"><span data-number></span></div>
             </div>
-            <div style="text-align:right;">
-                <span style="background:rgba(255,255,255,0.18); padding:5px 10px; border-radius:20px; font-size:12px; font-weight:800;">
+            <div class="order-detail-tracking-status-box">
+                <span class="order-detail-tracking-status">
                     <span data-status></span>
                 </span>
             </div>
@@ -305,44 +308,34 @@
         <div class="tracking-step-bar">
             <div class="tracking-step-item">
                 <div class="tracking-step-circle"><i class="fa-solid fa-box"></i></div>
-                <div style="font-size:11.5px; font-weight:800; color:#212529;">상품인수</div>
+                <div class="order-detail-tracking-step-received">상품인수</div>
             </div>
             <div class="tracking-step-item">
                 <div class="tracking-step-circle"><i class="fa-solid fa-truck-fast"></i></div>
-                <div style="font-size:11.5px; font-weight:800; color:#00c4c4;">상품이동중</div>
+                <div class="order-detail-tracking-step-transit">상품이동중</div>
             </div>
             <div class="tracking-step-item">
                 <div class="tracking-step-circle"><i class="fa-solid fa-location-dot"></i></div>
-                <div style="font-size:11.5px; font-weight:700; color:#adb5bd;">배달지도착</div>
+                <div class="order-detail-tracking-step-pending">배달지도착</div>
             </div>
             <div class="tracking-step-item">
                 <div class="tracking-step-circle"><i class="fa-solid fa-house-circle-check"></i></div>
-                <div style="font-size:11.5px; font-weight:700; color:#adb5bd;">배송완료</div>
+                <div class="order-detail-tracking-step-pending">배송완료</div>
             </div>
         </div>
 
         <!-- 시간대별 물류 이동 로그 -->
-        <div style="background:#f8f9fa; border:1px solid #e9ecef; border-radius:12px; padding:16px 18px; margin-bottom:16px;">
+        <div class="order-detail-tracking-logs">
             <div class="tracking-log-list"></div>
         </div>
 
-        <button type="button" onclick="closeTrackingModal()" class="btn-login" style="margin:0;">확인</button>
+        <button type="button" data-order-detail-action="tracking-close" class="btn-login order-detail-tracking-close">확인</button>
     </div>
 </div>
 
 <%@ include file="wadiz_footer.jsp" %>
 
-<script src="wadiz_delivery.js"></script>
-<script>
-function openReceiptModal() {
-    document.getElementById('receiptPrintModal').classList.add('active');
-}
-function closeReceiptModal() {
-    document.getElementById('receiptPrintModal').classList.remove('active');
-}
-function closeTrackingModal() {
-    document.getElementById('deliveryTrackingModal').classList.remove('active');
-}
-</script>
+<script src="<%= request.getContextPath() %>/js/wadiz_delivery.js?v=1"></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_order_detail.js?v=1"></script>
 </body>
 </html>

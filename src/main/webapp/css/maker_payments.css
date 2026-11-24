@@ -1,0 +1,30 @@
+@charset "UTF-8";
+
+.pay-view{max-width:1440px;margin:0 auto;color:#172439}
+.pay-view .pay-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 18px}
+.pay-view .mk-card{border-radius:13px;box-shadow:0 2px 10px #1623370a}
+.pay-view .pay-metric{margin:0;padding:16px 18px}
+.pay-view small{display:block;color:#65778e;font-size:12px;line-height:1.5}
+.pay-view .pay-metric strong{display:block;font-size:23px;margin-top:7px}
+.pay-view .fee{color:#336eea;font-weight:800}.pay-view .refund{color:#008769;font-weight:800}
+.pay-view .scroll{overflow-x:auto}.pay-view .mk-table{min-width:820px}
+.pay-view .mk-table td{vertical-align:middle;padding:14px 12px}
+.pay-view .amount{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pay-view .pill{display:inline-block;padding:3px 9px;border-radius:20px;color:#43556a;background:#edf1f5;font-size:11px;font-weight:800;white-space:nowrap}
+.pay-view .waiting{background:#fff1bf;color:#8b5200}.pay-view .done{background:#daf5ed;color:#00684d}
+.pay-view .actions{display:flex;gap:5px;align-items:center;white-space:nowrap}
+.pay-view button{font:inherit;font-size:12px;font-weight:800;padding:5px 10px;border:1px solid #cbd5e1;background:white;color:#203047;border-radius:6px;cursor:pointer}
+.pay-view button.approve{background:#008767;color:white;border-color:#008767}
+.pay-view dialog{position:fixed;inset:0;margin:auto;width:min(440px,92vw);max-height:85vh;overflow:auto;padding:22px;border:1px solid #dbe2ea;border-radius:14px;color:inherit;box-shadow:0 12px 48px #12203330}
+.pay-view dialog::backdrop{background:#14243466}
+.pay-view dl{display:grid;grid-template-columns:100px 1fr;gap:10px;margin:16px 0;font-size:14px}
+.pay-view dt{color:#64748b}.pay-view dd{margin:0;overflow-wrap:anywhere}
+.pay-view .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.pay-view summary{cursor:pointer;font-size:14px;font-weight:800}.pay-view details p{margin-top:10px;font-size:13px}
+@media(max-width:650px){.pay-view .pay-metrics{grid-template-columns:1fr;gap:8px}.pay-view .pay-metric{display:flex;align-items:center;justify-content:space-between}.pay-view .pay-metric strong{margin:0}}
+
+/* Page-specific styles extracted from JSP attributes. */
+
+.pay-view .pay-view-title-icon {
+    color: #00abab;
+}

@@ -86,8 +86,9 @@
     <title><%= p.getTitle() %> - S-M-L</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="wadiz_style.css?v=18">
-    <link rel="stylesheet" href="css/main_detail.css?v=28">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=18">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/detail.css?v=1">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
 </head>
 <body>
 
@@ -703,6 +704,6 @@
 
 <%@ include file="wadiz_footer.jsp" %>
 
-<script src="js/wadiz_detail.js?v=1" defer></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_detail.js?v=1" defer></script>
 </body>
 </html>

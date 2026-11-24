@@ -55,9 +55,10 @@ if (dbComingList == null)
 	href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 <link rel="stylesheet"
 	href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="wadiz_style.css?v=26">
-<link rel="stylesheet" href="css/main_detail.css?v=27">
-<link rel="stylesheet" href="css/popular_keywords.css?v=2">
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=26">
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/main_detail.css?v=28">
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/popular_keywords.css?v=2">
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
 </head>
 <body>
 
@@ -415,7 +416,7 @@ if (dbComingList == null)
 
 	<%@ include file="wadiz_footer.jsp"%>
 
-	<script src="js/wadiz_main.js?v=1" defer></script>
-	<script src="wadiz_ranking.js?v=4" defer></script>
-	<script src="js/wadiz_popular_keywords.js?v=3" defer></script></body>
+	<script src="<%= request.getContextPath() %>/js/wadiz_main.js?v=1" defer></script>
+	<script src="<%= request.getContextPath() %>/js/wadiz_ranking.js?v=4" defer></script>
+	<script src="<%= request.getContextPath() %>/js/wadiz_popular_keywords.js?v=3" defer></script></body>
 </html>

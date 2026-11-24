@@ -11,8 +11,8 @@
     <title>로그인 - S-M-L</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="wadiz_style.css?v=5">
-    <link rel="stylesheet" href="css/member_mypage.css?v=1">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=5">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=1">
 
     <!-- 카카오 / 네이버 / 구글 공식 JS SDK -->
     <script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
@@ -213,6 +213,6 @@
 
 <%@ include file="wadiz_footer.jsp" %>
 
-<script src="js/wadiz_login.js?v=1" defer></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_login.js?v=1" defer></script>
 </body>
 </html>

@@ -24,32 +24,8 @@ for (Map<String,Object> row : rows) {
     }
 }
 %>
-<style>
-.pay-view{max-width:1440px;margin:0 auto;color:#172439}
-.pay-view .pay-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 18px}
-.pay-view .mk-card{border-radius:13px;box-shadow:0 2px 10px #1623370a}
-.pay-view .pay-metric{margin:0;padding:16px 18px}
-.pay-view small{display:block;color:#65778e;font-size:12px;line-height:1.5}
-.pay-view .pay-metric strong{display:block;font-size:23px;margin-top:7px}
-.pay-view .fee{color:#336eea;font-weight:800}.pay-view .refund{color:#008769;font-weight:800}
-.pay-view .scroll{overflow-x:auto}.pay-view .mk-table{min-width:820px}
-.pay-view .mk-table td{vertical-align:middle;padding:14px 12px}
-.pay-view .amount{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pay-view .pill{display:inline-block;padding:3px 9px;border-radius:20px;color:#43556a;background:#edf1f5;font-size:11px;font-weight:800;white-space:nowrap}
-.pay-view .waiting{background:#fff1bf;color:#8b5200}.pay-view .done{background:#daf5ed;color:#00684d}
-.pay-view .actions{display:flex;gap:5px;align-items:center;white-space:nowrap}
-.pay-view button{font:inherit;font-size:12px;font-weight:800;padding:5px 10px;border:1px solid #cbd5e1;background:white;color:#203047;border-radius:6px;cursor:pointer}
-.pay-view button.approve{background:#008767;color:white;border-color:#008767}
-.pay-view dialog{position:fixed;inset:0;margin:auto;width:min(440px,92vw);max-height:85vh;overflow:auto;padding:22px;border:1px solid #dbe2ea;border-radius:14px;color:inherit;box-shadow:0 12px 48px #12203330}
-.pay-view dialog::backdrop{background:#14243466}
-.pay-view dl{display:grid;grid-template-columns:100px 1fr;gap:10px;margin:16px 0;font-size:14px}
-.pay-view dt{color:#64748b}.pay-view dd{margin:0;overflow-wrap:anywhere}
-.pay-view .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-.pay-view summary{cursor:pointer;font-size:14px;font-weight:800}.pay-view details p{margin-top:10px;font-size:13px}
-@media(max-width:650px){.pay-view .pay-metrics{grid-template-columns:1fr;gap:8px}.pay-view .pay-metric{display:flex;align-items:center;justify-content:space-between}.pay-view .pay-metric strong{margin:0}}
-</style>
 <div class="pay-view">
-<div class="mk-sec-title"><i class="fa-solid fa-credit-card" style="color:#00abab"></i> 결제 / 환불</div>
+<div class="mk-sec-title"><i class="fa-solid fa-credit-card pay-view-title-icon"></i> 결제 / 환불</div>
 <div class="pay-metrics">
     <div class="mk-card pay-metric"><small>결제 완료 주문 금액</small><strong><%=won(paidTotal)%></strong></div>
     <div class="mk-card pay-metric"><small>승인 대기 요청</small><strong class="fee"><%=pendingCount%>건</strong></div>
@@ -78,8 +54,8 @@ for(Map<String,Object> r:rows){
 <td class="amount"><%=won(amount)%></td><td class="amount fee"><%=fee%><small><%=payer%></small></td><td class="amount refund"><%=hasRefund?won(r.get("refund_amount")):"—"%></td>
 <td><span class="pill <%=pending?"waiting":"SUCCESS".equals(r.get("payment_status")) && !hasRefund?"done":""%>"><%=status%></span></td>
 <td><div class="actions">
-<% if(approve){ %><button type="button" class="approve" onclick="document.getElementById('<%=id%>-approve').showModal()">환불 승인</button><% } %>
-<button type="button" onclick="document.getElementById('<%=id%>').showModal()">명세서</button></div>
+<% if(approve){ %><button type="button" class="approve" data-payment-action="open" data-payment-dialog="<%=safe(id)%>-approve">환불 승인</button><% } %>
+<button type="button" data-payment-action="open" data-payment-dialog="<%=safe(id)%>">명세서</button></div>
 <dialog id="<%=id%>" aria-label="결제 명세서"><h3>결제 명세서 · 주문 #<%=r.get("order_id")%></h3>
 <dl><dt>리워드</dt><dd><%=safe(r.get("reward_name"))%> × <%=r.get("quantity")%></dd>
 <dt>결제 상태</dt><dd><%=payment%></dd><dt>결제일</dt><dd><%=safe(r.get("paid_at"))%></dd>
@@ -93,9 +69,10 @@ for(Map<String,Object> r:rows){
 <form method="post" action="MakerManage.wa?id=<%=request.getAttribute("projectId")%>&amp;tab=payments">
 <input type="hidden" name="token" value="<%=safe(session.getAttribute("refundToken"))%>"><input type="hidden" name="refundId" value="<%=r.get("refund_id")%>">
 <% if("USER".equals(type)){ %><label>환불 사유 구분 <select name="category" required><option value="">선택</option><option value="CHANGE_OF_MIND">구매자 단순 변심 · <%=won(amount-amount/5)%> 환불</option><option value="SELLER_FAULT">판매자 귀책 · <%=won(amount)%> 환불</option></select></label><% } %>
-<div class="foot"><button type="button" onclick="this.closest('dialog').close()">취소</button><button class="approve" type="submit">승인 확정</button></div>
+<div class="foot"><button type="button" data-payment-action="close">취소</button><button class="approve" type="submit">승인 확정</button></div>
 </form></dialog><% } %>
 </td></tr><% } %>
 </tbody></table></div></div>
 <details class="mk-card"><summary>환불 수수료 안내</summary><p>펀딩 성공 후 구매자의 단순 변심은 결제액의 20%를 차감합니다. 판매자 귀책이면 구매자는 전액을 환불받습니다. 프로젝트 취소 시 구매자는 전액을 환불받고 판매자가 20%를 부담합니다.</p></details>
 </div>
+<script src="<%= request.getContextPath() %>/js/maker_payments.js?v=1"></script>

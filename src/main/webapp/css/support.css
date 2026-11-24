@@ -1,0 +1,435 @@
+@charset "UTF-8";
+
+/* support page styles (formerly inline). */
+
+body.wadiz-support-page .support-header-width {
+    max-width: 1200px;
+}
+
+body.wadiz-support-page .support-header-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+body.wadiz-support-page .support-header-badge {
+    font-size: 12px;
+    font-weight: 800;
+    background: #e6fcf5;
+    color: #0ca678;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+body.wadiz-support-page .support-header-links {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+body.wadiz-support-page .support-back-link {
+    text-decoration: none;
+    font-weight: 700;
+    color: #495057;
+    font-size: 14px;
+}
+
+body.wadiz-support-page .support-hero-inner {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+body.wadiz-support-page .support-hero-badge {
+    display: inline-block;
+    background: rgba(0,196,196,0.2);
+    color: #00c4c4;
+    border: 1px solid #00c4c4;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+}
+
+body.wadiz-support-page .support-hero-title {
+    font-size: 28px;
+    font-weight: 900;
+    margin-bottom: 8px;
+}
+
+body.wadiz-support-page .support-hero-description {
+    font-size: 14px;
+    color: #ced4da;
+}
+
+body.wadiz-support-page .support-search-icon {
+    color: #adb5bd;
+    margin-right: 10px;
+}
+
+body.wadiz-support-page .support-ai-answer {
+    display: none;
+    max-width: 580px;
+    margin: 14px auto 0;
+    background: #fff;
+    color: #212529;
+    border-radius: 14px;
+    padding: 18px 20px;
+    text-align: left;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    border: 2px solid #00c4c4;
+}
+
+body.wadiz-support-page .support-ai-answer-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+body.wadiz-support-page .support-ai-answer-title {
+    color: #00c4c4;
+    font-size: 13.5px;
+}
+
+body.wadiz-support-page .support-ai-close {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: #868e96;
+    cursor: pointer;
+}
+
+body.wadiz-support-page .support-ai-answer-text {
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: #212529;
+}
+
+body.wadiz-support-page .support-content-width {
+    max-width: 1200px;
+}
+
+body.wadiz-support-page .support-alert {
+    margin-top: 20px;
+}
+
+body.wadiz-support-page .support-qna-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #dee2e6;
+    margin-bottom: 20px;
+}
+
+body.wadiz-support-page .support-qna-tabs {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+body.wadiz-support-page .support-write-button {
+    padding: 9px 16px;
+    background: #00c4c4;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-bottom: 6px;
+}
+
+body.wadiz-support-page .support-faq-chevron {
+    color: #adb5bd;
+}
+
+body.wadiz-support-page .support-qna-filter-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+body.wadiz-support-page .support-qna-filters {
+    margin-bottom: 0;
+}
+
+body.wadiz-support-page .support-qna-count {
+    font-size: 12.5px;
+    color: #868e96;
+    font-weight: 700;
+}
+
+body.wadiz-support-page .support-qna-answered-count {
+    color: #00c4c4;
+}
+
+body.wadiz-support-page .support-qna-waiting-count {
+    color: #f08c00;
+}
+
+body.wadiz-support-page .support-qna-empty {
+    padding: 50px;
+    text-align: center;
+    color: #868e96;
+}
+
+body.wadiz-support-page .support-qna-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+}
+
+body.wadiz-support-page .support-qna-status {
+    flex-shrink: 0;
+}
+
+body.wadiz-support-page .support-qna-category {
+    font-size: 12px;
+    font-weight: 800;
+    color: #00c4c4;
+    flex-shrink: 0;
+}
+
+body.wadiz-support-page .support-qna-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #212529;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.wadiz-support-page .support-qna-secret-icon {
+    color: #adb5bd;
+    margin-right: 4px;
+    font-size: 12px;
+}
+
+body.wadiz-support-page .support-qna-meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12.5px;
+    color: #868e96;
+    flex-shrink: 0;
+}
+
+body.wadiz-support-page .support-question-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+body.wadiz-support-page .support-question-text {
+    font-size: 14px;
+    color: #212529;
+    line-height: 1.65;
+    white-space: pre-line;
+}
+
+body.wadiz-support-page .support-question-label {
+    color: #00c4c4;
+    font-size: 15px;
+}
+
+body.wadiz-support-page .support-reply-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+body.wadiz-support-page .support-reply-label {
+    font-size: 13px;
+    font-weight: 900;
+    color: #00c4c4;
+}
+
+body.wadiz-support-page .support-reply-date {
+    font-size: 11.5px;
+    color: #868e96;
+}
+
+body.wadiz-support-page .support-reply-text {
+    font-size: 13.5px;
+    color: #212529;
+    line-height: 1.65;
+    white-space: pre-line;
+}
+
+body.wadiz-support-page .support-reply-empty {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1px dashed #ced4da;
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: #868e96;
+}
+
+body.wadiz-support-page .support-reply-form {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #dee2e6;
+}
+
+body.wadiz-support-page .support-reply-form-label {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #212529;
+    margin-bottom: 6px;
+}
+
+body.wadiz-support-page .support-reply-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+body.wadiz-support-page .support-reply-actions {
+    text-align: right;
+}
+
+body.wadiz-support-page .support-reply-submit {
+    padding: 7px 14px;
+}
+
+body.wadiz-support-page .support-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: 90px;
+}
+
+body.wadiz-support-page .support-customer-panel {
+    margin-bottom: 0;
+    padding: 22px;
+}
+
+body.wadiz-support-page .support-customer-label {
+    font-size: 13px;
+    font-weight: 800;
+    color: #00c4c4;
+    margin-bottom: 4px;
+}
+
+body.wadiz-support-page .support-customer-phone {
+    font-size: 26px;
+    font-weight: 900;
+    color: #212529;
+    margin-bottom: 8px;
+}
+
+body.wadiz-support-page .support-customer-description {
+    font-size: 12.5px;
+    color: #868e96;
+    line-height: 1.6;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #f1f3f5;
+}
+
+body.wadiz-support-page .support-customer-email {
+    color: #495057;
+}
+
+body.wadiz-support-page .support-customer-write {
+    margin-top: 14px;
+    padding: 13px;
+    font-size: 14px;
+}
+
+body.wadiz-support-page .support-quick-panel {
+    margin-bottom: 0;
+    padding: 20px;
+}
+
+body.wadiz-support-page .support-quick-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: #212529;
+    margin-bottom: 12px;
+}
+
+body.wadiz-support-page .support-quick-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.wadiz-support-page .support-quick-link {
+    padding: 10px 12px;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #495057;
+    text-decoration: none;
+    display: flex;
+    justify-content: space-between;
+}
+
+body.wadiz-support-page .support-write-modal {
+    max-width: 480px;
+}
+
+body.wadiz-support-page .support-write-title {
+    font-size: 19px;
+    font-weight: 900;
+    margin-bottom: 6px;
+}
+
+body.wadiz-support-page .support-write-description {
+    font-size: 13px;
+    color: #868e96;
+    margin-bottom: 18px;
+}
+
+body.wadiz-support-page .support-write-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+body.wadiz-support-page .support-write-input {
+    padding: 10px 12px;
+}
+
+body.wadiz-support-page .support-write-textarea {
+    resize: vertical;
+}
+
+body.wadiz-support-page .support-secret-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #495057;
+    margin: 10px 0 16px;
+    cursor: pointer;
+}
+
+body.wadiz-support-page .support-secret-checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: #00c4c4;
+}
+
+body.wadiz-support-page .support-write-submit {
+    margin-top: 0;
+}
+
+body.wadiz-support-page .support-ai-loading {
+    color: #868e96;
+}

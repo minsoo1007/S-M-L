@@ -1,0 +1,736 @@
+@charset "UTF-8";
+
+/* cart page styles (formerly inline). */
+
+body.wadiz-cart-page .cart-shell-width {
+    max-width: 960px;
+}
+
+body.wadiz-cart-page .cart-header-links {
+    display: flex;
+    gap: 14px;
+}
+
+body.wadiz-cart-page .cart-nav-link {
+    text-decoration: none;
+    font-weight: 700;
+    color: #495057;
+}
+
+body.wadiz-cart-page .cart-title {
+    margin-bottom: 20px;
+}
+
+body.wadiz-cart-page .cart-empty-state {
+    background: #fff;
+    padding: 50px;
+    text-align: center;
+    border-radius: 12px;
+    color: #868e96;
+}
+
+body.wadiz-cart-page .cart-empty-link {
+    color: #00c4c4;
+    font-weight: 800;
+}
+
+body.wadiz-cart-page .cart-item-info {
+    flex: 1;
+}
+
+body.wadiz-cart-page .cart-maker {
+    font-size: 12px;
+    color: #868e96;
+}
+
+body.wadiz-cart-page .cart-item-title {
+    margin: 4px 0;
+}
+
+body.wadiz-cart-page .cart-item-link {
+    color: #212529;
+    text-decoration: none;
+}
+
+body.wadiz-cart-page .cart-item-option {
+    font-size: 13.5px;
+    color: #495057;
+}
+
+body.wadiz-cart-page .cart-quantity-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+body.wadiz-cart-page .cart-quantity-form {
+    display: inline;
+}
+
+body.wadiz-cart-page .cart-quantity-value {
+    font-weight: 800;
+    width: 28px;
+    text-align: center;
+}
+
+body.wadiz-cart-page .cart-item-price {
+    width: 120px;
+    text-align: right;
+    font-size: 17px;
+    font-weight: 900;
+    color: #00c4c4;
+}
+
+body.wadiz-cart-page .cart-remove-button {
+    background: none;
+    border: none;
+    color: #e03131;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+body.wadiz-cart-page .cart-total-label {
+    font-size: 14px;
+    color: #868e96;
+}
+
+body.wadiz-cart-page .cart-total-amount {
+    font-size: 26px;
+    font-weight: 900;
+    color: #00c4c4;
+}
+
+/* order page styles (formerly inline). */
+
+body.wadiz-order-page .order-header-width {
+    max-width: 1120px;
+}
+
+body.wadiz-order-page .order-header-nav {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+body.wadiz-order-page .order-step-chevron {
+    font-size: 10px;
+}
+
+body.wadiz-order-page .order-back-link {
+    text-decoration: none;
+    font-weight: 700;
+    color: #495057;
+    font-size: 14px;
+}
+
+body.wadiz-order-page .order-content-width {
+    max-width: 1120px;
+    margin-top: 26px;
+}
+
+body.wadiz-order-page .order-product-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+body.wadiz-order-page .order-product-thumbnail {
+    width: 105px;
+    height: 78px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #e9ecef;
+}
+
+body.wadiz-order-page .order-product-info {
+    flex: 1;
+}
+
+body.wadiz-order-page .order-product-maker {
+    font-size: 12px;
+    color: #00c4c4;
+    font-weight: 800;
+}
+
+body.wadiz-order-page .order-product-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #212529;
+    margin: 3px 0;
+}
+
+body.wadiz-order-page .order-product-option {
+    font-size: 13.5px;
+    color: #495057;
+}
+
+body.wadiz-order-page .order-product-price {
+    text-align: right;
+}
+
+body.wadiz-order-page .order-product-price-label {
+    font-size: 12px;
+    color: #868e96;
+}
+
+body.wadiz-order-page .order-product-amount {
+    font-size: 20px;
+    font-weight: 900;
+    color: #00c4c4;
+}
+
+body.wadiz-order-page .order-shipping-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f1f3f5;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+body.wadiz-order-page .order-shipping-title {
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+body.wadiz-order-page .order-shipping-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+body.wadiz-order-page .order-same-user-label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 800;
+    color: #00c4c4;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+body.wadiz-order-page .order-same-user-check {
+    width: 15px;
+    height: 15px;
+    accent-color: #00c4c4;
+}
+
+body.wadiz-order-page .order-address-link {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #495057;
+    background: #f1f3f5;
+    padding: 4px 9px;
+    border-radius: 6px;
+    text-decoration: none;
+    border: 1px solid #dee2e6;
+}
+
+body.wadiz-order-page .order-shipping-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+body.wadiz-order-page .order-address-row {
+    margin-bottom: 8px;
+}
+
+body.wadiz-order-page .order-address-input {
+    cursor: pointer;
+}
+
+body.wadiz-order-page .order-memo-label {
+    margin-top: 14px;
+}
+
+body.wadiz-order-page .order-custom-memo {
+    display: none;
+    margin-top: 8px;
+}
+
+body.wadiz-order-page .order-privacy-note {
+    font-size: 12.5px;
+    color: #868e96;
+    margin-bottom: 10px;
+}
+
+body.wadiz-order-page .order-privacy-check {
+    width: 16px;
+    height: 16px;
+    accent-color: #00c4c4;
+}
+
+body.wadiz-order-page .order-privacy-title {
+    color: #212529;
+}
+
+body.wadiz-order-page .order-privacy-description {
+    font-size: 11.5px;
+    color: #868e96;
+    font-weight: 500;
+}
+
+body.wadiz-order-page .order-payment-panel {
+    margin-bottom: 0;
+}
+
+body.wadiz-order-page .order-payment-label {
+    margin-bottom: 8px;
+}
+
+body.wadiz-order-page .order-safe-badge {
+    font-size: 11.5px;
+    background: #e6fcf5;
+    color: #0ca678;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 800;
+}
+
+body.wadiz-order-page .order-free-shipping {
+    color: #00c4c4;
+}
+
+body.wadiz-order-page .order-total-label {
+    font-size: 15px;
+    font-weight: 900;
+    color: #212529;
+}
+
+body.wadiz-order-page .order-term-check {
+    accent-color: #00c4c4;
+}
+
+body.wadiz-order-page .order-term-link {
+    color: #adb5bd;
+    font-size: 11.5px;
+}
+
+body.wadiz-order-page .order-reserve-button {
+    margin-top: 16px;
+}
+
+body.wadiz-order-page .order-secure-note {
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 12px;
+    color: #868e96;
+    line-height: 1.5;
+}
+
+body.wadiz-order-page .order-secure-title {
+    color: #212529;
+}
+
+body.wadiz-order-page .reservation-error {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px solid #ffc9c9;
+    border-radius: 8px;
+    background: #fff5f5;
+    color: #c92a2a;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* order-detail page styles (formerly inline). */
+
+body.wadiz-order-detail-page .order-detail-header-width {
+    max-width: 860px;
+}
+
+body.wadiz-order-detail-page .order-detail-header-nav {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+}
+
+body.wadiz-order-detail-page .order-detail-back-link {
+    text-decoration: none;
+    font-weight: 700;
+    color: #495057;
+    font-size: 14px;
+}
+
+body.wadiz-order-detail-page .order-detail-content-width {
+    max-width: 860px;
+    margin-top: 28px;
+}
+
+body.wadiz-order-detail-page .order-detail-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+body.wadiz-order-detail-page .order-detail-summary-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+body.wadiz-order-detail-page .order-detail-order-number {
+    font-size: 13px;
+    font-weight: 800;
+    color: #868e96;
+}
+
+body.wadiz-order-detail-page .order-detail-order-date {
+    font-size: 18px;
+    font-weight: 900;
+    color: #212529;
+}
+
+body.wadiz-order-detail-page .order-detail-action-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-button {
+    padding: 10px 15px;
+    background: #fff;
+    color: #212529;
+    border: 1.5px solid #212529;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-button {
+    padding: 10px 15px;
+    background: #00c4c4;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+body.wadiz-order-detail-page .order-detail-product-row {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+}
+
+body.wadiz-order-detail-page .order-detail-product-thumbnail {
+    width: 120px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #e9ecef;
+}
+
+body.wadiz-order-detail-page .order-detail-product-info {
+    flex: 1;
+}
+
+body.wadiz-order-detail-page .order-detail-product-maker {
+    font-size: 12px;
+    font-weight: 800;
+    color: #00c4c4;
+}
+
+body.wadiz-order-detail-page .order-detail-product-link {
+    font-size: 17px;
+    font-weight: 800;
+    color: #212529;
+    text-decoration: none;
+    display: block;
+    margin: 4px 0;
+}
+
+body.wadiz-order-detail-page .order-detail-product-option {
+    font-size: 13.5px;
+    color: #495057;
+}
+
+body.wadiz-order-detail-page .order-detail-product-price {
+    text-align: right;
+}
+
+body.wadiz-order-detail-page .order-detail-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+body.wadiz-order-detail-page .order-detail-free-shipping {
+    color: #00c4c4;
+}
+
+body.wadiz-order-detail-page .order-detail-total-row {
+    border-top: 1px dashed #ced4da;
+    margin-top: 12px;
+    padding-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+body.wadiz-order-detail-page .order-detail-total-label {
+    font-size: 14.5px;
+    font-weight: 900;
+    color: #212529;
+}
+
+body.wadiz-order-detail-page .order-detail-total-amount {
+    font-size: 22px;
+    font-weight: 900;
+    color: #00c4c4;
+}
+
+body.wadiz-order-detail-page .order-detail-shipping-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-link {
+    color: #1971c2;
+}
+
+body.wadiz-order-detail-page .order-detail-shipping-note {
+    margin-top: 10px;
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #495057;
+    line-height: 1.5;
+}
+
+body.wadiz-order-detail-page .order-detail-shipping-note-label {
+    font-size: 11.5px;
+    color: #868e96;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+body.wadiz-order-detail-page .order-detail-refund-complete {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fa5252;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-modal {
+    max-width: 430px;
+    padding: 24px;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-brand {
+    font-size: 11px;
+    font-weight: 800;
+    color: #868e96;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-title {
+    font-size: 19px;
+    font-weight: 900;
+    color: #212529;
+    margin: 2px 0 0;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-product {
+    margin-bottom: 10px;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-label {
+    font-size: 11.5px;
+    color: #868e96;
+    font-weight: 700;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-product-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #212529;
+    margin-top: 2px;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-product-option {
+    font-size: 12px;
+    color: #495057;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-total {
+    background: #f8f9fa;
+    padding: 12px 14px;
+    border-radius: 8px;
+    margin: 12px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-total-label {
+    font-size: 14px;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-total-amount {
+    font-size: 20px;
+    color: #00c4c4;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-note {
+    font-size: 11.5px;
+    color: #868e96;
+    line-height: 1.55;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-print {
+    margin: 0;
+    padding: 12px;
+    font-size: 13.5px;
+    background: #212529;
+}
+
+body.wadiz-order-detail-page .order-detail-receipt-close {
+    margin: 0;
+    padding: 12px;
+    font-size: 13.5px;
+    background: #f1f3f5;
+    color: #495057;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-modal {
+    max-width: 460px;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-title {
+    font-size: 18px;
+    font-weight: 900;
+    margin-bottom: 14px;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-number-label {
+    font-size: 11.5px;
+    color: #00c4c4;
+    font-weight: 800;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-number {
+    font-size: 18px;
+    font-weight: 900;
+    margin-top: 2px;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-status-box {
+    text-align: right;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-status {
+    background: rgba(255,255,255,0.18);
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-step-received {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #212529;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-step-transit {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #00c4c4;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-step-pending {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #adb5bd;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-logs {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+}
+
+body.wadiz-order-detail-page .order-detail-tracking-close {
+    margin: 0;
+}
+
+body.wadiz-order-detail-page .order-detail-total-amount-canceled {
+    color: #adb5bd;
+    text-decoration: line-through;
+}
+
+/* order-result page styles (formerly inline). */
+
+body.wadiz-order-result-page .order-result-icon {
+    font-size: 52px;
+    margin-bottom: 12px;
+}
+
+body.wadiz-order-result-page .order-result-success-title {
+    color: #212529;
+    margin-bottom: 8px;
+}
+
+body.wadiz-order-result-page .order-result-message {
+    color: #868e96;
+    font-size: 14px;
+}
+
+body.wadiz-order-result-page .order-result-summary {
+    background: #f8f9fa;
+    padding: 16px;
+    border-radius: 10px;
+    margin-top: 20px;
+    text-align: left;
+    font-size: 13.5px;
+    line-height: 1.7;
+}
+
+body.wadiz-order-result-page .order-result-amount {
+    color: #00c4c4;
+    font-weight: 800;
+}
+
+body.wadiz-order-result-page .order-result-error-title {
+    color: #e03131;
+    margin-bottom: 8px;
+}
+
+body.wadiz-order-result-page .order-result-retry-button {
+    background: #e03131;
+}

@@ -24,9 +24,9 @@
     <title>주문·펀딩 상세 내역 (#<%= orderId %>) - S-M-L</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="wadiz_style.css?v=12">
-    <link rel="stylesheet" href="css/main_detail.css?v=29">
-    <link rel="stylesheet" href="css/buyer_refund.css">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=12">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/reserved_detail.css?v=1">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/buyer_refund.css">
 </head>
 <body>
 <header class="reserved-header no-print">
@@ -205,10 +205,10 @@
             <button type="button" onclick="closeTrackingModal()" class="btn-login reserved-tracking-confirm">확인</button>
         </div>
     </div>
-    <script src="wadiz_delivery.js"></script>
+    <script src="<%= request.getContextPath() %>/js/wadiz_delivery.js?v=1"></script>
 <% } %>
 <% if (paid || refunded) { %>
-    <script src="js/wadiz_reserved_detail.js?v=1"></script>
+    <script src="<%= request.getContextPath() %>/js/wadiz_reserved_detail.js?v=1"></script>
 <% } %>
 </body>
 </html>
