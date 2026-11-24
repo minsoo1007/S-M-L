@@ -52,12 +52,16 @@ public class WadizLoginAction implements Action {
             String returnUrl = request.getParameter("returnUrl");
 
             Map<String, String> socialUser = memberDao.socialLoginOrJoin(provider, socialEmail, socialName);
+            if (socialUser != null && provider != null && !provider.trim().isEmpty()) {
+                socialUser.put("provider", provider.trim());
+            }
 
             HttpSession session = request.getSession();
             session.setAttribute("loginUser", socialUser);
             session.setAttribute("user_id", socialUser.get("userId"));
             session.setAttribute("user_name", socialUser.get("name"));
             session.setAttribute("role", socialUser.get("role"));
+            session.setAttribute("loginType", provider != null ? provider.trim() : "SOCIAL");
 
             ActionForward forward = new ActionForward();
             forward.setRedirect(true);
@@ -83,6 +87,7 @@ public class WadizLoginAction implements Action {
             session.setAttribute("user_id", user.get("userId"));
             session.setAttribute("user_name", user.get("name"));
             session.setAttribute("role", user.get("role"));
+            session.removeAttribute("loginType");
 
             if (returnUrl != null && !returnUrl.trim().isEmpty()) {
                 forward.setPath(returnUrl);

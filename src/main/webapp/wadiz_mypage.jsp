@@ -36,7 +36,10 @@
     Map<String, String> userDetail = (Map<String, String>) request.getAttribute("userDetail");
     String userName = (String) request.getAttribute("userName");
     String userId = (String) request.getAttribute("userId");
+    
     boolean profileVerified = Boolean.TRUE.equals(request.getAttribute("profileVerified"));
+    boolean isSocialUser = Boolean.TRUE.equals(request.getAttribute("isSocialUser"));
+    String socialProvider = request.getAttribute("socialProvider") != null ? (String) request.getAttribute("socialProvider") : "";
 
     String userEmail = (userDetail != null && userDetail.get("email") != null) ? userDetail.get("email") : "";
     String userPhone = (userDetail != null && userDetail.get("phone") != null) ? userDetail.get("phone") : "";
@@ -504,12 +507,25 @@
                     <input type="password" name="check_password" class="input-field" placeholder="현재 비밀번호 입력" required style="margin-bottom:14px; padding:13px 15px;" autofocus>
                     <button type="submit" class="btn-pay" style="margin-top:0;">비밀번호 확인</button>
                 </form>
+                <div style="margin-top:28px; padding-top:18px; border-top:1px solid #f1f3f5; display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:12.5px; color:#868e96;">S-M-L 서비스를 더 이상 이용하지 않으시나요?</span>
+                    <button type="button" onclick="document.getElementById('withdrawModal').classList.add('active')"
+                            style="background:none; border:1px solid #ffc9c9; color:#e03131; padding:7px 14px; border-radius:8px; font-size:12.5px; font-weight:800; cursor:pointer;">
+                        회원 탈퇴
+                    </button>
+                </div>
             </div>
         <% } else { %>
             <div class="panel" style="max-width:600px; margin:0 auto; padding:32px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                     <h3>⚙️ 내 정보 및 기본 배송지 수정</h3>
-                    <span style="background:#e6fcf5; color:#0ca678; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">✔ 비밀번호 인증 완료</span>
+                    <% if (isSocialUser) { %>
+                        <span style="background:#fff3bf; color:#e67700; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">
+                            🔗 <%= socialProvider %> 연동 계정
+                        </span>
+                    <% } else { %>
+                        <span style="background:#e6fcf5; color:#0ca678; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">✔ 비밀번호 인증 완료</span>
+                    <% } %>
                 </div>
                 <p style="font-size:13px; color:#868e96; margin-bottom:20px;">여기서 수정한 연락처와 주소는 주문서 작성 시 기본 배송지로 자동 입력됩니다.</p>
 
@@ -534,13 +550,19 @@
                         <button type="button" class="btn-addr" onclick="findMyPageAddr()">우편번호 검색</button>
                     </div>
 
-                    <div style="margin-top:20px; padding-top:16px; border-top:1px dashed #dee2e6;">
-                        <label>새 비밀번호 (변경할 경우에만 입력)</label>
-                        <input type="password" name="new_password" id="mp_pw1" placeholder="변경하지 않으려면 비워두세요">
+                    <% if (isSocialUser) { %>
+                        <div style="margin-top:20px; padding:14px 16px; background:#f8f9fa; border:1px solid #e9ecef; border-radius:8px; font-size:13px; color:#495057;">
+                            🔒 <strong><%= socialProvider %> 소셜 로그인 연동 계정</strong>입니다. 비밀번호는 해당 플랫폼에서 관리되므로 별도 변경이 필요하지 않습니다.
+                        </div>
+                    <% } else { %>
+                        <div style="margin-top:20px; padding-top:16px; border-top:1px dashed #dee2e6;">
+                            <label>새 비밀번호 (변경할 경우에만 입력)</label>
+                            <input type="password" name="new_password" id="mp_pw1" placeholder="변경하지 않으려면 비워두세요">
 
-                        <label>새 비밀번호 확인</label>
-                        <input type="password" id="mp_pw2" placeholder="새 비밀번호 재입력">
-                    </div>
+                            <label>새 비밀번호 확인</label>
+                            <input type="password" id="mp_pw2" placeholder="새 비밀번호 재입력">
+                        </div>
+                    <% } %>
 
                     <button type="submit" class="btn-pay" style="margin-top:24px;">개인정보 저장하기</button>
                 </form>
@@ -627,6 +649,40 @@
     </div>
 </div>
 
+<!-- [모달 3] 회원 탈퇴 확인 모달 -->
+<div id="withdrawModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:440px;">
+        <button type="button" class="modal-close" onclick="closeModalById('withdrawModal')">&times;</button>
+        <h3 style="font-size:18px; font-weight:900; margin-bottom:8px; color:#e03131;">⚠️ 회원 탈퇴 안내</h3>
+        <div style="background:#fff5f5; border:1px solid #ffc9c9; border-radius:10px; padding:12px 14px; font-size:12.5px; color:#c92a2a; line-height:1.6; margin-bottom:14px;">
+            • 탈퇴 시 해당 계정으로는 다시 로그인할 수 없습니다.<br>
+            • 기존 펀딩 참여·주문 내역은 전자상거래 법령에 따라 안전하게 보관됩니다.
+        </div>
+        <form action="MyPage.wa" method="post" onsubmit="return confirm('정말로 회원 탈퇴를 진행하시겠습니까?');">
+            <input type="hidden" name="mode" value="withdraw">
+
+            <label class="input-label">탈퇴 사유</label>
+            <select name="withdraw_reason" class="input-field" style="margin-bottom:12px;">
+                <option value="서비스 이용 빈도 감소">서비스 이용 빈도 감소</option>
+                <option value="원하는 프로젝트 부족">원하는 프로젝트 부족</option>
+                <option value="결제/배송 불편">결제 및 배송 이용 불편</option>
+                <option value="개인정보 보호 우려">개인정보 보호 우려</option>
+                <option value="기타 사유">기타 사유</option>
+            </select>
+
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:#495057; margin-bottom:16px; cursor:pointer;">
+                <input type="checkbox" required style="width:16px; height:16px; accent-color:#e03131;">
+                <span>위 안내 사항을 모두 확인했으며 탈퇴에 동의합니다.</span>
+            </label>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button type="button" onclick="closeModalById('withdrawModal')" style="padding:12px; background:#f1f3f5; color:#495057; border:none; border-radius:8px; font-weight:800; cursor:pointer;">취소</button>
+                <button type="submit" style="padding:12px; background:#e03131; color:#fff; border:none; border-radius:8px; font-weight:800; cursor:pointer;">탈퇴하기</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 window.addEventListener('DOMContentLoaded', () => {
     // URL 해시가 #defaultAddressSection 이거나 파라미터가 shipping이면 배송지 탭 오픈
@@ -659,6 +715,11 @@ function switchMyTab(tabName) {
     if (targetBtn && targetBox) {
         targetBtn.classList.add('active');
         targetBox.classList.add('active');
+
+        // 주소창에 현재 탭(?tab=...) 반영 (페이지 이동 없이 URL만 갱신)
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', tabName);
+        history.replaceState(null, '', url.toString());
     }
 }
 
@@ -740,13 +801,12 @@ function findMyPageAddr() {
 }
 
 function validateProfileForm() {
-    const pw1 = document.getElementById('mp_pw1').value;
-    const pw2 = document.getElementById('mp_pw2').value;
-    if (pw1 !== pw2) {
+    const pw1El = document.getElementById('mp_pw1');
+    const pw2El = document.getElementById('mp_pw2');
+    if (pw1El && pw2El && pw1El.value !== pw2El.value) {
         alert('새 비밀번호와 비밀번호 확인이 일치하지 않습니다.');
         return false;
     }
-    // 개인정보 수정 탭에서 저장할 때도 기본 배송지 캐시 동기화
     const addrObj = {
         name: document.getElementById('mp_name').value.trim(),
         phone: document.getElementById('mp_phone').value.trim(),

@@ -224,5 +224,9 @@ public class MemberDAO {
         return newUser;
     }
 
+	public boolean withdrawUser(String userId, String withdrawReason) {
+		return false;
+	}
+
 
 }
