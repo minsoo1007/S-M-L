@@ -118,13 +118,6 @@
                         <option value="스포츠·아웃도어">스포츠·아웃도어</option>
                     </select>
                 </div>
-                <div>
-                    <label>프로젝트 유형</label>
-                    <select name="productType" id="mk_type" data-maker-preview="change">
-                        <option value="REWARD">Funding+ (펀딩+)</option>
-                        <option value="PREORDER">PREORDER (프리오더)</option>
-                    </select>
-                </div>
             </div>
 
             <div class="maker-create-form-grid">

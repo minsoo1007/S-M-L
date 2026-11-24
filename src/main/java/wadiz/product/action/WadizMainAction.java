@@ -100,10 +100,7 @@ public class WadizMainAction implements Action {
         SearchDAO searchDao = new SearchDAO();
 
         String sort = request.getParameter("sort") != null ? request.getParameter("sort") : "amount";
-        String typeFilter = request.getParameter("type");
-        if (typeFilter == null || typeFilter.isEmpty()) {
-            typeFilter = "REWARD";
-        }
+        String typeFilter = "ALL";
 
         // 검색 제출(POST)에서만 기록하고 검색 결과는 GET으로 이동한다.
         if (partial == null && "POST".equals(request.getMethod())
