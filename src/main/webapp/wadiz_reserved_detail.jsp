@@ -7,9 +7,10 @@
     }
 
     String paymentStatus = (String) d.get("paymentStatus");
-    boolean paid = "SUCCESS".equals(paymentStatus);
-    boolean refunded = "REFUNDED".equals(paymentStatus);
-    String statusLabel = FundingWeb.status(paymentStatus);
+    boolean refunded = "REFUNDED".equals(paymentStatus) || "REFUNDED".equals(d.get("refundStatus"))
+            || d.get("completedRefundAt") != null;
+    boolean paid = !refunded && "SUCCESS".equals(paymentStatus);
+    String statusLabel = refunded ? "환불 완료" : FundingWeb.status(paymentStatus);
     String orderId = FundingWeb.html(d.get("orderId"));
     String productId = FundingWeb.html(d.get("productId"));
     String quantity = FundingWeb.html(d.get("quantity"));
@@ -86,7 +87,7 @@
     <section class="panel reserved-top">
         <div>
             <span class="reserved-order-no">주문번호 #<%= orderId %></span>
-            <span class="badge <%= paid ? "APPROVED" : "PENDING" %>"><%= statusLabel %></span>
+            <span class="badge <%= refunded ? "refund-complete" : paid ? "APPROVED" : "PENDING" %>"><%= statusLabel %></span>
             <div class="reserved-date">참여 일시: <%= FundingWeb.html(d.get("fundedAt")) %></div>
         </div>
         <% if (paid || refunded) { %>
@@ -138,16 +139,18 @@
                 <%= FundingWeb.html(d.get("address")) %>
             </div>
             <%
-            String refundState = (String)d.get("refundStatus");
+            String refundState = refunded ? "REFUNDED" : (String)d.get("refundStatus");
             String projectState = (String)d.get("projectStatus");
             boolean fundingOpen = "OPEN".equals(d.get("fundingState"));
-            boolean requestable = "SUCCESS".equals(d.get("paymentStatus"))
+            boolean requestable = !refunded && "SUCCESS".equals(d.get("paymentStatus"))
                     && (fundingOpen || "SUCCESS".equals(d.get("fundingState"))) && projectState != null
                     && !"CANCELED".equals(projectState) && !"CANCEL_REQ".equals(projectState)
                     && (refundState == null || "REJECTED".equals(refundState) || "CANCELED".equals(refundState));
             %>
             <div id="buyer-refund" class="buyer-refund-action">
-            <% if (refundState != null) { %>
+            <% if ("REFUNDED".equals(refundState)) { %>
+                <span class="refund-complete-text">환불 완료</span>
+            <% } else if (refundState != null) { %>
                 <span>환불 신청 · <%= Map.of("PENDING","접수", "APPROVED","승인", "REFUNDED","환불 완료", "REJECTED","반려", "CANCELED","취소").getOrDefault(refundState,"처리 중") %></span>
             <% } %>
             <% if (requestable) { %>

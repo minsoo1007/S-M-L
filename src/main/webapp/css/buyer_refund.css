@@ -6,9 +6,8 @@
 .order-detail-link.compact { padding:6px 11px; font-size:12px; }
 .buyer-refund-action { text-align:right; font-size:13px; color:#495057; }
 .buyer-refund-action:not(:empty) { margin-top:12px; }
+.refund-complete-text, .badge.refund-complete, #refundRequestDialog { --refund-accent:#fa5252; }
 #refundRequestDialog {
-    /* wadiz_style.css .noti-count-badge */
-    --refund-accent:#fa5252;
     position:fixed; inset:0; margin:auto; width:min(430px,calc(100% - 32px));
     max-height:85vh; overflow:auto; border:0; border-radius:16px; padding:24px;
     color:#212529; background:white; box-shadow:0 10px 30px rgba(0,0,0,.15);
@@ -20,4 +19,6 @@
 #refundRequestDialog select, #refundRequestDialog textarea { display:block; box-sizing:border-box; width:100%; padding:9px; margin-top:6px; border:1px solid #ced4da; border-radius:8px; font:inherit; font-weight:400; }
 #refundRequestDialog textarea { resize:vertical; }
 .refund-buttons { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
-#refundRequestDialog .refund-submit { background:color-mix(in srgb,var(--refund-accent) 13%,white); border-color:color-mix(in srgb,var(--refund-accent) 45%,white); color:color-mix(in srgb,var(--refund-accent) 55%,#212529); }
+.badge.refund-complete, #refundRequestDialog .refund-submit { background:color-mix(in srgb,var(--refund-accent) 13%,white); border-color:color-mix(in srgb,var(--refund-accent) 45%,white); color:color-mix(in srgb,var(--refund-accent) 55%,#212529); }
+
+.buyer-refund-action .refund-complete-text { font-size:16px; font-weight:700; color:var(--refund-accent); }
