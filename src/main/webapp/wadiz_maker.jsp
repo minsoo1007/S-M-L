@@ -136,9 +136,17 @@
                 </div>
             </div>
 
-            <label>목표 펀딩 금액 (원)</label>
-            <input type="number" name="targetAmount" id="mk_target" value="5000000" step="100000" oninput="updateMakerPreview()" required>
-
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <div>
+                    <label>목표 펀딩 금액 (원) *</label>
+                    <input type="number" name="targetAmount" id="mk_target" value="5000000" step="100000" oninput="updateMakerPreview()" required>
+                </div>
+                <div>
+                    <label>개당 리워드 가격 (원) *</label>
+                    <input type="number" name="price" id="mk_price" value="25000" min="1000" step="1000" oninput="updateMakerPreview()" required>
+                </div>
+            </div>
+			
             <!-- 1) 기존 URL 입력창 -->
             <label>대표 썸네일 이미지 URL</label>
             <input type="text" id="mk_thumb_url" value="https://cdn-funding-public.wadiz.io/studio/images/2026/10/12/c944a522-b96f-4e50-b4dc-ff0e2ef5a8df.jpeg" placeholder="이미지 주소(URL)를 입력하거나 아래에서 파일을 업로드하세요" oninput="onUrlInput()">
@@ -461,6 +469,7 @@ function applyPreset(presetType) {
         document.getElementById('mk_type').value = 'REWARD';
         document.getElementById('mk_days').value = 25;
         document.getElementById('mk_target').value = 10000000;
+        if (document.getElementById('mk_price')) document.getElementById('mk_price').value = 49000;
         document.getElementById('mk_thumb_url').value = 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=800&q=80';
         document.getElementById('mk_desc').value = '책상 위에서 24시간 차가운 온도를 유지해주는 펠티어 반도체 냉각 스마트 텀블러입니다.';
     } else if (presetType === 'beauty') {
@@ -469,6 +478,7 @@ function applyPreset(presetType) {
         document.getElementById('mk_type').value = 'PREORDER';
         document.getElementById('mk_days').value = 14;
         document.getElementById('mk_target').value = 5000000;
+        if (document.getElementById('mk_price')) document.getElementById('mk_price').value = 29000;
         document.getElementById('mk_thumb_url').value = 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80';
         document.getElementById('mk_desc').value = '자극 없이 피부 깊숙이 흡수되는 리포좀 공법의 프리미엄 데일리 비타민 앰플입니다.';
     } else if (presetType === 'food') {
@@ -477,6 +487,7 @@ function applyPreset(presetType) {
         document.getElementById('mk_type').value = 'REWARD';
         document.getElementById('mk_days').value = 20;
         document.getElementById('mk_target').value = 3000000;
+        if (document.getElementById('mk_price')) document.getElementById('mk_price').value = 18000;
         document.getElementById('mk_thumb_url').value = 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=800&q=80';
         document.getElementById('mk_desc').value = '당류 걱정 없이 맛있기는 고단백 수제 그릭요거트 & 그래놀라 패키지입니다.';
     }

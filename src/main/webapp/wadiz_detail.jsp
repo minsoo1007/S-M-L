@@ -19,6 +19,10 @@
     NumberFormat nf = NumberFormat.getInstance();
     int barWidth = (int) Math.min(p.getAchievementRate(), 100);
 
+    int unitPrice = p.getPrice() > 0 ? p.getPrice() : 25000;
+    int price2 = Math.max(0, (unitPrice * 2) - 1000);
+    int price3 = Math.max(0, (unitPrice * 3) - 2000);
+
     Map<String, String> loginUser = (Map<String, String>) session.getAttribute("loginUser");
     String sessionUserId = (String) session.getAttribute("user_id");
     String sessionUserName = (String) session.getAttribute("user_name");
@@ -540,7 +544,7 @@
 
                 <div class="reward-option-card selected" id="qty-card-1" onclick="setDetailQty(1)">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span style="font-size:16px; font-weight:900; color:#00c4c4;">39,000원</span>
+                        <span style="font-size:16px; font-weight:900; color:#00c4c4;"><%= nf.format(unitPrice) %>원</span>
                         <span style="font-size:11px; font-weight:800; background:#f1f3f5; color:#495057; padding:2px 7px; border-radius:6px;">기본가</span>
                     </div>
                     <div style="font-size:13.5px; font-weight:800; color:#212529;">1개 구매</div>
@@ -550,8 +554,8 @@
                 <div class="reward-option-card" id="qty-card-2" onclick="setDetailQty(2)">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                         <div>
-                            <span style="font-size:16px; font-weight:900; color:#212529;">77,000원</span>
-                            <span style="font-size:12px; color:#adb5bd; text-decoration:line-through; margin-left:4px;">78,000원</span>
+                            <span style="font-size:16px; font-weight:900; color:#212529;"><%= nf.format(price2) %>원</span>
+                            <span style="font-size:12px; color:#adb5bd; text-decoration:line-through; margin-left:4px;"><%= nf.format(unitPrice * 2) %>원</span>
                         </div>
                         <span style="font-size:11px; font-weight:800; background:#e6fcf5; color:#0ca678; padding:2px 7px; border-radius:6px;">1,000원 할인</span>
                     </div>
@@ -562,8 +566,8 @@
                 <div class="reward-option-card" id="qty-card-3" onclick="setDetailQty(3)">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                         <div>
-                            <span style="font-size:16px; font-weight:900; color:#212529;">115,000원</span>
-                            <span style="font-size:12px; color:#adb5bd; text-decoration:line-through; margin-left:4px;">117,000원</span>
+                            <span style="font-size:16px; font-weight:900; color:#212529;"><%= nf.format(price3) %>원</span>
+                            <span style="font-size:12px; color:#adb5bd; text-decoration:line-through; margin-left:4px;"><%= nf.format(unitPrice * 3) %>원</span>
                         </div>
                         <span style="font-size:11px; font-weight:800; background:#fff3bf; color:#f08c00; padding:2px 7px; border-radius:6px;">2,000원 할인</span>
                     </div>
@@ -582,7 +586,7 @@
 
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                     <span style="font-size:13.5px; font-weight:800; color:#212529;">총 펀딩 결제 예정 금액</span>
-                    <strong id="detailTotalPriceText" style="font-size:22px; font-weight:900; color:#00c4c4;">39,000원</strong>
+                    <strong id="detailTotalPriceText" style="font-size:22px; font-weight:900; color:#00c4c4;"><%= nf.format(unitPrice) %>원</strong>
                 </div>
                 <div id="detailDiscountInfo" style="text-align:right; font-size:12px; font-weight:700; color:#0ca678; margin-bottom:14px; min-height:16px;"></div>
 
@@ -592,11 +596,11 @@
                     <input type="hidden" name="productId" value="<%= p.getId() %>">
                     <input type="hidden" name="reward_name" id="formRewardName" value="본품 1개 (기본가)">
                     <input type="hidden" name="rewardName" id="formRewardName2" value="본품 1개 (기본가)">
-                    <input type="hidden" name="unit_price" id="formUnitPrice" value="39000">
-                    <input type="hidden" name="price" id="formUnitPrice2" value="39000">
+                    <input type="hidden" name="unit_price" id="formUnitPrice" value="<%= unitPrice %>">
+                    <input type="hidden" name="price" id="formUnitPrice2" value="<%= unitPrice %>">
                     <input type="hidden" name="quantity" id="formQuantity" value="1">
-                    <input type="hidden" name="amount" id="formTotalAmount" value="39000">
-                    <input type="hidden" name="totalAmount" id="formTotalAmount2" value="39000">
+                    <input type="hidden" name="amount" id="formTotalAmount" value="<%= unitPrice %>">
+                    <input type="hidden" name="totalAmount" id="formTotalAmount2" value="<%= unitPrice %>">
                     <button type="submit" class="btn-pay" style="margin-bottom:8px;">
                         🚀 지금 펀딩 참여하기
                     </button>
@@ -609,8 +613,8 @@
                     <input type="hidden" name="productId" value="<%= p.getId() %>">
                     <input type="hidden" name="reward_name" id="cartRewardName" value="본품 1개 (기본가)">
                     <input type="hidden" name="rewardName" id="cartRewardName2" value="본품 1개 (기본가)">
-                    <input type="hidden" name="unit_price" id="cartUnitPrice" value="39000">
-                    <input type="hidden" name="price" id="cartUnitPrice2" value="39000">
+                    <input type="hidden" name="unit_price" id="cartUnitPrice" value="<%= unitPrice %>">
+                    <input type="hidden" name="price" id="cartUnitPrice2" value="<%= unitPrice %>">
                     <input type="hidden" name="quantity" id="cartQuantity" value="1">
                     <button type="submit" style="width:100%; padding:13px; background:#fff; color:#212529; border:1.5px solid #212529; border-radius:10px; font-size:14px; font-weight:800; cursor:pointer;">
                         🛒 장바구니 담기
@@ -684,7 +688,7 @@
 <%@ include file="wadiz_footer.jsp" %>
 
 <script>
-const BASE_UNIT_PRICE = 39000;
+const BASE_UNIT_PRICE = <%= unitPrice %>;
 let selectedQty = 1;
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -736,7 +740,7 @@ function changeDetailQty(delta) {
 
 function updateTotalPriceDisplay() {
     const discount = Math.max(0, (selectedQty - 1) * 1000);
-    const total = (BASE_UNIT_PRICE * selectedQty) - discount;
+    const total = Math.max(0, (BASE_UNIT_PRICE * selectedQty) - discount);
     const rewardTitle = discount > 0
         ? '본품 ' + selectedQty + '개 (' + discount.toLocaleString() + '원 할인)'
         : '본품 1개 (기본가)';
@@ -750,7 +754,7 @@ function updateTotalPriceDisplay() {
     document.getElementById('formRewardName2').value = rewardTitle;
     document.getElementById('formUnitPrice').value = total;
     document.getElementById('formUnitPrice2').value = total;
-    document.getElementById('formQuantity').value = 1;
+    document.getElementById('formQuantity').value = selectedQty;
     document.getElementById('formTotalAmount').value = total;
     document.getElementById('formTotalAmount2').value = total;
 
@@ -758,7 +762,7 @@ function updateTotalPriceDisplay() {
     document.getElementById('cartRewardName2').value = rewardTitle;
     document.getElementById('cartUnitPrice').value = total;
     document.getElementById('cartUnitPrice2').value = total;
-    document.getElementById('cartQuantity').value = 1;
+    document.getElementById('cartQuantity').value = selectedQty;
 }
 
 function prepareReportSubmit() {
@@ -878,5 +882,4 @@ function prepareInquiryText() {
     }
 }
 </style>
-
 </html>

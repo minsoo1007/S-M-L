@@ -1,0 +1,73 @@
+package wadiz.maker.dao;
+
+import java.sql.*;
+import java.util.*;
+import wadiz.common.DBManager;
+
+public class MakerRefundDAO {
+    // Called by the buyer action with its authenticated user ID.
+    public boolean request(int orderId, String buyer, boolean changeOfMind, String reason) throws Exception {
+        if (reason == null || reason.trim().isEmpty()) throw new IllegalArgumentException("환불 사유가 필요합니다.");
+        try (Connection c = DBManager.getConnection()) {
+            c.setAutoCommit(false);
+            try {
+                String eligible = "SELECT o.amount FROM wadiz_orders o JOIN wadiz_product p ON p.id=o.product_id "
+                    + "JOIN wadiz_project_meta m ON m.product_id=p.id WHERE o.order_id=? AND o.user_id=? "
+                    + "AND p.funding_state='SUCCESS' AND m.status NOT IN ('CANCEL_REQ','CANCELED') "
+                    + "AND o.payment_status='SUCCESS' FOR UPDATE";
+                long amount;
+                try (PreparedStatement q=c.prepareStatement(eligible)) {
+                    q.setInt(1,orderId); q.setString(2,buyer);
+                    try(ResultSet r=q.executeQuery()) {
+                        if(!r.next()) { c.rollback(); return false; }
+                        amount=r.getLong(1);
+                    }
+                }
+                String insert="INSERT INTO wadiz_refund_request(order_id,refund_type,reason,refund_amount) "
+                    +"SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM wadiz_refund_request "
+                    +"WHERE order_id=? AND status NOT IN ('REJECTED','CANCELED'))";
+                try(PreparedStatement q=c.prepareStatement(insert)){
+                    q.setInt(1,orderId); q.setString(2,changeOfMind?"CHANGE_OF_MIND":"SELLER_FAULT");
+                    q.setString(3,reason); q.setLong(4,changeOfMind?amount-amount/5:amount); q.setInt(5,orderId);
+                    boolean created=q.executeUpdate()==1; c.commit(); return created;
+                }
+            } catch(Exception e){ c.rollback(); throw e; }
+        }
+    }
+
+    public boolean approve(int project,int refund,String maker,String category) throws Exception {
+        String sql="UPDATE wadiz_refund_request r JOIN wadiz_orders o ON r.order_id=o.order_id "
+            +"JOIN wadiz_project_meta m ON m.product_id=o.product_id JOIN wadiz_product p ON p.id=m.product_id "
+            +"SET r.status='APPROVED',r.handled_by=?,r.handled_at=NOW(),r.refund_amount="
+            +"IF(IF(r.refund_type='USER',?,r.refund_type)='CHANGE_OF_MIND',o.amount-o.amount DIV 5,o.amount), r.refund_type=IF(r.refund_type='USER',?,r.refund_type) "
+            +"WHERE r.refund_id=? AND m.product_id=? AND m.maker_id=? AND r.status='PENDING' "
+            +"AND (r.refund_type IN ('CHANGE_OF_MIND','SELLER_FAULT') OR (r.refund_type='USER' AND ? IN ('CHANGE_OF_MIND','SELLER_FAULT'))) AND p.funding_state='SUCCESS' "
+            +"AND o.payment_status='SUCCESS' AND m.status NOT IN ('CANCEL_REQ','CANCELED')";
+        try(Connection c=DBManager.getConnection(); PreparedStatement q=c.prepareStatement(sql)){
+            q.setString(1,maker); q.setString(2,category); q.setString(3,category);
+            q.setInt(4,refund); q.setInt(5,project); q.setString(6,maker); q.setString(7,category);
+            return q.executeUpdate()==1;
+        }
+    }
+
+    public List<Map<String,Object>> list(int project,String maker) throws Exception {
+        String sql="SELECT o.order_id,o.reward_name,o.quantity,o.amount,o.payment_status,o.paid_at,p.funding_state,m.status AS project_status,"
+            +"r.refund_id,r.refund_type,r.reason,r.status,r.refund_amount,r.refunded_at "
+            +"FROM wadiz_orders o JOIN wadiz_project_meta m ON m.product_id=o.product_id "
+            +"JOIN wadiz_product p ON p.id=o.product_id LEFT JOIN wadiz_refund_request r ON r.order_id=o.order_id "
+            +"WHERE o.product_id=? AND m.maker_id=? ORDER BY o.order_id DESC,r.refund_id DESC";
+        List<Map<String,Object>> rows=new ArrayList<>();
+        try(Connection c=DBManager.getConnection(); PreparedStatement q=c.prepareStatement(sql)){
+            q.setInt(1,project); q.setString(2,maker);
+            try(ResultSet r=q.executeQuery()){
+                ResultSetMetaData meta=r.getMetaData();
+                while(r.next()){
+                    Map<String,Object> row=new HashMap<>();
+                    for(int i=1;i<=meta.getColumnCount();i++) row.put(meta.getColumnLabel(i).toLowerCase(Locale.ROOT),r.getObject(i));
+                    rows.add(row);
+                }
+            }
+        }
+        return rows;
+    }
+}

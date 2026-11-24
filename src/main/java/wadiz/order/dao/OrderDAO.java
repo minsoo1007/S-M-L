@@ -75,14 +75,27 @@ public class OrderDAO {
     }
 
     public Map<String, String> getOrderDetail(int orderId) {
-        String sql = "SELECT o.*, p.title, p.maker, p.thumbnail_url, p.category "
-                   + "FROM wadiz_orders o JOIN wadiz_product p ON o.product_id = p.id WHERE o.order_id = ?";
+        String sql = "SELECT o.*, p.title, p.maker, p.thumbnail_url, p.category, "
+                   + "r.completed_amount, r.completed_at, p.funding_state, m.status AS project_status, "
+                   + "(SELECT rr.status FROM wadiz_refund_request rr WHERE rr.order_id=o.order_id "
+                   + "ORDER BY rr.refund_id DESC LIMIT 1) AS refund_status FROM wadiz_orders o "
+                   + "JOIN wadiz_product p ON o.product_id=p.id LEFT JOIN wadiz_project_meta m ON m.product_id=p.id "
+                   + "LEFT JOIN (SELECT order_id, CASE WHEN COUNT(refund_amount)=COUNT(*) "
+                   + "THEN SUM(refund_amount) END AS completed_amount, MAX(refunded_at) AS completed_at "
+                   + "FROM wadiz_refund_request WHERE order_id=? AND refunded_at IS NOT NULL "
+                   + "GROUP BY order_id) r ON r.order_id=o.order_id WHERE o.order_id=?";
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, orderId);
+            pstmt.setInt(2, orderId);
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
                     Map<String, String> map = new HashMap<String, String>();
+                    map.put("fundingState", rs.getString("funding_state"));
+                    map.put("projectStatus", rs.getString("project_status"));
+                    map.put("refundStatus", rs.getString("refund_status"));
+                    map.put("completedRefundAmount", rs.getString("completed_amount"));
+                    map.put("completedRefundAt", rs.getString("completed_at"));
                     map.put("reservedV2",String.valueOf(rs.getString("merchant_uid") != null && rs.getString("merchant_uid").startsWith("V2P_")));
                     map.put("orderId", String.valueOf(rs.getInt("order_id")));
                     map.put("productId", String.valueOf(rs.getInt("product_id")));

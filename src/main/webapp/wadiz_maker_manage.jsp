@@ -149,7 +149,7 @@
     <a href="MakerManage.wa?id=<%= p.getId() %>" class="mk-brand">
         <i class="fa-solid fa-chart-line" style="color:#00c4c4;"></i>
         S-M-L 판매자 관제 센터
-        <span class="mk-brand-badge">3대 분류 · 6개 메뉴</span>
+        <span class="mk-brand-badge">3대 분류 · 7개 메뉴</span>
     </a>
     <div class="mk-top-links">
         <a href="Detail.wa?id=<%= p.getId() %>"><i class="fa-solid fa-eye"></i> 내 상품 보기</a>
@@ -164,6 +164,9 @@
         <button type="button" class="mk-nav-btn" id="nav-funding" onclick="switchMakerTab('funding')">
             <span><i class="fa-solid fa-rocket" style="width:18px;"></i> 프로젝트 펀딩 현황</span>
             <span class="mk-nav-badge">D-<%= Math.max(0, p.getRemainingDay()) %></span>
+        </button>
+        <button type="button" class="mk-nav-btn" id="nav-payments" onclick="switchMakerTab('payments')">
+            <span><i class="fa-solid fa-credit-card" style="width:18px;"></i> 결제 / 환불</span>
         </button>
         <button type="button" class="mk-nav-btn" id="nav-update" onclick="switchMakerTab('update')">
             <span><i class="fa-solid fa-wand-magic-sparkles" style="width:18px;"></i> 상품 정보 업데이트</span>
@@ -215,6 +218,11 @@
             </div>
         </div>
 
+        <% if (request.getAttribute("paymentRows") != null) { %>
+        <section class="mk-pane" id="pane-payments">
+            <jsp:include page="maker_payments.jsp" />
+        </section>
+        <% } %>
         <!-- [탭 1] 프로젝트 펀딩 현황 (펀딩 현황 + 매출·순수익·예상수익 통합) -->
         <section class="mk-pane" id="pane-funding">
             <div class="mk-sec-title"><i class="fa-solid fa-rocket" style="color:#00c4c4;"></i> 프로젝트 펀딩 및 수익 현황</div>
@@ -614,6 +622,10 @@
 
 <script>
 function switchMakerTab(tabName) {
+    if (tabName === 'payments' && !document.getElementById('pane-payments')) {
+        window.location.assign('MakerManage.wa?id=<%= p.getId() %>&tab=payments');
+        return;
+    }
     document.querySelectorAll('.mk-nav-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.mk-pane').forEach(p => p.classList.remove('active'));
     const btn = document.getElementById('nav-' + tabName);

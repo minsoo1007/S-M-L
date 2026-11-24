@@ -48,11 +48,11 @@ public class WadizMyPageAction implements Action {
 
         if ("cancelOrder".equals(mode)) {
             int orderId = Integer.parseInt(request.getParameter("order_id"));
-            boolean canceled = orderDao.cancelOrder(orderId, userId);
+
 
             ActionForward cancelForward = new ActionForward();
             cancelForward.setRedirect(true);
-            cancelForward.setPath("MyPage.wa?tab=orders&canceled=" + (canceled ? "1" : "0"));
+            cancelForward.setPath("./OrderDetail.wa?order_id=" + orderId);
             return cancelForward;
         }
 
