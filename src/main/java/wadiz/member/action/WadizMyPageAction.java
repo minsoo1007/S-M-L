@@ -82,7 +82,7 @@ public class WadizMyPageAction implements Action {
             return pf;
         }
 
-        // 3. [신규] 관리자 수정 권한 승인(EDIT_ALLOWED) 후 실제 프로젝트 수정 반영 (금액·종료일 동시 업데이트)
+        // 3. 관리자 수정 권한 승인(EDIT_ALLOWED) 후 실제 프로젝트 수정 반영 (금액·종료일 동시 업데이트)
         if ("applyEditProject".equals(mode)) {
             int productId = Integer.parseInt(request.getParameter("product_id"));
             String newTitle = request.getParameter("edit_title");
@@ -103,6 +103,7 @@ public class WadizMyPageAction implements Action {
             return pf;
         }
 
+        // 4. 비밀번호 재확인 (소셜 로그인 회원은 즉시 통과)
         if ("verifyPassword".equals(mode)) {
             ActionForward forward = new ActionForward();
             forward.setRedirect(true);
@@ -123,6 +124,7 @@ public class WadizMyPageAction implements Action {
             return forward;
         }
 
+        // 5. 회원 개인정보 수정
         if ("updateProfile".equals(mode)) {
             Boolean verified = (Boolean) session.getAttribute("profileVerified");
             if (!isSocialUser && (verified == null || !verified)) {
@@ -153,6 +155,28 @@ public class WadizMyPageAction implements Action {
             redirectForward.setRedirect(true);
             redirectForward.setPath("MyPage.wa?tab=profile&updated=" + (updated ? "1" : "0"));
             return redirectForward;
+        }
+
+        // 6. 회원 탈퇴 처리 (wadiz_withdrawn_user 이관 + user_status='WITHDRAWN' + 세션 만료)
+        if ("withdraw".equals(mode)) {
+            Boolean verified = (Boolean) session.getAttribute("profileVerified");
+            if (!isSocialUser && (verified == null || !verified)) {
+                response.setContentType("text/html; charset=UTF-8");
+                response.getWriter().println("<script>alert('비밀번호 인증 후 탈퇴가 가능합니다.'); location.href='MyPage.wa?tab=profile';</script>");
+                return null;
+            }
+
+            String withdrawReason = request.getParameter("withdraw_reason");
+            boolean ok = memberDao.withdrawUser(userId, withdrawReason);
+
+            response.setContentType("text/html; charset=UTF-8");
+            if (ok) {
+                session.invalidate();
+                response.getWriter().println("<script>alert('회원 탈퇴가 정상적으로 완료되었습니다. 그동안 S-M-L을 이용해 주셔서 감사합니다.'); location.href='Main.wa';</script>");
+            } else {
+                response.getWriter().println("<script>alert('회원 탈퇴 처리 중 오류가 발생했습니다. 다시 시도해 주세요.'); location.href='MyPage.wa?tab=profile';</script>");
+            }
+            return null;
         }
 
         List<String[]> orders = orderDao.getDetailedOrdersByUser(userId);
