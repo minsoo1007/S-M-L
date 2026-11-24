@@ -30,7 +30,7 @@
                 </a>
             </div>
 
-            <a href="Detail.wa?id=<%= p.getId() %>" class="card-body" style="text-decoration: none;">
+            <a href="Detail.wa?id=<%= p.getId() %>" class="card-body">
                 <div class="maker-name"><%= p.getMaker() %> · <%= p.getCategory() %></div>
                 <div class="card-title"><%= p.getTitle() %></div>
 

@@ -663,3 +663,922 @@ input:checked + .slider:before {
     line-height: 1.6;
 }
 
+/* ==========================================================================
+   wadiz_login.jsp 전용 스타일 (JSP 인라인 스타일 분리)
+   ========================================================================== */
+.login-header-inner {
+    max-width: 1200px;
+}
+
+.login-header-links {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+.login-header-join {
+    font-size: 14px;
+    font-weight: 700;
+    color: #00c4c4;
+}
+
+.login-header-home {
+    font-size: 14px;
+    font-weight: 700;
+    color: #495057;
+}
+
+.promo-benefit-title {
+    display: block;
+    font-size: 13.5px;
+}
+
+.promo-benefit-desc {
+    font-size: 12px;
+    color: #adb5bd;
+}
+
+.promo-stat-mid {
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.promo-stat-num {
+    font-size: 18px;
+    font-weight: 900;
+    color: #00c4c4;
+}
+
+.promo-stat-label {
+    font-size: 11.5px;
+    color: #adb5bd;
+    margin-top: 2px;
+}
+
+.login-form-intro {
+    margin-bottom: 24px;
+}
+
+.login-form-title {
+    font-size: 22px;
+    font-weight: 900;
+    color: #212529;
+    margin-bottom: 6px;
+}
+
+.login-form-sub {
+    font-size: 13.5px;
+    color: #868e96;
+}
+
+.login-error-box {
+    background: #fff5f5;
+    color: #e03131;
+    border: 1px solid #ffc9c9;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 16px;
+}
+
+.btn-login--submit {
+    margin-top: 4px;
+}
+
+.btn-social--kakao {
+    background: #FEE500;
+    color: #191919;
+    border-color: #FEE500;
+}
+
+.btn-social--naver {
+    background: #03C75A;
+    color: #fff;
+    border-color: #03C75A;
+}
+
+.social-naver-n {
+    font-family: Arial, sans-serif;
+}
+
+.btn-social--google {
+    background: #fff;
+    color: #495057;
+}
+
+.social-google-icon {
+    color: #EA4335;
+}
+
+.find-modal-desc {
+    font-size: 13px;
+    color: #868e96;
+    margin-bottom: 14px;
+}
+
+.is-hidden {
+    display: none;
+}
+
+/* ==========================================================================
+   wadiz_join.jsp 전용 스타일 (JSP 인라인 스타일 분리)
+   ========================================================================== */
+.join-id-row {
+    margin-bottom: 4px;
+}
+
+.join-check-msg {
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 16px;
+}
+
+.join-pw-msg {
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 14px;
+    margin-top: 4px;
+}
+
+.join-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.join-inline-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.join-flex-input {
+    flex: 1;
+    margin: 0;
+}
+
+.join-email-at {
+    font-weight: 800;
+    color: #495057;
+}
+
+.join-email-custom {
+    display: none;
+    margin-top: 6px;
+}
+
+.join-phone-prefix {
+    width: 72px;
+    text-align: center;
+    background: #f1f3f5;
+    color: #495057;
+    font-weight: 700;
+    margin: 0;
+}
+
+.join-phone-dash {
+    font-weight: 800;
+    color: #868e96;
+}
+
+.join-phone-input {
+    flex: 1;
+    text-align: center;
+    margin: 0;
+}
+
+.btn-submit--join {
+    margin-top: 22px;
+}
+
+/* ==========================================================================
+   wadiz_mypage.jsp 전용 스타일 (JSP 인라인 스타일 분리)
+   ========================================================================== */
+.mypage-header-inner,
+.mypage-container {
+    max-width: 1060px;
+}
+
+.mypage-header-links {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+.mypage-link-logout {
+    text-decoration: none;
+    font-weight: 700;
+    color: #e03131;
+    font-size: 14px;
+}
+
+.mypage-link-home {
+    text-decoration: none;
+    font-weight: 700;
+    color: #495057;
+    font-size: 14px;
+}
+
+.alert-toast--danger {
+    background: #fff5f5;
+    color: #e03131;
+    border-color: #ffc9c9;
+}
+
+/* 상단 프로필 배너 */
+.mypage-profile-banner--wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.profile-user-box--flex {
+    flex: 1;
+    min-width: 320px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.profile-avatar-lg--fixed {
+    flex-shrink: 0;
+}
+
+.profile-user-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.profile-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.profile-official-tag {
+    font-size: 12.5px;
+    color: #00c4c4;
+    font-weight: 800;
+}
+
+.profile-grade-badge {
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+.profile-user-name {
+    font-size: 22px;
+    font-weight: 900;
+    margin: 4px 0 3px;
+    color: #212529;
+}
+
+.profile-user-contact {
+    font-size: 13px;
+    color: #868e96;
+}
+
+.profile-addr-row {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.profile-addr-pill {
+    font-size: 12.5px;
+    color: #495057;
+    font-weight: 700;
+    background: #f8f9fa;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #e9ecef;
+}
+
+.profile-stats-row--nowrap {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+}
+
+.profile-stat-box--btn {
+    cursor: pointer;
+    white-space: nowrap;
+    min-width: 95px;
+    padding: 0 16px;
+}
+
+.profile-stat-box--wide {
+    min-width: 115px;
+}
+
+.profile-stat-box--btn .num,
+.profile-stat-box--btn .txt {
+    white-space: nowrap;
+}
+
+/* 빈 상태 패널 */
+.mypage-empty-panel {
+    padding: 50px;
+    text-align: center;
+    color: #868e96;
+}
+
+.mypage-empty-link {
+    color: #00c4c4;
+    font-weight: 800;
+}
+
+/* 탭 1: 주문 카드 */
+.order-card--canceled {
+    opacity: 0.65;
+    background: #f8f9fa;
+}
+
+.order-card-body {
+    flex: 1;
+}
+
+.order-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.badge--refunded {
+    background: #fa5252;
+    color: #fff;
+}
+
+.badge--canceled {
+    background: #e9ecef;
+    color: #495057;
+}
+
+.order-card-no {
+    font-size: 12.5px;
+    color: #868e96;
+}
+
+.order-card-title {
+    font-size: 16px;
+    margin: 4px 0;
+}
+
+.order-card-title a {
+    color: #212529;
+    text-decoration: none;
+}
+
+.order-card-option {
+    font-size: 13.5px;
+    color: #495057;
+}
+
+.order-card-addr {
+    font-size: 12.5px;
+    color: #868e96;
+    margin-top: 4px;
+}
+
+.order-card-right {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.order-card-price {
+    font-size: 19px;
+    font-weight: 900;
+    color: #00c4c4;
+}
+
+.order-card-price--canceled {
+    color: #adb5bd;
+    text-decoration: line-through;
+}
+
+.order-card-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.btn-order-detail {
+    padding: 7px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #495057;
+    background: #fff;
+}
+
+/* 탭 2: 기본 배송지 */
+.shipping-wrap {
+    max-width: 650px;
+    margin: 0 auto;
+}
+
+.shipping-panel {
+    border: 1.5px solid #00c4c4;
+    margin-bottom: 0;
+}
+
+.shipping-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.shipping-head h3 {
+    margin: 0;
+    border: none;
+    padding: 0;
+}
+
+.shipping-sync-badge {
+    background: #e6fcf5;
+    color: #0ca678;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 20px;
+}
+
+.shipping-desc {
+    font-size: 13px;
+    color: #868e96;
+    margin-bottom: 18px;
+}
+
+.shipping-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.shipping-phone-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.shipping-phone-prefix {
+    width: 60px;
+    text-align: center;
+    background: #f1f3f5;
+    color: #495057;
+    font-weight: 700;
+    margin: 0;
+    padding: 10px 4px;
+}
+
+.shipping-phone-input {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    margin: 0;
+    padding: 10px 4px;
+}
+
+.shipping-addr-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.shipping-addr-readonly {
+    flex: 1;
+    background: #f8f9fa;
+    cursor: pointer;
+    margin: 0;
+}
+
+.btn-shipping-search {
+    padding: 0 16px;
+    background: #212529;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-shipping-save {
+    margin-top: 16px;
+}
+
+/* 탭 3: 내가 만든 프로젝트 */
+.mypage-tab-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.mypage-tab-desc {
+    font-size: 14px;
+    color: #495057;
+}
+
+.btn-new-project {
+    padding: 9px 16px;
+    background: #00c4c4;
+    color: #fff;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.project-card--canceled {
+    opacity: 0.55;
+    background: #f1f3f5;
+    filter: grayscale(75%);
+    border: 1.5px dashed #adb5bd;
+}
+
+.project-card--edit-allowed {
+    border: 2px solid #00c4c4;
+    background: #f3fdfc;
+}
+
+.project-link--disabled {
+    pointer-events: none;
+    color: #868e96;
+}
+
+.project-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+}
+
+.status-badge--canceled { background: #495057; color: #fff; }
+.status-badge--edit { background: #00c4c4; color: #fff; }
+
+.project-meta-text { font-size: 12px; color: #868e96; }
+.project-text-canceled { color: #495057; }
+.project-text-expired { color: #e03131; }
+
+.project-title-canceled {
+    text-decoration: line-through;
+    color: #868e96;
+}
+
+.project-target-row { font-size: 13px; color: #868e96; }
+.project-updated-text { margin-left: 8px; font-size: 11.5px; color: #0ca678; }
+.project-note-canceled { margin-top: 6px; font-size: 12px; color: #495057; font-weight: 700; }
+.project-note-edit { margin-top: 6px; font-size: 12px; color: #087f5b; font-weight: 800; }
+
+.project-amount { font-size: 18px; font-weight: 900; color: #00c4c4; }
+.project-amount--canceled { color: #868e96; text-decoration: line-through; }
+.project-rate-text { font-size: 12.5px; font-weight: 800; color: #495057; }
+
+.project-actions-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.btn-proj-canceled {
+    padding: 7px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6c757d;
+    background: #e9ecef;
+    cursor: not-allowed;
+}
+
+.btn-proj-manage {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #fff;
+    background: #212529;
+    text-decoration: none;
+}
+
+.btn-proj-edit-now {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #fff;
+    background: #00c4c4;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 196, 196, 0.35);
+}
+
+.btn-proj-wait-edit {
+    padding: 7px 11px;
+    border: 1px solid #d0bfff;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #7950f2;
+    background: #f3f0ff;
+    cursor: not-allowed;
+}
+
+.btn-proj-wait-cancel {
+    padding: 7px 11px;
+    border: 1px solid #ffc9c9;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #e03131;
+    background: #fff5f5;
+    cursor: not-allowed;
+}
+
+/* 탭 4: 시청 기록 */
+.btn-clear-history {
+    padding: 7px 14px;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #e03131;
+    cursor: pointer;
+}
+
+.watch-card-img {
+    width: 100%;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+}
+
+.watch-card-tag { font-size: 11.5px; color: #00c4c4; font-weight: 800; margin-bottom: 4px; }
+.watch-card-title { font-size: 14px; margin-bottom: 10px; }
+.watch-card-rate { font-size: 14.5px; font-weight: 900; color: #00c4c4; }
+
+/* 탭 5: 개인정보 수정 */
+.profile-verify-panel {
+    max-width: 480px;
+    margin: 30px auto;
+    padding: 36px;
+    text-align: center;
+}
+
+.profile-verify-icon { font-size: 42px; margin-bottom: 12px; }
+.profile-verify-title { font-size: 19px; font-weight: 900; margin-bottom: 8px; }
+.profile-verify-desc { font-size: 13.5px; color: #868e96; margin-bottom: 20px; }
+.profile-pw-error {
+    color: #e03131;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    background: #fff5f5;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ffc9c9;
+}
+
+.profile-pw-input { margin-bottom: 14px; padding: 13px 15px; }
+.btn-pay--flush { margin-top: 0; }
+
+.profile-edit-panel { max-width: 600px; margin: 0 auto; padding: 32px; }
+.profile-edit-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.profile-badge-social {
+    background: #fff3bf;
+    color: #e67700;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+.profile-badge-verified {
+    background: #e6fcf5;
+    color: #0ca678;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+.profile-edit-sub { font-size: 13px; color: #868e96; margin-bottom: 20px; }
+.profile-id-disabled { background: #f1f3f5; color: #868e96; }
+.profile-email-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.profile-email-custom { display: none; margin-bottom: 10px; }
+.profile-phone-row { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.profile-addr-row { margin-bottom: 12px; }
+
+.profile-social-notice {
+    margin-top: 20px;
+    padding: 14px 16px;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #495057;
+}
+
+.profile-pw-section {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px dashed #dee2e6;
+}
+
+.btn-profile-save { margin-top: 24px; }
+
+.profile-withdraw-row {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid #f1f3f5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.profile-withdraw-text { font-size: 12.5px; color: #868e96; }
+.btn-withdraw-open {
+    background: none;
+    border: 1px solid #ffc9c9;
+    color: #e03131;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+/* 마이페이지 모달 공통 */
+.mp-modal-sm { max-width: 440px; }
+.mp-modal-md { max-width: 520px; }
+.mp-modal-title { font-size: 18px; font-weight: 900; margin-bottom: 6px; }
+.mp-modal-title--danger { color: #e03131; margin-bottom: 8px; }
+.mp-modal-title--green { color: #087f5b; }
+.mp-modal-sub { font-size: 13px; color: #868e96; margin-bottom: 14px; }
+.mp-modal-sub--sm { font-size: 12.5px; }
+.mp-modal-field { margin-bottom: 10px; }
+.mp-modal-field--lg { margin-bottom: 14px; }
+.mp-modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.mp-modal-grid--lg { margin-bottom: 16px; }
+
+.btn-pay--danger { margin-top: 0; background: #fa5252; }
+.btn-pay--mint { margin-top: 0; background: #00c4c4; }
+
+.withdraw-notice-box {
+    background: #fff5f5;
+    border: 1px solid #ffc9c9;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    color: #c92a2a;
+    line-height: 1.6;
+    margin-bottom: 14px;
+}
+
+.withdraw-select { margin-bottom: 12px; }
+.withdraw-agree-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #495057;
+    margin-bottom: 16px;
+    cursor: pointer;
+}
+
+.withdraw-agree-label input {
+    width: 16px;
+    height: 16px;
+    accent-color: #e03131;
+}
+
+.withdraw-btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.btn-withdraw-cancel {
+    padding: 12px;
+    background: #f1f3f5;
+    color: #495057;
+    border: none;
+    border-radius: 8px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.btn-withdraw-confirm {
+    padding: 12px;
+    background: #e03131;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+/* ==========================================================================
+   wadiz_wishlist.jsp 전용 스타일 (JSP 인라인 스타일 분리)
+   ========================================================================== */
+.wish-header-inner,
+.wish-container {
+    max-width: 1100px;
+}
+
+.wish-header-links {
+    display: flex;
+    gap: 14px;
+}
+
+.wish-header-link {
+    text-decoration: none;
+    font-weight: 700;
+    color: #495057;
+}
+
+.wish-heading {
+    margin-bottom: 8px;
+}
+
+.wish-subtitle {
+    color: #868e96;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+.wish-empty-box {
+    background: #fff;
+    padding: 50px;
+    text-align: center;
+    border-radius: 12px;
+    color: #868e96;
+}
+
+.wish-empty-link {
+    color: #00c4c4;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.wish-card-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+.wish-card-meta {
+    font-size: 12px;
+    color: #868e96;
+}
+
+.wish-card-title {
+    font-weight: 700;
+    font-size: 14.5px;
+    margin: 6px 0;
+    height: 40px;
+    overflow: hidden;
+}
+
+.wish-card-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.wish-card-rate {
+    color: #00c4c4;
+    font-weight: 800;
+    font-size: 15px;
+}
+
+.wish-card-dday {
+    font-size: 12px;
+    color: #e03131;
+    font-weight: 700;
+}
