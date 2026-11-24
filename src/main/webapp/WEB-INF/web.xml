@@ -5,6 +5,11 @@
 	id="WebApp_ID" version="4.0">
 	<display-name>webProject</display-name>
 
+	<!-- 이메일 발송 시스템 -->
+	<listener>
+		<listener-class>wadiz.mail.MailListener</listener-class>
+	</listener>
+
 	<listener>
 		<listener-class>wadiz.order.payment.FundingScheduler</listener-class>
 	</listener>

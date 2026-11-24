@@ -72,7 +72,10 @@ public class ProductDAO {
         String normalizedKeyword = normalizeSearchKeyword(keyword);
         StringBuilder sql = new StringBuilder(
             "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
-          + PUBLIC_PROJECT_SQL
+          + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
+          + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' "
+          + "AND p.funding_state = 'OPEN' "
+          + "AND p.funding_end_at > DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) "
         );
 
         sql.append(projectFilterSql(category, typeFilter));

@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.util.*;
 import wadiz.admin.dto.AdminStatDTO;
 import wadiz.common.DBManager;
+import wadiz.mail.MailService;
 import wadiz.product.dto.ProductDTO;
 
 public class AdminDAO {
@@ -813,10 +814,12 @@ public class AdminDAO {
                    + "ON DUPLICATE KEY UPDATE settle_status = 'SETTLED', settled_at = NOW()";
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);
+            boolean notifySettlement = MailService.settlementPending(conn,productId);
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setInt(1, productId);
                 ps.executeUpdate();
             }
+            if(notifySettlement) MailService.settlementComplete(productId);
             writeAuditLog(conn, adminId, "SETTLE_APPROVE", "PROJECT", String.valueOf(productId), "메이커 80% 정산 승인 완료");
         } catch (Exception e) {
             e.printStackTrace();
