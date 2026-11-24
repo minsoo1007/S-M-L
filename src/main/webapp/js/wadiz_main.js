@@ -10,17 +10,6 @@ const projectSortCategory = projectSortForm.elements.namedItem('category');
 let appliedProjectSort = projectSort.value;
 let pendingProjectRequest;
 
-projectTypeNav.addEventListener('click', (event) => {
-    const link = event.target.closest('a');
-    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-        return;
-    }
-    event.preventDefault();
-    const pageUrl = new URL(link.href);
-    pageUrl.searchParams.set('category', pendingProjectRequest?.category ?? projectSortCategory.value);
-    pageUrl.searchParams.set('sort', projectSort.value);
-    updateProjectList(pageUrl);
-});
 
 projectCategoryNav.addEventListener('click', (event) => {
     const link = event.target.closest('a.qc-item');
@@ -90,15 +79,6 @@ async function updateProjectList(pageUrl) {
 
         document.getElementById('projectGrid').replaceWith(grid);
         document.getElementById('projectCount').textContent = grid.dataset.count;
-        projectTypeNav.querySelectorAll('a').forEach((tab) => {
-            const tabUrl = new URL(tab.href);
-            const isActive = tabUrl.searchParams.get('type') === type;
-            tab.classList.toggle('active', isActive);
-            tab.setAttribute('aria-current', isActive);
-            tabUrl.searchParams.set('sort', sort);
-            tabUrl.searchParams.set('category', category);
-            tab.href = tabUrl.href;
-        });
 
         document.querySelector('#mainSearchForm input[name="type"]').value = type;
         document.querySelector('#mainSearchForm input[name="sort"]').value = sort;

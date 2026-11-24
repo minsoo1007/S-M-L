@@ -17,7 +17,6 @@
     %>
         <div class="card">
             <div class="thumb-box">
-                <span class="badge-type"><%= "PREORDER".equals(p.getProductType()) ? "프리오더" : "펀딩+" %></span>
                 <button type="button" class="btn-wish <%= isWished ? "active" : "" %>" onclick="toggleWish(event, this, <%= p.getId() %>)">
                     <i class="<%= isWished ? "fa-solid" : "fa-regular" %> fa-heart"></i>
                 </button>

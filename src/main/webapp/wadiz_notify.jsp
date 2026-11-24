@@ -23,7 +23,7 @@
     }
 %>
 <% if (notiUserId != null && !notiUserId.isEmpty()) { %>
-<div class="noti-wrapper" id="smlNotiWrapper">
+<div class="noti-wrapper" id="smlNotiWrapper" data-uid="<%= notiUserId %>">
     <button type="button" class="noti-bell-btn" data-noti-action="toggle" title="실시간 알림 센터">
         🔔
         <% if (!notiItems.isEmpty()) { %>

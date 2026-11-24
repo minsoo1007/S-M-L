@@ -340,14 +340,6 @@ if (dbComingList == null)
 			<div class="section-title">
 				<span>프로젝트 둘러보기</span>
 				<span id="projectCount" class="section-count" aria-live="polite"><%=productList.size()%></span>
-				<nav id="projectTypeNav" class="project-type-nav" aria-label="프로젝트 유형">
-					<a href="Main.wa?type=REWARD<%=projectFilterQuery%>"
-						class="<%="REWARD".equals(typeFilter) ? "active" : ""%>"
-						aria-current="<%="REWARD".equals(typeFilter)%>">펀딩+</a>
-					<a href="Main.wa?type=PREORDER<%=projectFilterQuery%>"
-						class="<%="PREORDER".equals(typeFilter) ? "active" : ""%>"
-						aria-current="<%="PREORDER".equals(typeFilter)%>">프리오더</a>
-				</nav>
 			</div>
 
 			<form id="sortForm" action="Main.wa" method="get">
