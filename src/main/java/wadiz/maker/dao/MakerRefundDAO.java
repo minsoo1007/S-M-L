@@ -3,6 +3,7 @@ package wadiz.maker.dao;
 import java.sql.*;
 import java.util.*;
 import wadiz.common.DBManager;
+import wadiz.mail.MailService;
 
 public class MakerRefundDAO {
     // Called by the buyer action with its authenticated user ID.
@@ -31,7 +32,9 @@ public class MakerRefundDAO {
                 try(PreparedStatement q=c.prepareStatement(insert)){
                     q.setInt(1,orderId); q.setString(2,changeOfMind?"CHANGE_OF_MIND":"SELLER_FAULT");
                     q.setString(3,reason); q.setLong(4,refundAmount); q.setInt(5,orderId);
-                    boolean created=q.executeUpdate()==1; c.commit(); return created;
+                    boolean created=q.executeUpdate()==1; c.commit();
+                    if(created) MailService.refundRequested(orderId,refundAmount);
+                    return created;
                 }
             } catch(Exception e){ c.rollback(); throw e; }
         }
@@ -48,7 +51,9 @@ public class MakerRefundDAO {
         try(Connection c=DBManager.getConnection(); PreparedStatement q=c.prepareStatement(sql)){
             q.setString(1,maker); q.setString(2,category); q.setString(3,category);
             q.setInt(4,refund); q.setInt(5,project); q.setString(6,maker); q.setString(7,category);
-            return q.executeUpdate()==1;
+            boolean approved=q.executeUpdate()==1;
+            if(approved) MailService.refundApproved(refund);
+            return approved;
         }
     }
 

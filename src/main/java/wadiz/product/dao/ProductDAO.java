@@ -41,6 +41,8 @@ public class ProductDAO {
             "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
           + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
           + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' "
+          + "AND p.funding_state = 'OPEN' "
+          + "AND p.funding_end_at > DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) "
         );
 
         if (category != null && !category.isEmpty() && !"ALL".equals(category)) {
