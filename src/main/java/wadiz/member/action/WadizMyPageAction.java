@@ -35,6 +35,9 @@ public class WadizMyPageAction implements Action {
             return loginForward;
         }
 
+        String socialProvider = detectSocialProvider(userId, session, loginUser);
+        boolean isSocialUser = (socialProvider != null);
+
         MemberDAO memberDao = new MemberDAO();
         OrderDAO orderDao = new OrderDAO();
         MakerDAO makerDao = new MakerDAO();
@@ -48,7 +51,6 @@ public class WadizMyPageAction implements Action {
 
         if ("cancelOrder".equals(mode)) {
             int orderId = Integer.parseInt(request.getParameter("order_id"));
-
 
             ActionForward cancelForward = new ActionForward();
             cancelForward.setRedirect(true);
@@ -80,7 +82,7 @@ public class WadizMyPageAction implements Action {
             return pf;
         }
 
-        // 3. [신규] 관리자 수정 권한 승인(EDIT_ALLOWED) 후 실제 프로젝트 수정 반영 (금액·종료일 동시 업데이트)
+        // 3. 관리자 수정 권한 승인(EDIT_ALLOWED) 후 실제 프로젝트 수정 반영 (금액·종료일 동시 업데이트)
         if ("applyEditProject".equals(mode)) {
             int productId = Integer.parseInt(request.getParameter("product_id"));
             String newTitle = request.getParameter("edit_title");
@@ -101,12 +103,18 @@ public class WadizMyPageAction implements Action {
             return pf;
         }
 
+        // 4. 비밀번호 재확인 (소셜 로그인 회원은 즉시 통과)
         if ("verifyPassword".equals(mode)) {
-            String checkPw = request.getParameter("check_password");
-            Map<String, String> checkUser = memberDao.login(userId, checkPw);
-
             ActionForward forward = new ActionForward();
             forward.setRedirect(true);
+            if (isSocialUser) {
+                session.setAttribute("profileVerified", true);
+                forward.setPath("MyPage.wa?tab=profile");
+                return forward;
+            }
+
+            String checkPw = request.getParameter("check_password");
+            Map<String, String> checkUser = memberDao.login(userId, checkPw);
             if (checkUser != null) {
                 session.setAttribute("profileVerified", true);
                 forward.setPath("MyPage.wa?tab=profile");
@@ -116,9 +124,10 @@ public class WadizMyPageAction implements Action {
             return forward;
         }
 
+        // 5. 회원 개인정보 수정
         if ("updateProfile".equals(mode)) {
             Boolean verified = (Boolean) session.getAttribute("profileVerified");
-            if (verified == null || !verified) {
+            if (!isSocialUser && (verified == null || !verified)) {
                 response.setContentType("text/html; charset=UTF-8");
                 response.getWriter().println("<script>alert('비밀번호 인증 후 수정이 가능합니다.'); location.href='MyPage.wa?tab=profile';</script>");
                 return null;
@@ -128,7 +137,8 @@ public class WadizMyPageAction implements Action {
             String email = request.getParameter("email");
             String phone = request.getParameter("phone");
             String address = request.getParameter("address");
-            String newPw = request.getParameter("new_password");
+            // 소셜 로그인 회원은 비밀번호 변경을 무시
+            String newPw = isSocialUser ? "" : request.getParameter("new_password");
 
             boolean updated = memberDao.updateUserInfo(userId, newName, email, phone, address, newPw);
             if (updated && newName != null && !newName.trim().isEmpty()) {
@@ -147,6 +157,28 @@ public class WadizMyPageAction implements Action {
             return redirectForward;
         }
 
+        // 6. 회원 탈퇴 처리 (wadiz_withdrawn_user 이관 + user_status='WITHDRAWN' + 세션 만료)
+        if ("withdraw".equals(mode)) {
+            Boolean verified = (Boolean) session.getAttribute("profileVerified");
+            if (!isSocialUser && (verified == null || !verified)) {
+                response.setContentType("text/html; charset=UTF-8");
+                response.getWriter().println("<script>alert('비밀번호 인증 후 탈퇴가 가능합니다.'); location.href='MyPage.wa?tab=profile';</script>");
+                return null;
+            }
+
+            String withdrawReason = request.getParameter("withdraw_reason");
+            boolean ok = memberDao.withdrawUser(userId, withdrawReason);
+
+            response.setContentType("text/html; charset=UTF-8");
+            if (ok) {
+                session.invalidate();
+                response.getWriter().println("<script>alert('회원 탈퇴가 정상적으로 완료되었습니다. 그동안 S-M-L을 이용해 주셔서 감사합니다.'); location.href='Main.wa';</script>");
+            } else {
+                response.getWriter().println("<script>alert('회원 탈퇴 처리 중 오류가 발생했습니다. 다시 시도해 주세요.'); location.href='MyPage.wa?tab=profile';</script>");
+            }
+            return null;
+        }
+
         List<String[]> orders = orderDao.getDetailedOrdersByUser(userId);
         List<ProductDTO> myProjects = makerDao.getMakerProjects(userId, userName);
         Map<Integer, String[]> projectMetaMap = makerDao.getMakerProjectMetaMap(userId, userName);
@@ -154,6 +186,7 @@ public class WadizMyPageAction implements Action {
 
         Boolean profileVerified = (Boolean) session.getAttribute("profileVerified");
         if (profileVerified == null) profileVerified = false;
+        if (isSocialUser) profileVerified = true;
 
         request.setAttribute("userName", userName != null ? userName : userId);
         request.setAttribute("userId", userId);
@@ -162,11 +195,36 @@ public class WadizMyPageAction implements Action {
         request.setAttribute("projectMetaMap", projectMetaMap);
         request.setAttribute("userDetail", userDetail);
         request.setAttribute("profileVerified", profileVerified);
+        request.setAttribute("isSocialUser", isSocialUser);
+        request.setAttribute("socialProvider", socialProvider != null ? socialProvider : "");
 
         ActionForward forward = new ActionForward();
         forward.setRedirect(false);
         forward.setPath("./wadiz_mypage.jsp");
         return forward;
+    }
+
+    private String detectSocialProvider(String userId, HttpSession session, Map<String, String> loginUser) {
+        String idLower = userId != null ? userId.toLowerCase() : "";
+        if (idLower.startsWith("kakao_") || idLower.startsWith("kakao:")) return "카카오";
+        if (idLower.startsWith("naver_") || idLower.startsWith("naver:")) return "네이버";
+        if (idLower.startsWith("google_") || idLower.startsWith("google:")) return "구글";
+
+        String provider = null;
+        if (loginUser != null) {
+            if (loginUser.get("provider") != null) provider = loginUser.get("provider");
+            else if (loginUser.get("loginType") != null) provider = loginUser.get("loginType");
+        }
+        if (provider == null && session.getAttribute("loginType") != null) {
+            provider = String.valueOf(session.getAttribute("loginType"));
+        }
+        if (provider != null) {
+            String p = provider.toLowerCase();
+            if (p.contains("kakao")) return "카카오";
+            if (p.contains("naver")) return "네이버";
+            if (p.contains("google")) return "구글";
+        }
+        return null;
     }
 
     private long parseLongSafe(String s, long def) {

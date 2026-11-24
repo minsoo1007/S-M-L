@@ -47,11 +47,33 @@
             </div>
         </div>
 
-        <label>이메일</label>
-        <input type="email" name="email" placeholder="example@wadiz.kr" required>
+        <label>이메일 *</label>
+        <input type="hidden" name="email" id="join_email">
+        <div style="display:flex; align-items:center; gap:6px;">
+            <input type="text" id="join_email_id" placeholder="이메일 아이디" style="flex:1; margin:0;" required>
+            <span style="font-weight:800; color:#495057;">@</span>
+            <select id="join_email_domain" onchange="toggleCustomDomain('join')" style="flex:1; margin:0;">
+                <option value="gmail.com">gmail.com</option>
+                <option value="naver.com">naver.com</option>
+                <option value="outlook.com">outlook.com</option>
+                <option value="daum.net">daum.net</option>
+                <option value="kakao.com">kakao.com</option>
+                <option value="DIRECT">직접 입력</option>
+            </select>
+        </div>
+        <input type="text" id="join_email_custom" placeholder="도메인 직접 입력 (예: company.co.kr)" style="display:none; margin-top:6px;">
 
-        <label>휴대폰 번호 (주문서 자동 연동)</label>
-        <input type="text" name="phone" placeholder="010-1234-5678" required>
+        <label>휴대폰 번호 (주문서 자동 연동) *</label>
+        <input type="hidden" name="phone" id="join_phone">
+        <div style="display:flex; align-items:center; gap:6px;">
+            <input type="text" value="010" readonly style="width:72px; text-align:center; background:#f1f3f5; color:#495057; font-weight:700; margin:0;">
+            <span style="font-weight:800; color:#868e96;">-</span>
+            <input type="text" id="join_phone_mid" inputmode="numeric" maxlength="4" placeholder="0000"
+                   oninput="onlyNum4(this, 'join_phone_last')" style="flex:1; text-align:center; margin:0;" required>
+            <span style="font-weight:800; color:#868e96;">-</span>
+            <input type="text" id="join_phone_last" inputmode="numeric" maxlength="4" placeholder="0000"
+                   oninput="onlyNum4(this, null)" style="flex:1; text-align:center; margin:0;" required>
+        </div>
 
         <label>기본 배송지 주소 (주문서 자동 연동)</label>
         <div class="addr-row">
@@ -70,10 +92,31 @@
 <script>
 let isIdChecked = false;
 
+function onlyNum4(el, nextId) {
+    el.value = el.value.replace(/[^0-9]/g, '').slice(0, 4);
+    if (nextId && el.value.length === 4) {
+        const nextEl = document.getElementById(nextId);
+        if (nextEl) nextEl.focus();
+    }
+}
+
+function toggleCustomDomain(prefix) {
+    const sel = document.getElementById(prefix + '_email_domain');
+    const custom = document.getElementById(prefix + '_email_custom');
+    if (sel.value === 'DIRECT') {
+        custom.style.display = 'block';
+        custom.required = true;
+        custom.focus();
+    } else {
+        custom.style.display = 'none';
+        custom.required = false;
+        custom.value = '';
+    }
+}
+
 function resetIdCheck() {
     isIdChecked = false;
-    const msg = document.getElementById('idCheckMsg');
-    msg.textContent = '';
+    document.getElementById('idCheckMsg').textContent = '';
 }
 
 function checkDuplicateId() {
@@ -136,6 +179,7 @@ function validateJoin() {
     const id = document.getElementById('userId').value.trim();
     const pw1 = document.getElementById('pw1').value;
     const pw2 = document.getElementById('pw2').value;
+
     if (id.length < 4) {
         alert('아이디는 4자 이상 입력해 주세요.');
         return false;
@@ -148,6 +192,29 @@ function validateJoin() {
         alert('비밀번호와 비밀번호 확인이 일치하지 않습니다.');
         return false;
     }
+
+    // 이메일 조합
+    const emailId = document.getElementById('join_email_id').value.trim();
+    const selDomain = document.getElementById('join_email_domain').value;
+    const domain = (selDomain === 'DIRECT')
+        ? document.getElementById('join_email_custom').value.trim()
+        : selDomain;
+
+    if (!emailId || !domain || !domain.includes('.')) {
+        alert('올바른 이메일 주소를 입력해 주세요.');
+        return false;
+    }
+    document.getElementById('join_email').value = emailId + '@' + domain;
+
+    // 전화번호 조합 (010-XXXX-XXXX)
+    const mid = document.getElementById('join_phone_mid').value.trim();
+    const last = document.getElementById('join_phone_last').value.trim();
+    if (mid.length !== 4 || last.length !== 4) {
+        alert('휴대폰 번호는 010 뒤 4자리씩 숫자로 입력해 주세요.');
+        return false;
+    }
+    document.getElementById('join_phone').value = '010-' + mid + '-' + last;
+
     return true;
 }
 </script>
