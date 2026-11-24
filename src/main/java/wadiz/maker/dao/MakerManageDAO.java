@@ -3,6 +3,7 @@ package wadiz.maker.dao;
 import java.sql.*;
 import java.util.*;
 import wadiz.common.DBManager;
+import wadiz.mail.MailService;
 import wadiz.product.dto.ProductDTO;
 
 public class MakerManageDAO {
@@ -388,15 +389,35 @@ public class MakerManageDAO {
     }
 
     public void updateOrderShippingStatus(int orderId, String shipStatus) {
+        updateOrderShippingStatus(orderId, shipStatus, -1);
+    }
+
+    public void updateOrderShippingStatus(int orderId, String shipStatus, int projectId) {
         String sql = "INSERT INTO wadiz_order_shipping_status (order_id, ship_status) VALUES (?, ?) "
                    + "ON DUPLICATE KEY UPDATE ship_status = VALUES(ship_status)";
         try (Connection conn = DBManager.getConnection()) {
             ensureShippingStatusTable(conn);
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setInt(1, orderId);
-                ps.setString(2, shipStatus);
-                ps.executeUpdate();
-            }
+            conn.setAutoCommit(false);
+            try {
+                String oldStatus = "FUNDING";
+                if(projectId > 0) {
+                    try (PreparedStatement ps = conn.prepareStatement("SELECT COALESCE(s.ship_status,'FUNDING') FROM wadiz_orders o "
+                            + "LEFT JOIN wadiz_order_shipping_status s ON s.order_id=o.order_id WHERE o.order_id=? AND o.product_id=? FOR UPDATE")) {
+                        ps.setInt(1,orderId); ps.setInt(2,projectId);
+                        try(ResultSet rs=ps.executeQuery()) {
+                            if(!rs.next()) {conn.rollback();return;}
+                            oldStatus=rs.getString(1);
+                        }
+                    }
+                }
+                try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                    ps.setInt(1, orderId);
+                    ps.setString(2, shipStatus);
+                    ps.executeUpdate();
+                }
+                conn.commit();
+                if(projectId>0 && !java.util.Objects.equals(oldStatus,shipStatus)) MailService.shippingChanged(orderId,projectId,shipStatus);
+            } catch(Exception e) {conn.rollback();throw e;}
         } catch (Exception e) {
             e.printStackTrace();
         }

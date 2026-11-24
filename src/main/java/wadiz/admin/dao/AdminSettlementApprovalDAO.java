@@ -3,6 +3,7 @@ package wadiz.admin.dao;
 import java.sql.*;
 import java.util.*;
 import wadiz.common.DBManager;
+import wadiz.mail.MailService;
 
 /** Manual settlement approvals only; the legacy AI settlement path is unchanged. */
 public class AdminSettlementApprovalDAO {
@@ -97,6 +98,7 @@ public class AdminSettlementApprovalDAO {
                     stmt.executeUpdate();
                 }
                 conn.commit();
+                MailService.settlementComplete(productId);
                 return true;
             } catch (SQLException | RuntimeException e) {
                 conn.rollback();

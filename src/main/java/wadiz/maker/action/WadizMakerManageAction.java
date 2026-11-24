@@ -126,7 +126,7 @@ public class WadizMakerManageAction implements Action {
             } else if ("updateShipStatus".equals(mode)) {
                 int orderId = Integer.parseInt(request.getParameter("order_id"));
                 String shipStatus = request.getParameter("ship_status");
-                dao.updateOrderShippingStatus(orderId, shipStatus);
+                dao.updateOrderShippingStatus(orderId, shipStatus, productId);
                 forward.setRedirect(true);
                 forward.setPath("./MakerManage.wa?id=" + productId + "&tab=customers&msg=shipSaved");
                 return forward;
