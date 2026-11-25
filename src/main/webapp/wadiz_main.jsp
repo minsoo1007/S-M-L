@@ -2,7 +2,6 @@
 	pageEncoding="UTF-8"%>
 <%@ page
 	import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.product.dao.ProductDAO"%>
-<%@ page import="java.net.URLEncoder, java.nio.charset.StandardCharsets"%>
 <%
 request.setCharacterEncoding("UTF-8");
 
@@ -18,10 +17,6 @@ String keyword = (String) request.getAttribute("keyword");
 String escapedKeyword = keyword.replace("&", "&amp;").replace("<", "&lt;")
         .replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
 String sort = (String) request.getAttribute("sort");
-String typeFilter = (String) request.getAttribute("typeFilter");
-String projectFilterQuery = "&amp;category=" + URLEncoder.encode(category, StandardCharsets.UTF_8) + "&amp;keyword="
-		+ URLEncoder.encode(keyword, StandardCharsets.UTF_8) + "&amp;sort="
-		+ URLEncoder.encode(sort, StandardCharsets.UTF_8);
 List<String> categoryList = (List<String>) request.getAttribute("categoryList");
 String rankingTime = (String) request.getAttribute("rankingTime");
 NumberFormat nf = NumberFormat.getInstance();
@@ -73,7 +68,6 @@ if (dbComingList == null)
 				<form id="mainSearchForm" action="Main.wa" method="post"
 					class="search-container" onsubmit="handleSearchSubmit()">
 					<input type="hidden" name="category" value="<%=category%>">
-					<input type="hidden" name="type" value="<%=typeFilter%>">
 					<input type="hidden" name="sort" value="<%=sort%>">
 					<input type="text" name="keyword" id="mainSearchInput"
 						placeholder="특별한 프로젝트를 찾아보세요" value="<%=escapedKeyword%>"
@@ -254,13 +248,13 @@ if (dbComingList == null)
 				<div class="banner-counter">단독 기획전 <strong>UP TO 50%</strong></div>
 			</div>
 
-			<!-- [슬라이드 6] 스마트 가전 & 테크 프리오더 -->
+			<!-- [슬라이드 6] 스마트 가전·테크 프로젝트 -->
 			<div class="hero-slide-item" data-index="<%=slideIdx++%>">
 				<div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&amp;fit=crop&amp;w=1200&amp;q=80');"></div>
 				<div class="hero-overlay hero-overlay--tech"></div>
 				<div class="hero-banner-content">
 					<span class="hero-banner-tag hero-tag--tech">⚡ TECH &amp; IoT</span>
-					<h2>일상을 바꿀 스마트 가전<br>가장 먼저 경험하는 테크 프리오더</h2>
+					<h2>일상을 바꿀 스마트 가전<br>주목할 만한 테크 프로젝트</h2>
 					<p>혁신적인 기술력을 담은 아이디어를 만나보세요</p>
 				</div>
 				<a href="Main.wa?category=생활가전" class="banner-counter banner-counter--link">생활가전 보러가기 →</a>
@@ -313,7 +307,7 @@ if (dbComingList == null)
 	<!-- 3. 퀵 카테고리 바 -->
 	<div class="quick-category-wrap quick-category-wrap--main">
 		<div class="quick-category quick-category--main">
-			<a href="Main.wa?category=ALL&type=<%=typeFilter%>&sort=<%=sort%>"
+			<a href="Main.wa?category=ALL&amp;sort=<%=sort%>"
 				class="qc-item <%="ALL".equals(category) ? "active" : ""%>">
 				<div class="qc-icon qc-icon--main"><i class="fa-solid fa-border-all"></i></div>
 				<span>전체</span>
@@ -325,7 +319,7 @@ if (dbComingList == null)
 				String currentIcon = icons[iconIdx % icons.length];
 				iconIdx++;
 			%>
-			<a href="Main.wa?category=<%=c%>&type=<%=typeFilter%>&sort=<%=sort%>"
+			<a href="Main.wa?category=<%=c%>&amp;sort=<%=sort%>"
 				class="qc-item <%=c.equals(category) ? "active" : ""%>">
 				<div class="qc-icon qc-icon--main"><i class="fa-solid <%=currentIcon%>"></i></div>
 				<span><%=c%></span>
@@ -344,7 +338,6 @@ if (dbComingList == null)
 
 			<form id="sortForm" action="Main.wa" method="get">
 				<input type="hidden" name="category" value="<%=category%>">
-				<input type="hidden" name="type" value="<%=typeFilter%>">
 				<input type="hidden" name="keyword" value="<%=escapedKeyword%>">
 				<select name="sort" class="sort-select" aria-label="프로젝트 정렬">
 					<option value="amount" <%="amount".equals(sort) ? "selected" : ""%>>추천순 / 펀딩액순</option>
@@ -408,7 +401,7 @@ if (dbComingList == null)
 
 	<%@ include file="wadiz_footer.jsp"%>
 
-	<script src="<%= request.getContextPath() %>/js/wadiz_main.js?v=1" defer></script>
+	<script src="<%= request.getContextPath() %>/js/wadiz_main.js?v=2" defer></script>
 	<script src="<%= request.getContextPath() %>/js/wadiz_ranking.js?v=4" defer></script>
 	<script src="<%= request.getContextPath() %>/js/wadiz_popular_keywords.js?v=3" defer></script></body>
 </html>

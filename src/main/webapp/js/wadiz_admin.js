@@ -558,3 +558,35 @@ document.addEventListener('submit', event => {
     const message = event.target.dataset?.adminConfirm;
     if (message !== undefined && !confirm(message)) event.preventDefault();
 });
+
+document.addEventListener('click', function (e) {
+    const runBtn = e.target.closest('[data-search-run]');
+    if (runBtn) {
+        const input = document.getElementById(runBtn.dataset.searchRun);
+        const table = document.getElementById(runBtn.dataset.searchTable);
+        if (!input || !table) return;
+        const kw = input.value.trim().toLowerCase();
+        table.querySelectorAll('tbody tr').forEach(function (tr) {
+            const matched = !kw || tr.textContent.toLowerCase().includes(kw);
+            tr.style.display = matched ? '' : 'none';
+            tr.hidden = !matched;
+        });
+        return;
+    }
+
+    const resetBtn = e.target.closest('[data-search-reset]');
+    if (resetBtn) {
+        const input = document.getElementById(resetBtn.dataset.searchReset);
+        const table = document.getElementById(resetBtn.dataset.searchTable);
+        if (input) {
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (table) {
+            table.querySelectorAll('tbody tr').forEach(function (tr) {
+                tr.style.display = '';
+                tr.hidden = false;
+            });
+        }
+    }
+});

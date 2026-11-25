@@ -38,7 +38,7 @@
     String escapedCatalog = dbCatalogContext.toString()
         .replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
 %>
-<link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_footer.css?v=1">
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_footer.css?v=2">
 
 <footer id="smlCommonFooter" class="sml-common-footer no-print"
         data-context-path="<%= request.getContextPath() %>">
@@ -72,7 +72,7 @@
             </div>
 
             <div class="footer-company-box">
-                <div class="footer-company-title">S-M-L(주) | 크라우드펀딩 &amp; 프리오더 플랫폼</div>
+                <div class="footer-company-title">S-M-L(주) | 크라우드펀딩 플랫폼</div>
                 <p class="footer-company-desc">
                     대표이사: 김재민 &nbsp;|&nbsp; 사업자등록번호: 258-87-01370 &nbsp;|&nbsp; 통신판매업신고번호: 2026-경기수원-0912호<br>
                     주소: 경기도 수원시 영통구 월드컵로 (S-M-L 디지털 캠퍼스) &nbsp;|&nbsp; 대표번호: 1661-9056<br>
@@ -102,10 +102,42 @@
 </div>
 
 <% if (showChatbot) { %>
-<button type="button" class="sml-chatbot-fab no-print" onclick="toggleSmlChatbot()" title="S-M-L AI 챗봇 상담">
-    🤖
-    <span class="sml-chatbot-badge">AI</span>
-</button>
+<div class="sml-bot-dock no-print">
+    <button type="button" id="btnMotionToggle" class="sml-motion-btn" onclick="toggleBotMotion()" title="카메라 모션 따라하기">
+        📷 모션 OFF
+    </button>
+
+    <button type="button" class="sml-chatbot-fab sml-shop-bot" onclick="toggleSmlChatbot()" title="S-M-L AI 챗봇 상담">
+        <svg id="smlBotSvg" viewBox="0 0 100 100" width="56" height="56" aria-hidden="true">
+            <!-- 몸통 -->
+            <g id="bot-body">
+                <rect x="28" y="48" width="38" height="30" rx="10" fill="#00c4c4"/>
+                <rect x="36" y="76" width="8" height="10" rx="4" fill="#212529"/>
+                <rect x="50" y="76" width="8" height="10" rx="4" fill="#212529"/>
+            </g>
+            <!-- 머리 (고개 기울기 모션) -->
+            <g id="bot-head" style="transform-origin: 47px 44px;">
+                <line x1="47" y1="8" x2="47" y2="16" stroke="#212529" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="47" cy="7" r="3.5" fill="#00f0ff"/>
+                <rect x="23" y="15" width="48" height="32" rx="12" fill="#212529"/>
+                <circle cx="38" cy="30" r="4" fill="#00f0ff"/>
+                <circle cx="56" cy="30" r="4" fill="#00f0ff"/>
+                <path d="M40 38 Q47 43 54 38" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <!-- 장바구니 든 팔 (흔들림 / 손들기 모션) -->
+            <g id="bot-cart" style="transform-origin: 66px 56px;">
+                <path d="M64 56 L72 60" stroke="#212529" stroke-width="4" stroke-linecap="round"/>
+                <path d="M70 58 Q77 45 84 58" fill="none" stroke="#212529" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M68 58 L87 58 L83 77 L72 77 Z" fill="#ffd43b" stroke="#212529" stroke-width="2" stroke-linejoin="round"/>
+                <line x1="74" y1="63" x2="75" y2="73" stroke="#e67700" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="81" y1="63" x2="80" y2="73" stroke="#e67700" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+        </svg>
+        <span class="sml-chatbot-badge">AI</span>
+    </button>
+
+    <video id="botMotionVideo" autoplay playsinline muted style="display:none;"></video>
+</div>
 
 <div id="smlChatbotWindow" class="sml-chatbot-window no-print"
      data-catalog="<%= escapedCatalog %>">
@@ -144,5 +176,4 @@
     </form>
 </div>
 <% } %>
-
-<script src="<%= request.getContextPath() %>/js/wadiz_footer.js?v=1"></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_footer.js?v=2"></script>

@@ -96,10 +96,6 @@
     <div class="gnb-top">
         <div class="gnb-left">
             <a href="Main.wa" class="logo">S-M-L</a>
-            <nav class="gnb-nav">
-                <a href="Main.wa?type=REWARD" class="<%= !"PREORDER".equals(p.getProductType()) ? "active" : "" %>">펀딩+</a>
-                <a href="Main.wa?type=PREORDER" class="<%= "PREORDER".equals(p.getProductType()) ? "active" : "" %>">프리오더</a>
-            </nav>
         </div>
 
         <div class="user-menu">
@@ -121,9 +117,7 @@
 
     <div class="detail-header-wrap">
         <div class="detail-meta-row">
-            <span class="detail-cat-pill">
-                <%= "PREORDER".equals(p.getProductType()) ? "프리오더" : "펀딩+" %> · <%= p.getCategory() %>
-            </span>
+            <span class="detail-cat-pill"><%= p.getCategory() %></span>
             <span class="detail-project-no">프로젝트 번호 #<%= p.getId() %></span>
             <span class="detail-rating-summary">★ <%= avgRating %> (<%= comments.size() %>건의 참여 의견)</span>
         </div>
@@ -211,8 +205,8 @@
                             <td><%= p.getTitle() %> (SML-<%= p.getId() %>)</td>
                         </tr>
                         <tr>
-                            <th>카테고리 / 프로젝트 유형</th>
-                            <td><%= p.getCategory() %> / <%= "PREORDER".equals(p.getProductType()) ? "프리오더" : "펀딩+" %></td>
+                            <th>카테고리</th>
+                            <td><%= p.getCategory() %></td>
                         </tr>
                         <tr>
                             <th>제조자(메이커) 및 원산지</th>
@@ -654,7 +648,6 @@
             %>
                 <a href="Detail.wa?id=<%= rp.getId() %>" class="card detail-related-card">
                     <div class="thumb-box">
-                        <span class="badge-type"><%= "PREORDER".equals(rp.getProductType()) ? "프리오더" : "펀딩+" %></span>
                         <img src="<%= rp.getThumbnailUrl() %>" onerror="this.src='https://placehold.co/400x300/f1f3f5/adb5bd?text=S-M-L';">
                     </div>
                     <div class="card-body">

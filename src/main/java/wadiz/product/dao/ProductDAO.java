@@ -19,22 +19,20 @@ public class ProductDAO {
         return keyword == null ? "" : keyword.replaceAll("(?U)\\s+", "").toLowerCase(Locale.ROOT);
     }
 
-    static String projectFilterSql(String category, String typeFilter) {
-        String sql = "";
-        if (category != null && !category.isEmpty() && !"ALL".equals(category)) sql += " AND p.category = ? ";
-        if (typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter)) {
-            sql += "REWARD".equals(typeFilter) ? " AND COALESCE(p.product_type, 'REWARD') <> ? " : " AND p.product_type = ? ";
-        }
-        return sql;
+    private static boolean hasCategoryFilter(String category) {
+        return category != null && !category.isEmpty() && !"ALL".equals(category);
     }
 
-    static int bindProjectFilters(PreparedStatement stmt, String category, String typeFilter) throws SQLException {
-        int idx = 1;
-        if (category != null && !category.isEmpty() && !"ALL".equals(category)) stmt.setString(idx++, category);
-        if (typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter)) {
-            stmt.setString(idx++, "REWARD".equals(typeFilter) ? "PREORDER" : typeFilter);
+    static String categoryFilterSql(String category) {
+        return hasCategoryFilter(category) ? " AND p.category = ? " : "";
+    }
+
+    static int bindCategoryFilter(PreparedStatement stmt, String category) throws SQLException {
+        if (hasCategoryFilter(category)) {
+            stmt.setString(1, category);
+            return 2;
         }
-        return idx;
+        return 1;
     }
 
     static void bindKeyword(PreparedStatement stmt, int idx, String keyword) throws SQLException {
@@ -64,10 +62,6 @@ public class ProductDAO {
 
     // 2. 메인 페이지 상품 리스트 조회
     public List<ProductDTO> getProductList(String category, String keyword, String sort) {
-        return getProductList(category, keyword, sort, "ALL");
-    }
-
-    public List<ProductDTO> getProductList(String category, String keyword, String sort, String typeFilter) {
         List<ProductDTO> list = new ArrayList<ProductDTO>();
         String normalizedKeyword = normalizeSearchKeyword(keyword);
         StringBuilder sql = new StringBuilder(
@@ -78,7 +72,7 @@ public class ProductDAO {
           + "AND p.funding_end_at > DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) "
         );
 
-        sql.append(projectFilterSql(category, typeFilter));
+        sql.append(categoryFilterSql(category));
         if (!normalizedKeyword.isEmpty()) {
             sql.append(" AND ").append(SEARCH_MATCH_SQL);
         }
@@ -96,7 +90,7 @@ public class ProductDAO {
 
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
-            int idx = bindProjectFilters(pstmt, category, typeFilter);
+            int idx = bindCategoryFilter(pstmt, category);
             if (!normalizedKeyword.isEmpty()) {
                 bindKeyword(pstmt, idx, normalizedKeyword);
             }
@@ -391,27 +385,31 @@ public class ProductDAO {
     // =========================================================================
     public String getProductListForAI() {
         StringBuilder sb = new StringBuilder();
-        String sql = "SELECT p.id, p.title, p.category, p.maker, p.core_message, p.achievement_rate, p.remaining_day "
+        String sql = "SELECT p.id, p.title, p.category, p.remaining_day, p.achievement_rate "
                    + "FROM wadiz_product p "
                    + "LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
                    + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' "
-                   + "ORDER BY p.total_amount DESC LIMIT 20";
+                   + "AND p.funding_state = 'OPEN' "
+                   + "ORDER BY p.achievement_rate DESC LIMIT 20";
 
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
-
-            int idx = 1;
             while (rs.next()) {
-                String coreMsg = rs.getString("core_message");
-                if (coreMsg == null) coreMsg = "";
+                int id = rs.getInt("id");
+                String title = rs.getString("title");
+                if (title != null) {
+                    // 상품명 내부의 대괄호가 마크다운 링크 문법을 깨뜨리지 않도록 치환
+                    title = title.replace("[", "「").replace("]", "」");
+                }
+                String category = rs.getString("category");
+                int remDay = rs.getInt("remaining_day");
+                int rate = rs.getInt("achievement_rate");
 
-                sb.append(idx++).append(". ")
-                  .append("[").append(rs.getString("category")).append("] ")
-                  .append(rs.getString("title"))
-                  .append(" | 설명: ").append(coreMsg)
-                  .append(" | 달성률: ").append(rs.getInt("achievement_rate")).append("%")
-                  .append(" | 남은기간: ").append(rs.getInt("remaining_day")).append("일\n");
+                sb.append(String.format(
+                    "- 링크: [%s](Detail.wa?id=%d) | 카테고리: %s | 달성률: %d%% | 남은기간: %d일\n",
+                    title, id, category, rate, remDay
+                ));
             }
         } catch (Exception e) {
             e.printStackTrace();

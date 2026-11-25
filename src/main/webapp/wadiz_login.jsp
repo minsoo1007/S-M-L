@@ -42,7 +42,7 @@
                 <span class="promo-badge">✨ S-M-L CROWDFUNDING</span>
                 <h2 class="promo-title">세상에 없던 아이디어,<br>당신의 펀딩으로 현실이 됩니다.</h2>
                 <p class="promo-desc">
-                    S-M-L은 혁신적인 메이커와 안목 있는 서포터를 연결하는<br>대한민국 대표 크라우드펀딩 &amp; 프리오더 플랫폼입니다.
+                    S-M-L은 혁신적인 메이커와 안목 있는 서포터를 연결하는<br>대한민국 대표 크라우드펀딩 플랫폼입니다.
                 </p>
 
                 <div class="promo-benefit-list">

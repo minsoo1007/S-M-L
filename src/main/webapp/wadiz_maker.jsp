@@ -51,7 +51,7 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=3">
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/maker.css?v=1">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/maker.css?v=3">
     <script src="<%= request.getContextPath() %>/js/wadiz_order_images.js?v=1"></script>
 </head>
 <body class="wadiz-maker-page">
@@ -133,12 +133,18 @@
 
             <div class="maker-create-form-grid">
                 <div>
-                    <label>목표 펀딩 금액 (원) *</label>
-                    <input type="number" name="targetAmount" id="mk_target" value="5000000" step="100000" data-maker-preview="input" required>
+                    <label for="mk_target">목표 펀딩 금액 (원) *</label>
+                    <input type="text" name="targetAmount" id="mk_target" value="5,000,000" inputmode="numeric"
+                           data-maker-money data-min="10000" data-step="10000" data-max="9007199254740991"
+                           aria-describedby="mk_target_hint" required>
+                    <small id="mk_target_hint" class="maker-create-money-hint">10,000원 단위로 입력</small>
                 </div>
                 <div>
-                    <label>개당 리워드 가격 (원) *</label>
-                    <input type="number" name="price" id="mk_price" value="25000" min="1000" step="1000" data-maker-preview="input" required>
+                    <label for="mk_price">개당 리워드 가격 (원) *</label>
+                    <input type="text" name="price" id="mk_price" value="25,000" inputmode="numeric"
+                           data-maker-money data-min="1000" data-step="100" data-max="2147483647"
+                           aria-describedby="mk_price_hint" required>
+                    <small id="mk_price_hint" class="maker-create-money-hint">100원 단위로 입력 (최소 1,000원)</small>
                 </div>
             </div>
 			
@@ -193,7 +199,7 @@
                 <!-- 왼쪽: 실제 메인 페이지 카드 미리보기 -->
                 <div class="card maker-create-preview-card">
                     <div class="thumb-box">
-                        <span class="badge-type" id="prev_type">펀딩+</span>
+                        <span class="badge-type">펀딩+</span>
                         <img id="prev_img" src="https://cdn-funding-public.wadiz.io/studio/images/2026/10/12/c944a522-b96f-4e50-b4dc-ff0e2ef5a8df.jpeg" alt="미리보기" data-fallback-src="https://placehold.co/400x300/f1f3f5/adb5bd?text=Image+Preview">
                     </div>
                     <div class="card-body maker-create-preview-card-body">
@@ -257,7 +263,11 @@
                     </p>
                 </div>
             <% } else { 
-                for (ProductDTO p : myProjects) { %>
+                for (ProductDTO p : myProjects) {
+                    String projectStatus = p.getStatus();
+                    boolean showStatusNotice = "PENDING".equals(projectStatus)
+                            || "REJECTED".equals(projectStatus) || "CANCELED".equals(projectStatus);
+                %>
                 <div class="maker-create-project-row">
                     <img src="<%= p.getThumbnailUrl() %>" class="maker-create-project-thumbnail" data-fallback-src="https://placehold.co/150x120/f1f3f5/adb5bd?text=S-M-L">
                     <div class="maker-create-project-info">
@@ -265,9 +275,16 @@
                             <span class="status-badge <%= p.getStatus() %>"><%= p.getStatus() %></span>
                             <span class="maker-create-project-category">ID: #<%= p.getId() %> · <%= p.getRemainingDay() %>일 남음</span>
                         </div>
-                        <a href="Detail.wa?id=<%= p.getId() %>" class="maker-create-project-link">
-                            <%= p.getTitle() %>
-                        </a>
+                        <% if (showStatusNotice) { %>
+                            <button type="button" class="maker-create-project-link maker-create-project-notice"
+                                    data-maker-action="project-status" data-project-status="<%= projectStatus %>">
+                                <%= p.getTitle() %>
+                            </button>
+                        <% } else { %>
+                            <a href="Detail.wa?id=<%= p.getId() %>" class="maker-create-project-link">
+                                <%= p.getTitle() %>
+                            </a>
+                        <% } %>
                         <div class="maker-create-project-state">
                             누적 <%= nf.format(p.getTotalAmount()) %>원 (<%= p.getAchievementRate() %>%) · 서포터 <%= p.getSupporters() %>명
                         </div>
@@ -309,6 +326,6 @@
 
 <%@ include file="wadiz_footer.jsp" %>
 
-<script src="<%= request.getContextPath() %>/js/wadiz_maker.js?v=1"></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_maker.js?v=4"></script>
 </body>
 </html>

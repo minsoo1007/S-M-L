@@ -105,7 +105,7 @@
                 </div>
 
                 <button type="button" data-support-action="write-open" class="support-write-button">
-                    ✏️ 1:1 문의글 작성하기
+                    ✏️ 관리자 1:1 문의글 작성하기
                 </button>
             </div>
 
@@ -234,7 +234,7 @@
                 <!-- 문의글 아코디언 목록 -->
                 <% if (qnaList.isEmpty()) { %>
                     <div class="panel support-qna-empty">
-                        등록된 문의 게시글이 없습니다. 우측 상단의 <strong>[✏️ 1:1 문의글 작성하기]</strong> 버튼을 눌러 첫 질문을 남겨보세요!
+                        등록된 문의 게시글이 없습니다. 우측 상단의 <strong>[✏️ 관리자 1:1 문의글 작성하기]</strong> 버튼을 눌러 첫 질문을 남겨보세요!
                     </div>
                 <% } else { 
                     for (String[] q : qnaList) { 
@@ -343,7 +343,7 @@
                 </div>
 
                 <button type="button" class="btn-pay support-customer-write" data-support-action="write-open">
-                    ✏️ 1:1 문의 등록하기
+                    ✏️ 관리자 1:1 문의 등록하기
                 </button>
             </div>
 
