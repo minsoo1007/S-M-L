@@ -89,7 +89,12 @@ public class WadizLoginAction implements Action {
             session.setAttribute("role", user.get("role"));
             session.removeAttribute("loginType");
 
-            if (returnUrl != null && !returnUrl.trim().isEmpty()) {
+            boolean isAdmin = "admin".equalsIgnoreCase(user.get("userId"))
+                    || "ADMIN".equalsIgnoreCase(user.get("role"));
+
+            if (isAdmin) {
+                forward.setPath("Admin.wa?tab=projects&sub=proj-1");
+            } else if (returnUrl != null && !returnUrl.trim().isEmpty()) {
                 forward.setPath(returnUrl);
             } else {
                 forward.setPath("Main.wa");
