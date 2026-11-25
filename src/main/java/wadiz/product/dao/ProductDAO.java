@@ -391,27 +391,31 @@ public class ProductDAO {
     // =========================================================================
     public String getProductListForAI() {
         StringBuilder sb = new StringBuilder();
-        String sql = "SELECT p.id, p.title, p.category, p.maker, p.core_message, p.achievement_rate, p.remaining_day "
+        String sql = "SELECT p.id, p.title, p.category, p.remaining_day, p.achievement_rate "
                    + "FROM wadiz_product p "
                    + "LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
                    + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' "
-                   + "ORDER BY p.total_amount DESC LIMIT 20";
+                   + "AND p.funding_state = 'OPEN' "
+                   + "ORDER BY p.achievement_rate DESC LIMIT 20";
 
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
-
-            int idx = 1;
             while (rs.next()) {
-                String coreMsg = rs.getString("core_message");
-                if (coreMsg == null) coreMsg = "";
+                int id = rs.getInt("id");
+                String title = rs.getString("title");
+                if (title != null) {
+                    // 상품명 내부의 대괄호가 마크다운 링크 문법을 깨뜨리지 않도록 치환
+                    title = title.replace("[", "「").replace("]", "」");
+                }
+                String category = rs.getString("category");
+                int remDay = rs.getInt("remaining_day");
+                int rate = rs.getInt("achievement_rate");
 
-                sb.append(idx++).append(". ")
-                  .append("[").append(rs.getString("category")).append("] ")
-                  .append(rs.getString("title"))
-                  .append(" | 설명: ").append(coreMsg)
-                  .append(" | 달성률: ").append(rs.getInt("achievement_rate")).append("%")
-                  .append(" | 남은기간: ").append(rs.getInt("remaining_day")).append("일\n");
+                sb.append(String.format(
+                    "- 링크: [%s](Detail.wa?id=%d) | 카테고리: %s | 달성률: %d%% | 남은기간: %d일\n",
+                    title, id, category, rate, remDay
+                ));
             }
         } catch (Exception e) {
             e.printStackTrace();
