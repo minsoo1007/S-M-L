@@ -12,30 +12,12 @@ NumberFormat nf=NumberFormat.getInstance();
 long amount=draft.total();
 long quantity=0;
 for(FundingDraft.Item row:draft.items) quantity+=row.quantity;
-Map<String,String> userDetail=user;
-String sessionUname=(String)session.getAttribute("user_name");
-    // ★ 마이페이지에서 저장한 기본 배송지(session) -> DB 회원정보(userDetail) 순서로 가져오기 ★
-    String defaultName = (String) session.getAttribute("sml_def_name");
-    if (defaultName == null || defaultName.isEmpty()) {
-        defaultName = (userDetail != null && userDetail.get("name") != null) ? userDetail.get("name") : (sessionUname != null ? sessionUname : "");
-    }
-
-    String defaultPhone = (String) session.getAttribute("sml_def_phone");
-    if (defaultPhone == null || defaultPhone.isEmpty()) {
-        defaultPhone = (userDetail != null && userDetail.get("phone") != null) ? userDetail.get("phone") : "";
-    }
-
-    String defaultAddr1 = (String) session.getAttribute("sml_def_addr1");
-    if (defaultAddr1 == null || defaultAddr1.isEmpty()) {
-        defaultAddr1 = (userDetail != null && userDetail.get("address") != null) ? userDetail.get("address") : "";
-    }
-
-    String defaultAddr2 = (String) session.getAttribute("sml_def_addr2");
-    if (defaultAddr2 == null) defaultAddr2 = "";
-
-    String defaultReq = (String) session.getAttribute("sml_def_req");
-    if (defaultReq == null || defaultReq.isEmpty()) defaultReq = "문 앞에 놓아주세요";
-
+Map<String,String> shipping=(Map<String,String>)request.getAttribute("defaultShipping");
+String defaultName=shipping.get("receiver_name");
+String defaultPhone=shipping.get("receiver_phone");
+String defaultAddr1=shipping.isEmpty() ? "" : "(" + shipping.get("zipcode") + ") " + shipping.get("address");
+String defaultAddr2=shipping.get("detail_address");
+String defaultReq=shipping.get("delivery_request");
 %>
 <!DOCTYPE html>
 <html lang="ko">
@@ -117,8 +99,8 @@ String sessionUname=(String)session.getAttribute("user_name");
                         <h3 class="order-shipping-title">🚚 2. 리워드 배송지 및 요청사항</h3>
                         <div class="order-shipping-actions">
                             <label class="order-same-user-label">
-                                <input type="checkbox" id="sameAsUserChk" checked class="order-same-user-check">
-                                내 회원정보(기본 배송지)와 동일
+                                <input type="checkbox" id="sameAsUserChk" <%= shipping.isEmpty() ? "" : "checked" %> class="order-same-user-check">
+                                기본 배송지와 동일
                             </label>
                             <a href="MyPage.wa?tab=shipping#defaultAddressSection" class="order-address-link">
                                 ⚙️ 기본배송지 설정

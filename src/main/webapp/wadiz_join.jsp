@@ -64,7 +64,7 @@
         </div>
         <input type="text" id="join_email_custom" placeholder="도메인 직접 입력 (예: company.co.kr)" class="join-email-custom">
 
-        <label>휴대폰 번호 (주문서 자동 연동) *</label>
+        <label>휴대폰 번호 *</label>
         <input type="hidden" name="phone" id="join_phone">
         <div class="join-inline-row">
             <input type="text" value="010" readonly class="join-phone-prefix">
@@ -76,7 +76,7 @@
                    oninput="onlyNum4(this, null)" class="join-phone-input" required>
         </div>
 
-        <label>기본 배송지 주소 (주문서 자동 연동)</label>
+        <label>자택 주소</label>
         <div class="addr-row">
             <input type="text" name="address" id="address" placeholder="주소 검색 버튼을 눌러주세요" required>
             <button type="button" class="btn-addr" onclick="findAddr()">주소 검색</button>

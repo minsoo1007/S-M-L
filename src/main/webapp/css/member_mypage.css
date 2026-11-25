@@ -1585,3 +1585,59 @@ input:checked + .slider:before {
     color: #e03131;
     font-weight: 700;
 }
+
+#defaultAddressSection { display:grid;grid-template-columns:minmax(0,13fr) minmax(0,5fr);gap:16px;align-items:start;color:#191e22 }
+#defaultAddressSection .panel { min-width:0;width:auto;max-width:none;margin:0;padding:clamp(18px,2vw,36px);background:white;border-radius:16px;box-shadow:0 5px 24px #26384609 }
+#defaultAddressSection .shipping-panel { border:1.5px solid #00b8ae }
+#defaultAddressSection h3 { font-size:22px;margin:0 0 12px;padding:0;border:0;color:#171b1d }
+#defaultAddressSection h3 i {font-size:18px;color:#55606a}
+#defaultAddressSection .shipping-panel h3 i {color:#eb3673}
+#defaultAddressSection h3 small {float:right;font-size:14px;font-weight:500;color:#626c77}
+#defaultAddressSection .ship-intro {font-size:15px;color:#58636d;margin:0 0 16px}
+#defaultAddressSection label {display:block;font-size:15px;font-weight:650;margin:0;color:#222}
+#defaultAddressSection em {color:#d53043;font-style:normal}
+#defaultAddressSection .shipping-panel form {display:grid;gap:14px}
+#defaultAddressSection input:not([type=hidden]):not([type=checkbox]),#defaultAddressSection select,#defaultAddressSection textarea {box-sizing:border-box;width:100%;min-width:0;margin:6px 0 0;padding:9px 12px;border:1px solid #b8c3cd;border-radius:8px;background:#fff;color:#192127;font:inherit;font-weight:400;height:43px}
+#defaultAddressSection input[readonly] {background:#f1f3f5!important}
+#defaultAddressSection .shipping-field-pair {display:grid;grid-template-columns:1fr 1.1fr;gap:16px}
+#defaultAddressSection .addr-row + .shipping-field-pair {grid-template-columns:2.25fr 1fr}
+#defaultAddressSection .ship-digits {display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:baseline;gap:4px}
+#defaultAddressSection .ship-digits input,#defaultAddressSection .ship-digits select {text-align:center;padding-inline:2px}
+#defaultAddressSection .addr-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin:0}
+#defaultAddressSection .btn-addr {height:43px;padding:0 15px;background:#242829;color:white;border:0;border-radius:8px;white-space:nowrap}
+#defaultAddressSection [hidden] {display:none!important}
+#defaultAddressSection #customRequestLabel {position:relative}
+#defaultAddressSection textarea {height:78px;padding-bottom:24px;resize:vertical}
+#shipCount {position:absolute;right:12px;bottom:8px;color:#697684;font-size:12px}
+#defaultAddressSection input[type=checkbox] {width:19px;height:19px;vertical-align:middle;accent-color:#00aaa5}
+#defaultAddressSection .btn-shipping-save {background:#00b5b0;color:#fff;height:49px;margin:0;border-radius:8px;font-size:18px}
+#defaultAddressSection .shipping-entry {position:relative;padding:10px;border:1px solid #d3dbe2;border-radius:10px;margin-top:9px;overflow-wrap:anywhere}
+#defaultAddressSection .ship-primary {border-color:#67d8c7}
+#defaultAddressSection .shipping-entry strong {font-size:18px}
+#defaultAddressSection .shipping-sync-badge {background:#d9f8ec;color:#007958;border-radius:16px;padding:3px 8px}
+#defaultAddressSection .shipping-entry p {display:flex;gap:6px;margin:5px 0 0;font-size:14px}
+#defaultAddressSection .shipping-entry b {flex:0 0 68px;font-weight:500;color:#47535d}
+#defaultAddressSection .shipping-entry {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    column-gap: 6px;
+    align-items: center;
+}
+#defaultAddressSection .shipping-entry strong { grid-area: 1 / 1; min-width: 0; }
+#defaultAddressSection .shipping-entry .shipping-sync-badge { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin-top: 4px; }
+#defaultAddressSection .shipping-entry form { display: contents; }
+#defaultAddressSection .shipping-entry form a { grid-area: 1 / 2; }
+#defaultAddressSection .shipping-entry button[value=shippingDelete] { grid-area: 1 / 3; }
+#defaultAddressSection .shipping-entry button[value=shippingDefault] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: end;
+    margin-top: 5px;
+}
+#defaultAddressSection .shipping-entry p { grid-column: 1 / -1; }
+#defaultAddressSection .shipping-entry a,#defaultAddressSection .shipping-entry button {border:1px solid #bac5cf;background:white;padding:5px 9px;border-radius:6px;color:#26343c;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
+#defaultAddressSection .shipping-entry button[value=shippingDelete] {color:#cc3039}
+@media(max-width:760px){#defaultAddressSection {grid-template-columns:1fr}}
+@media(max-width:440px){#defaultAddressSection .shipping-field-pair {grid-template-columns:1fr}}
+
+#defaultAddressSection > section:last-child { padding:clamp(12px,1.35vw,24px); }

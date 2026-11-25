@@ -3,22 +3,6 @@
 <%
     request.setCharacterEncoding("UTF-8");
 
-    if ("saveShippingAddr".equals(request.getParameter("mode"))) {
-        String defName = request.getParameter("def_name") != null ? request.getParameter("def_name").trim() : "";
-        String defPhone = request.getParameter("def_phone") != null ? request.getParameter("def_phone").trim() : "";
-        String defAddr1 = request.getParameter("def_addr1") != null ? request.getParameter("def_addr1").trim() : "";
-        String defAddr2 = request.getParameter("def_addr2") != null ? request.getParameter("def_addr2").trim() : "";
-        String defReq = request.getParameter("def_req") != null ? request.getParameter("def_req").trim() : "문 앞에 놓아주세요";
-
-        session.setAttribute("sml_def_name", defName);
-        session.setAttribute("sml_def_phone", defPhone);
-        session.setAttribute("sml_def_addr1", defAddr1);
-        session.setAttribute("sml_def_addr2", defAddr2);
-        session.setAttribute("sml_def_req", defReq);
-
-        response.sendRedirect("MyPage.wa?tab=shipping&addrSaved=1");
-        return;
-    }
 
     List<String[]> orders = (List<String[]>) request.getAttribute("orders");
     if (orders == null) {
@@ -43,20 +27,11 @@
     String userPhone = (userDetail != null && userDetail.get("phone") != null) ? userDetail.get("phone") : "";
     String userAddr = (userDetail != null && userDetail.get("address") != null) ? userDetail.get("address") : "";
 
-    String savedDefName = (String) session.getAttribute("sml_def_name");
-    if (savedDefName == null || savedDefName.isEmpty()) savedDefName = (userName != null ? userName : "");
-
-    String savedDefPhone = (String) session.getAttribute("sml_def_phone");
-    if (savedDefPhone == null || savedDefPhone.isEmpty()) savedDefPhone = userPhone;
-
-    String savedDefAddr1 = (String) session.getAttribute("sml_def_addr1");
-    if (savedDefAddr1 == null || savedDefAddr1.isEmpty()) savedDefAddr1 = userAddr;
-
-    String savedDefAddr2 = (String) session.getAttribute("sml_def_addr2");
-    if (savedDefAddr2 == null) savedDefAddr2 = "";
-
-    String savedDefReq = (String) session.getAttribute("sml_def_req");
-    if (savedDefReq == null || savedDefReq.isEmpty()) savedDefReq = "문 앞에 놓아주세요";
+    List<Map<String,String>> addresses = (List<Map<String,String>>) request.getAttribute("addresses");
+    Map<String,String> primary = addresses.isEmpty() ? Collections.emptyMap() : addresses.get(0);
+    String savedDefAddr1 = wadiz.order.payment.FundingWeb.html(primary.get("address"));
+    String savedDefAddr2 = wadiz.order.payment.FundingWeb.html(primary.get("detail_address"));
+    String savedDefPhone = wadiz.order.payment.FundingWeb.html(userPhone);
 
     String initialTab = request.getParameter("tab") != null ? request.getParameter("tab") : "orders";
     String updated = request.getParameter("updated");
@@ -95,7 +70,7 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=19">
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=3">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=shipping2">
     <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
 </head>
@@ -122,10 +97,10 @@
      data-saved-def-phone="<%= savedDefPhone %>">
 
     <% if ("1".equals(updated)) { %>
-        <div class="alert-toast">✅ 회원 개인정보 및 기본 배송지가 성공적으로 수정되었습니다!</div>
+        <div class="alert-toast">✅ 회원 개인정보가 성공적으로 수정되었습니다!</div>
     <% } %>
     <% if ("1".equals(addrSaved)) { %>
-        <div class="alert-toast">🚚 기본 배송지가 저장되었습니다! 이제 결제창에서 [기본 배송지와 동일] 체크 시 자동 입력됩니다.</div>
+        <div class="alert-toast">🚚 배송지 변경사항이 반영되었습니다.</div>
     <% } %>
     <% if ("1".equals(canceled)) { %>
         <div class="alert-toast">🔄 선택한 펀딩 참여 내역이 정상적으로 취소(환불) 처리되었으며 프로젝트 모금액에서 차감되었습니다.</div>
@@ -271,60 +246,76 @@
 
     <!-- 탭 2: 기본 배송지 관리 -->
     <div class="mypage-tab-content" id="tab-shipping">
-        <div class="shipping-wrap">
-            <div class="panel shipping-panel">
-                <div class="shipping-head">
-                    <h3>📍 내 기본 배송지 설정</h3>
-                    <span class="shipping-sync-badge">결제창 [기본 배송지와 동일] 자동 연동</span>
-                </div>
-                <p class="shipping-desc">
-                    이곳에 기본 배송지를 저장해 두시면 리워드 결제 주문서에서 <strong>[☑️ 내 회원정보(기본 배송지)와 동일]</strong> 체크 시 아래 정보가 즉시 입력됩니다.
-                </p>
-
-                <form action="wadiz_mypage.jsp" method="post" onsubmit="return syncDefaultShippingToLocal()">
-                    <input type="hidden" name="mode" value="saveShippingAddr">
-
-                    <div class="shipping-two-col">
-                        <div>
-                            <label>수령인 이름 *</label>
-                            <input type="text" name="def_name" id="def_name" value="<%= savedDefName %>" placeholder="수령인 성함 입력" required>
-                        </div>
-                        <div>
-                            <label>수령인 연락처 *</label>
-                            <input type="hidden" name="def_phone" id="def_phone" value="<%= savedDefPhone %>">
-                            <div class="shipping-phone-row">
-                                <input type="text" value="010" readonly class="shipping-phone-prefix">
-                                <span class="join-phone-dash">-</span>
-                                <input type="text" id="def_phone_mid" inputmode="numeric" maxlength="4" placeholder="0000"
-                                       oninput="onlyNum4(this, 'def_phone_last')" class="shipping-phone-input" required>
-                                <span class="join-phone-dash">-</span>
-                                <input type="text" id="def_phone_last" inputmode="numeric" maxlength="4" placeholder="0000"
-                                       oninput="onlyNum4(this, null)" class="shipping-phone-input" required>
-                            </div>
-                        </div>
-                    </div>
-
-                    <label>기본 배송지 주소 (우편번호 검색) *</label>
-                    <div class="addr-row shipping-addr-row">
-                        <input type="text" name="def_addr1" id="def_addr1" value="<%= savedDefAddr1 %>" placeholder="우편번호 검색을 클릭하세요" required readonly onclick="findDefaultShippingAddr()" class="shipping-addr-readonly">
-                        <button type="button" class="btn-addr btn-shipping-search" onclick="findDefaultShippingAddr()">우편번호 검색</button>
-                    </div>
-
-                    <input type="text" name="def_addr2" id="def_addr2" value="<%= savedDefAddr2 %>" placeholder="상세 주소 입력 (예: 101동 1202호, 없을 경우 비워두셔도 됩니다)">
-
-                    <label>📦 기본 배송 시 요청사항</label>
-                    <select name="def_req" id="def_req">
-                        <option value="문 앞에 놓아주세요" <%= "문 앞에 놓아주세요".equals(savedDefReq) ? "selected" : "" %>>문 앞에 놓아주세요</option>
-                        <option value="경비실에 맡겨주세요" <%= "경비실에 맡겨주세요".equals(savedDefReq) ? "selected" : "" %>>경비실에 맡겨주세요</option>
-                        <option value="배송 전 미리 연락 바랍니다" <%= "배송 전 미리 연락 바랍니다".equals(savedDefReq) ? "selected" : "" %>>배송 전 미리 연락 바랍니다</option>
-                        <option value="택배함에 넣어주세요" <%= "택배함에 넣어주세요".equals(savedDefReq) ? "selected" : "" %>>택배함에 넣어주세요</option>
-                    </select>
-
-                    <button type="submit" class="btn-pay btn-shipping-save">💾 이 주소를 내 기본 배송지로 저장하기</button>
-                </form>
+        <%@ page import="wadiz.member.dao.DeliveryRequest,wadiz.order.payment.FundingWeb" %>
+<%
+    Map<String,String> editAddress = Collections.emptyMap();
+    for (Map<String,String> row : addresses) {
+        if (row.get("address_id").equals(request.getParameter("editAddress"))) editAddress = row;
+    }
+    String choice = editAddress.isEmpty() ? "DOOR" : "CUSTOM";
+    for (DeliveryRequest option : DeliveryRequest.values()) {
+        if (option != DeliveryRequest.CUSTOM && option.label.equals(editAddress.get("delivery_request"))) choice = option.name();
+    }
+    String csrf = (String)request.getAttribute("shippingCsrf");
+%>
+<div class="shipping-address-grid" id="defaultAddressSection">
+    <section class="panel shipping-panel">
+        <h3><i class="fa-solid fa-map-pin"></i> 배송지 등록 및 수정</h3><p class="ship-intro">펀딩 결제 시 사용할 배송지 정보를 입력해주세요.</p>
+        <form action="MyPage.wa" method="post">
+            <input type="hidden" name="mode" value="shippingSave">
+            <input type="hidden" name="csrf" value="<%= csrf %>">
+            <input type="hidden" name="address_id" value="<%= editAddress.getOrDefault("address_id","0") %>">
+            <label>배송지 별칭 <em>*</em><input type="text" name="address_name" maxlength="50" required value="<%= FundingWeb.html(editAddress.get("address_name")) %>"></label>
+            <div class="shipping-field-pair">
+                <label>수령인 이름 <em>*</em><input type="text" name="receiver_name" maxlength="50" required value="<%= FundingWeb.html(editAddress.get("receiver_name")) %>"></label>
+                <div class="ship-phone"><label for="shipPrefix">수령인 연락처 <em>*</em></label><div class="ship-digits"><select id="shipPrefix" aria-label="연락처 앞자리"><option>010</option></select> - <input inputmode="numeric" aria-label="가운데 자리" pattern="[0-9]{3,4}" maxlength="4" required> - <input inputmode="numeric" aria-label="끝자리" pattern="[0-9]{4}" maxlength="4" required></div><input type="hidden" name="receiver_phone" maxlength="30" required value="<%= FundingWeb.html(editAddress.get("receiver_phone")) %>"></div>
             </div>
+            <div class="addr-row">
+                <label>주소 <em>*</em><input type="hidden" name="address" id="shipBase" value="<%= FundingWeb.html(editAddress.get("address")) %>"><input type="text" maxlength="255" required readonly id="def_addr1" onclick="findDefaultShippingAddr()" value="<%= editAddress.isEmpty() ? "" : "(" + FundingWeb.html(editAddress.get("zipcode")) + ") " + FundingWeb.html(editAddress.get("address")) %>"></label>
+                <button type="button" class="btn-addr" onclick="findDefaultShippingAddr()"><i class="fa-solid fa-magnifying-glass"></i> 주소 찾기</button>
+            </div>
+            <div class="shipping-field-pair">
+                <label>상세주소<input type="text" name="detail_address" maxlength="100" id="def_addr2" value="<%= FundingWeb.html(editAddress.get("detail_address")) %>"></label>
+                <label>우편번호<input type="text" name="zipcode" maxlength="5" required readonly id="shipping_zipcode" value="<%= FundingWeb.html(editAddress.get("zipcode")) %>"></label>
+            </div>
+            <label>📦 배송 요청사항
+                <select name="request_choice" onchange="toggleShippingRequest(this)">
+                    <% for (DeliveryRequest option : DeliveryRequest.values()) { %>
+                    <option value="<%= option.name() %>" <%= option.name().equals(choice) ? "selected" : "" %>><%= option.label %></option>
+                    <% } %>
+                </select>
+            </label>
+            <label id="customRequestLabel" <%= "CUSTOM".equals(choice) ? "" : "hidden" %>>
+                <textarea aria-label="배송 요청사항 직접입력" name="custom_request" maxlength="255" <%= "CUSTOM".equals(choice) ? "required" : "disabled" %>><%= "CUSTOM".equals(choice) ? FundingWeb.html(editAddress.get("delivery_request")) : "" %></textarea><small id="shipCount"></small>
+            </label>
+            <label><input type="checkbox" name="make_default" value="1" <%= "1".equals(editAddress.get("is_default")) ? "checked disabled" : "" %>> 기본 배송지로 설정</label>
+            <button class="btn-pay btn-shipping-save"><i class="fa-regular fa-floppy-disk"></i> 배송지 저장하기</button>
+            <% if (!editAddress.isEmpty()) { %><a href="MyPage.wa?tab=shipping">수정 취소</a><% } %>
+        </form>
+    </section>
+    <section class="panel">
+        <h3><i class="fa-solid fa-cube"></i> 저장된 배송지 <small>총 <%= addresses.size() %>개</small></h3>
+        <% if (addresses.isEmpty()) { %><p>등록된 배송지가 없습니다.</p><% } %>
+        <% for (Map<String,String> row : addresses) { %>
+        <article class="shipping-entry <%= "1".equals(row.get("is_default")) ? "ship-primary" : "" %>">
+            <strong><%= FundingWeb.html(row.get("address_name")) %></strong>
+            <% if ("1".equals(row.get("is_default"))) { %><span class="shipping-sync-badge">기본 배송지</span><% } %>
+            <form action="MyPage.wa" method="post">
+                <input type="hidden" name="csrf" value="<%= csrf %>">
+                <input type="hidden" name="address_id" value="<%= row.get("address_id") %>">
+                <a href="MyPage.wa?tab=shipping&amp;editAddress=<%= row.get("address_id") %>">수정</a>
+                <button name="mode" value="shippingDelete" onclick="return confirm('이 배송지를 삭제할까요?')">삭제</button>
+                <% if (!"1".equals(row.get("is_default"))) { %><button name="mode" value="shippingDefault">☆ 기본 배송지로 설정</button><% } %>
+            </form>
+            <p><b>♙ 수령인</b><%= FundingWeb.html(row.get("receiver_name")) %></p><p><b>☎ 연락처</b><%= FundingWeb.html(row.get("receiver_phone")) %></p>
+            <p><b>⚲ 주소</b>(<%= FundingWeb.html(row.get("zipcode")) %>) <%= FundingWeb.html(row.get("address")) %> <%= FundingWeb.html(row.get("detail_address")) %></p>
+            <p><b>▤ 요청사항</b><%= FundingWeb.html(row.get("delivery_request")) %></p>
+
+        </article>
+        <% } %>
+    </section>
+</div>
         </div>
-    </div>
 
     <!-- 탭 3: 내가 만든 프로젝트 내역 -->
     <div class="mypage-tab-content" id="tab-projects">
@@ -463,14 +454,14 @@
         <% } else { %>
             <div class="panel profile-edit-panel">
                 <div class="profile-edit-head">
-                    <h3>⚙️ 내 정보 및 기본 배송지 수정</h3>
+                    <h3>⚙️ 내 정보 수정</h3>
                     <% if (isSocialUser) { %>
                         <span class="profile-badge-social">🔗 <%= socialProvider %> 연동 계정</span>
                     <% } else { %>
                         <span class="profile-badge-verified">✔ 비밀번호 인증 완료</span>
                     <% } %>
                 </div>
-                <p class="profile-edit-sub">여기서 수정한 연락처와 주소는 주문서 작성 시 기본 배송지로 자동 입력됩니다.</p>
+                <p class="profile-edit-sub">회원정보에 사용할 연락처와 자택 주소를 수정할 수 있습니다.</p>
 
                 <form action="MyPage.wa" method="post" onsubmit="return validateProfileForm();">
                     <input type="hidden" name="mode" value="updateProfile">
@@ -509,7 +500,7 @@
                                oninput="onlyNum4(this, null)" class="join-phone-input" required>
                     </div>
 
-                    <label>기본 배송지 주소 *</label>
+                    <label>자택 주소 *</label>
                     <div class="addr-row profile-addr-row">
                         <input type="text" name="address" id="mp_address" value="<%= userAddr %>" required>
                         <button type="button" class="btn-addr" onclick="findMyPageAddr()">우편번호 검색</button>
@@ -656,6 +647,6 @@
 </div>
 
 <%@ include file="wadiz_footer.jsp" %>
-<script src="<%= request.getContextPath() %>/js/wadiz_mypage.js?v=1" defer></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_mypage.js?v=shipping2" defer></script>
 </body>
 </html>

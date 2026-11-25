@@ -3,7 +3,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const initialTab = container?.dataset.initialTab || 'orders';
     const userEmail = container?.dataset.userEmail || '';
     const userPhone = container?.dataset.userPhone || '';
-    const savedDefPhone = container?.dataset.savedDefPhone || '';
 
     if (window.location.hash === '#defaultAddressSection') {
         switchMyTab('shipping');
@@ -12,22 +11,8 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     loadMyWatchHistory();
 
-    // localStorage에 저장된 상세 배송지 복원
-    try {
-        const saved = JSON.parse(localStorage.getItem('sml_default_shipping_addr') || 'null');
-        if (saved) {
-            if (saved.name && document.getElementById('def_name')) document.getElementById('def_name').value = saved.name;
-            if (saved.phone && document.getElementById('def_phone')) document.getElementById('def_phone').value = saved.phone;
-            if (saved.addr1 && document.getElementById('def_addr1')) document.getElementById('def_addr1').value = saved.addr1;
-            if (saved.addr2 !== undefined && document.getElementById('def_addr2')) document.getElementById('def_addr2').value = saved.addr2;
-            if (saved.req && document.getElementById('def_req')) document.getElementById('def_req').value = saved.req;
-        }
-    } catch (e) {}
-
     initEmailSplit('mp', userEmail);
     initPhoneSplit('mp', userPhone);
-    const defPhoneEl = document.getElementById('def_phone');
-    initPhoneSplit('def', defPhoneEl ? defPhoneEl.value : savedDefPhone);
 });
 
 function switchMyTab(tabName) {
@@ -49,32 +34,22 @@ function switchMyTab(tabName) {
 function findDefaultShippingAddr() {
     new daum.Postcode({
         oncomplete: function (data) {
-            const road = data.roadAddress || data.jibunAddress;
+            const road = data.address || data.roadAddress || data.jibunAddress;
+            if (!road || !/^[0-9]{5}$/.test(data.zonecode)) return;
+            document.getElementById('shipBase').value = road;
             document.getElementById('def_addr1').value = '(' + data.zonecode + ') ' + road;
+            document.getElementById('shipping_zipcode').value = data.zonecode;
             document.getElementById('def_addr2').focus();
         }
     }).open();
 }
 
-function syncDefaultShippingToLocal() {
-    const mid = document.getElementById('def_phone_mid').value.trim();
-    const last = document.getElementById('def_phone_last').value.trim();
-    if (mid.length !== 4 || last.length !== 4) {
-        alert('수령인 연락처는 010 뒤 4자리씩 숫자로 입력해 주세요.');
-        return false;
-    }
-    const fullPhone = '010-' + mid + '-' + last;
-    document.getElementById('def_phone').value = fullPhone;
-
-    const obj = {
-        name: document.getElementById('def_name').value.trim(),
-        phone: fullPhone,
-        addr1: document.getElementById('def_addr1').value.trim(),
-        addr2: document.getElementById('def_addr2').value.trim(),
-        req: document.getElementById('def_req').value
-    };
-    localStorage.setItem('sml_default_shipping_addr', JSON.stringify(obj));
-    return true;
+function toggleShippingRequest(select) {
+    const label = document.getElementById('customRequestLabel');
+    const input = label.querySelector('textarea');
+    label.hidden = select.value !== 'CUSTOM';
+    input.disabled = label.hidden;
+    input.required = !label.hidden;
 }
 
 function loadMyWatchHistory() {
@@ -160,14 +135,6 @@ function validateProfileForm() {
     const fullPhone = '010-' + mid + '-' + last;
     document.getElementById('mp_phone').value = fullPhone;
 
-    const addrObj = {
-        name: document.getElementById('mp_name').value.trim(),
-        phone: fullPhone,
-        addr1: document.getElementById('mp_address').value.trim(),
-        addr2: '',
-        req: '문 앞에 놓아주세요'
-    };
-    localStorage.setItem('sml_default_shipping_addr', JSON.stringify(addrObj));
     return true;
 }
 
@@ -277,3 +244,33 @@ function initPhoneSplit(prefix, fullPhone) {
         lastEl.value = digits.slice(6, 10);
     }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('#defaultAddressSection form');
+    if (!form) return;
+    const phone = form.elements.receiver_phone;
+    const prefix = form.querySelector('#shipPrefix');
+    const [mid, end] = form.querySelectorAll('.ship-digits input');
+    const parts = phone.value.match(/^(02|0[0-9]{2})-?([0-9]{3,4})-?([0-9]{4})$/);
+    const prefixes = new Set(['010','011','016','017','018','019','02','031','032','033','041','042','043','044','051','052','053','054','055','061','062','063','064','070']);
+    if (parts) prefixes.add(parts[1]);
+    prefix.replaceChildren(...Array.from(prefixes, value => new Option(value,value)));
+    if (parts) { prefix.value=parts[1]; mid.value=parts[2]; end.value=parts[3]; }
+    if (phone.value && !parts) {
+        phone.type='tel';
+        phone.id='shipPrefix';
+        prefix.parentElement.remove();
+    }
+    const memo=form.elements.custom_request;
+    const count=()=>document.getElementById('shipCount').textContent=memo.value.length+' / '+memo.maxLength;
+    memo.addEventListener('input',count);
+    count();
+    form.addEventListener('submit', event => {
+        if (prefix.isConnected) phone.value=[prefix.value,mid.value,end.value].join('-');
+        if (!form.elements.zipcode.value || !form.elements.address.value) {
+            event.preventDefault();
+            alert('주소 찾기에서 배송지를 선택해주세요.');
+            document.getElementById('def_addr1').focus();
+        }
+    });
+});
