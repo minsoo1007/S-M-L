@@ -736,3 +736,73 @@ document.addEventListener('click', function (e) {
         }
     }
 });
+
+(function () {
+    function applyNoticeFilterAndSort() {
+        const table = document.getElementById('tbl-cs-3');
+        if (!table) return;
+        const tbody = table.querySelector('tbody');
+        if (!tbody) return;
+
+        const typeVal = (document.getElementById('cs-notice-type')?.value || '').toUpperCase();
+        const sortVal = document.getElementById('cs-notice-sort')?.value || 'DESC';
+        const kw = (document.getElementById('cs-notice-search')?.value || '').trim().toLowerCase();
+
+        const rows = Array.from(tbody.querySelectorAll('tr:not([data-empty-row])'));
+        if (rows.length === 0) return;
+
+        rows.sort(function (a, b) {
+            const da = a.dataset.noticeDate || '';
+            const db = b.dataset.noticeDate || '';
+            let cmp = da.localeCompare(db);
+            if (cmp === 0) {
+                cmp = (parseInt(a.dataset.noticeId || '0', 10) || 0) - (parseInt(b.dataset.noticeId || '0', 10) || 0);
+            }
+            return sortVal === 'ASC' ? cmp : -cmp;
+        });
+
+        let visibleCount = 0;
+        rows.forEach(function (tr) {
+            tbody.appendChild(tr);
+            const rowType = (tr.dataset.noticeType || '').toUpperCase();
+            const matchType = !typeVal || rowType === typeVal;
+            const matchKw = !kw || tr.textContent.toLowerCase().includes(kw);
+            const show = matchType && matchKw;
+            tr.style.display = show ? '' : 'none';
+            tr.hidden = !show;
+            if (show) visibleCount++;
+        });
+
+        const countEl = document.getElementById('cs-notice-count');
+        if (countEl) countEl.textContent = String(visibleCount);
+    }
+
+    document.addEventListener('change', function (e) {
+        if (e.target && (e.target.id === 'cs-notice-type' || e.target.id === 'cs-notice-sort')) {
+            applyNoticeFilterAndSort();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.target && e.target.id === 'cs-notice-search' && e.key === 'Enter') {
+            e.preventDefault();
+            applyNoticeFilterAndSort();
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('#cs-notice-run')) {
+            applyNoticeFilterAndSort();
+            return;
+        }
+        if (e.target.closest('#cs-notice-reset')) {
+            const typeEl = document.getElementById('cs-notice-type');
+            const sortEl = document.getElementById('cs-notice-sort');
+            const searchEl = document.getElementById('cs-notice-search');
+            if (typeEl) typeEl.value = '';
+            if (sortEl) sortEl.value = 'DESC';
+            if (searchEl) searchEl.value = '';
+            applyNoticeFilterAndSort();
+        }
+    });
+})();

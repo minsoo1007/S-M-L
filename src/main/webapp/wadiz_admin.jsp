@@ -1142,19 +1142,25 @@
                         </div>
                     </form>
                 </div>
-
-                <div class="adm-card">
-                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
-                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
-                            <h3 class="adm-card-title" style="white-space:nowrap;">등록된 공지 · FAQ 목록 (<%= noticeList.size() %>건)</h3>
-                            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
-                                <input type="text" id="cs-notice-search" class="adm-search" style="flex:1;"
-                                       placeholder="구분, 제목, 내용 검색" data-admin-table="tbl-cs-3">
-                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
-                                        data-search-run="cs-notice-search" data-search-table="tbl-cs-3">조회</button>
-                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
-                                        data-search-reset="cs-notice-search" data-search-table="tbl-cs-3">초기화</button>
-                            </div>
+					<div class="adm-card">
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+                        <h3 class="adm-card-title" style="white-space:nowrap;">
+                            등록된 공지 · FAQ 목록 (<span id="cs-notice-count"><%= noticeList.size() %></span>건)
+                        </h3>
+                        <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:660px; flex-wrap:wrap;">
+                            <select id="cs-notice-type" class="adm-select" style="width:auto; min-width:110px;">
+                                <option value="">전체 구분</option>
+                                <option value="NOTICE">공지사항</option>
+                                <option value="FAQ">FAQ</option>
+                            </select>
+                            <select id="cs-notice-sort" class="adm-select" style="width:auto; min-width:110px;">
+                                <option value="DESC">최신순</option>
+                                <option value="ASC">오래된순</option>
+                            </select>
+                            <input type="text" id="cs-notice-search" class="adm-search" style="flex:1; min-width:160px;"
+                                   placeholder="제목, 내용 검색">
+                            <button type="button" id="cs-notice-run" class="adm-btn adm-btn-dark" style="white-space:nowrap;">조회</button>
+                            <button type="button" id="cs-notice-reset" class="adm-btn adm-btn-outline" style="white-space:nowrap;">초기화</button>
                         </div>
                     </div>
                     <div class="adm-table-wrap">
@@ -1162,18 +1168,17 @@
                             <thead><tr><th>등록일</th><th>구분</th><th>제목 / 내용</th><th>관리</th></tr></thead>
                             <tbody>
                                 <% if (noticeList.isEmpty()) { %>
-                                    <tr><td colspan="4" class="adm-page-community-empty">등록된 공지 · FAQ가 없습니다.</td></tr>
+                                    <tr data-empty-row="1"><td colspan="4" class="adm-page-community-empty">등록된 공지 · FAQ가 없습니다.</td></tr>
                                 <% } else { for (String[] n : noticeList) { %>
-                                    <tr>
+                                    <tr data-notice-id="<%= esc(n[0]) %>"
+                                        data-notice-type="<%= esc(n[1]) %>"
+                                        data-notice-date="<%= esc(n[5]) %>">
                                         <td class="adm-page-muted-nowrap"><%= esc(n[5]) %></td>
                                         <td>
                                             <span class="adm-pill <%= "NOTICE".equals(n[1]) ? "pill-info" : "pill-purple" %>"><%= esc(n[1]) %></span>
                                             <% if ("1".equals(n[4])) { %><span class="adm-pill pill-warn">고정</span><% } %>
                                         </td>
                                         <td>
-                                            
-                                               class="adm-page-performance-link" style="font-weight:700;">
-                                                <%= esc(n[2]) %>
                                             <a href="Support.wa?tab=<%= "FAQ".equalsIgnoreCase(n[1]) ? "faq" : "notice" %>&amp;noticeId=<%= esc(n[0]) %>"
                                                class="adm-page-performance-link" style="font-weight:700;">
                                                 <%= esc(n[2]) %>
