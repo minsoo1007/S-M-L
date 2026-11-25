@@ -806,3 +806,88 @@ document.addEventListener('click', function (e) {
         }
     });
 })();
+
+(function () {
+    async function runDashAiSearch() {
+        const input = document.getElementById('dashAiSearchInput');
+        const answerWrap = document.getElementById('dashAiAnswerWrap');
+        const answerTitle = document.getElementById('dashAiAnswerTitle');
+        const answerBody = document.getElementById('dashAiAnswerBody');
+        const briefWrap = document.getElementById('dashBriefingWrap');
+        const resetBtn = document.getElementById('dashAiResetBtn');
+        if (!input || !answerWrap || !briefWrap) return;
+
+        const q = input.value.trim();
+        if (resetBtn) resetBtn.style.display = 'inline-flex';
+
+        // 검색어가 비어 있으면 오늘의 운영 브리핑 요약 표시
+        if (!q) {
+            answerWrap.style.display = 'none';
+            briefWrap.style.display = 'block';
+            return;
+        }
+
+        // 검색어가 있으면 서버 AI 비서(mode=aiAsk) 호출
+        briefWrap.style.display = 'none';
+        answerWrap.style.display = 'block';
+        if (answerTitle) answerTitle.textContent = '🤖 AI 분석 중...';
+        if (answerBody) answerBody.textContent = '데이터를 조회하고 답변을 생성하고 있습니다.';
+
+        try {
+            const res = await fetch('Admin.wa?mode=aiAsk&q=' + encodeURIComponent(q), {
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+            const reply = data.answer || data.reply || data.message || data.text || '응답을 불러오지 못했습니다.';
+            if (answerTitle) answerTitle.textContent = '🤖 AI 검색 응답 ("' + q + '")';
+            if (answerBody) answerBody.textContent = reply;
+        } catch (err) {
+            if (answerTitle) answerTitle.textContent = '📋 AI 연결 지연 — 오늘의 운영 브리핑 표시';
+            answerWrap.style.display = 'none';
+            briefWrap.style.display = 'block';
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('#dashAiSearchBtn')) {
+            runDashAiSearch();
+            return;
+        }
+        if (e.target.closest('#dashAiResetBtn')) {
+            const input = document.getElementById('dashAiSearchInput');
+            const answerWrap = document.getElementById('dashAiAnswerWrap');
+            const briefWrap = document.getElementById('dashBriefingWrap');
+            const resetBtn = document.getElementById('dashAiResetBtn');
+            if (input) input.value = '';
+            if (answerWrap) answerWrap.style.display = 'none';
+            if (briefWrap) briefWrap.style.display = 'none';
+            if (resetBtn) resetBtn.style.display = 'none';
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.target && e.target.id === 'dashAiSearchInput' && e.key === 'Enter') {
+            e.preventDefault();
+            runDashAiSearch();
+        }
+    });
+})();
+
+document.addEventListener('click', function (e) {
+    const perfBtn = e.target.closest('[data-perf-tab]');
+    if (!perfBtn) return;
+
+    const target = perfBtn.dataset.perfTab;
+    const periodPanel = document.getElementById('perf-panel-period');
+    const categoryPanel = document.getElementById('perf-panel-category');
+    if (!periodPanel || !categoryPanel) return;
+
+    periodPanel.style.display = target === 'period' ? '' : 'none';
+    categoryPanel.style.display = target === 'category' ? '' : 'none';
+
+    document.querySelectorAll('[data-perf-tab]').forEach(function (btn) {
+        const isActive = btn.dataset.perfTab === target;
+        btn.classList.toggle('adm-btn-dark', isActive);
+        btn.classList.toggle('adm-btn-outline', !isActive);
+    });
+});
