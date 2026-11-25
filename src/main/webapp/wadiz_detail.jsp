@@ -52,7 +52,8 @@
     }
 
     LocalDate today = LocalDate.now();
-    LocalDate endDate = today.plusDays(Math.max(1, p.getRemainingDay()));
+    LocalDate endDate = p.getFundingEndDate() != null ? p.getFundingEndDate() : today.plusDays(Math.max(1, p.getRemainingDay()));
+    boolean fundingOpen = p.isFundingOpen();
     LocalDate shipDate = endDate.plusDays(7);
 
     wadiz.maker.dao.MakerManageDAO mmDao = new wadiz.maker.dao.MakerManageDAO();
@@ -500,7 +501,7 @@
 
             <div class="panel detail-status-panel">
                 <div class="detail-status-top">
-                    <span class="detail-dday"><%= p.getRemainingDay() %>일 남음</span>
+                    <span class="detail-dday"><%= fundingOpen ? p.getRemainingDay() + "일 남음" : ("SUCCESS".equals(p.getFundingState()) ? "펀딩 성공" : "펀딩 종료") %></span>
                     <span class="detail-target">목표금액 <%= nf.format(p.getTargetAmount()) %>원</span>
                 </div>
 
@@ -556,6 +557,12 @@
                 </div>
             </div>
 
+            <% if (!fundingOpen) { %>
+            <div class="panel detail-qty-panel">
+                <h3>펀딩이 종료되었습니다.</h3>
+                <p>종료된 프로젝트에는 펀딩에 참여할 수 없습니다.</p>
+            </div>
+            <% } else { %>
             <div class="panel detail-qty-panel">
                 <h3>📦 수량 선택 (다구매 자동 할인)</h3>
 
@@ -635,6 +642,7 @@
                 </form>
             </div>
 
+            <% } %>
         </aside>
 
     </div>

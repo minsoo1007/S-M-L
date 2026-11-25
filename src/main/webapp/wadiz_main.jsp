@@ -1,7 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 <%@ page
-	import="java.util.*, java.text.NumberFormat, wadiz.product.dto.ProductDTO, wadiz.product.dao.ProductDAO"%>
+	import="java.util.*, wadiz.product.dto.ProductDTO"%>
 <%
 request.setCharacterEncoding("UTF-8");
 
@@ -19,7 +19,6 @@ String escapedKeyword = keyword.replace("&", "&amp;").replace("<", "&lt;")
 String sort = (String) request.getAttribute("sort");
 List<String> categoryList = (List<String>) request.getAttribute("categoryList");
 String rankingTime = (String) request.getAttribute("rankingTime");
-NumberFormat nf = NumberFormat.getInstance();
 
 Map<String, String> loginUser = (Map<String, String>) session.getAttribute("loginUser");
 String sessionUserName = (String) session.getAttribute("user_name");
@@ -35,10 +34,6 @@ if (loginUser != null) {
 boolean isAdmin = "admin".equalsIgnoreCase(sessionUserId) || "ADMIN".equalsIgnoreCase(sessionUserRole)
 		|| "관리자".equals(sessionUserName);
 
-ProductDAO comingDao = new ProductDAO();
-List<ProductDTO> dbComingList = comingDao.getComingSoonProjects();
-if (dbComingList == null)
-	dbComingList = new ArrayList<ProductDTO>();
 %>
 <!DOCTYPE html>
 <html lang="ko">
@@ -51,7 +46,7 @@ if (dbComingList == null)
 <link rel="stylesheet"
 	href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=26">
-<link rel="stylesheet" href="<%= request.getContextPath() %>/css/main_detail.css?v=28">
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/main_detail.css?v=35">
 <link rel="stylesheet" href="<%= request.getContextPath() %>/css/popular_keywords.css?v=2">
 <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
 </head>
@@ -130,161 +125,7 @@ if (dbComingList == null)
 
 	<!-- 2. 상단 히어로 슬라이더 배너 & 실시간 랭킹 -->
 	<div class="hero-section">
-		<div class="hero-banner hero-slider-wrap" id="heroSliderWrap"
-			onmouseenter="stopHeroAutoplay()" onmouseleave="startHeroAutoplay()">
-
-			<% int slideIdx = 0; %>
-
-			<!-- [슬라이드 1] 오리지널 기획전 -->
-			<div class="hero-slide-item active" data-index="<%=slideIdx++%>">
-				<video class="hero-bg-video" autoplay muted loop playsinline>
-					<source src="wadiz_youtube.mp4" type="video/mp4">
-				</video>
-				<div class="hero-overlay"></div>
-				<div class="hero-banner-content">
-					<span class="hero-banner-tag">S-M-L 오리지널 기획전</span>
-					<h2>세상에 없던 새로움,<br>지금 펀딩에 참여해 보세요</h2>
-					<p>서포터들의 지지로 완성되는 메이커들의 혁신적인 프로젝트</p>
-				</div>
-				<div class="banner-counter">
-					진행 중인 펀딩 <strong><%=productList.size()%></strong>건
-				</div>
-			</div>
-
-			<!-- [슬라이드 2~N] 오픈예정 프로젝트 연동 -->
-			<%
-			int comingSlideCount = 0;
-			for (ProductDTO cp : dbComingList) {
-				if (comingSlideCount >= 3) break;
-				comingSlideCount++;
-				int baseWaiters = 150 + (cp.getId() % 450);
-			%>
-			<div class="hero-slide-item" data-index="<%=slideIdx++%>">
-				<div class="hero-slide-bg" style="background-image: url('<%=cp.getThumbnailUrl()%>');"></div>
-				<div class="hero-overlay hero-overlay--coming"></div>
-				<div class="hero-banner-content">
-					<span class="hero-banner-tag hero-tag--coming">
-						⏰ COMING SOON · 오픈예정 기대작 (<%=cp.getCategory()%>)
-					</span>
-					<h2><%=cp.getTitle()%></h2>
-					<p><%=(cp.getCoreMessage() != null && !cp.getCoreMessage().isEmpty())
-							? cp.getCoreMessage()
-							: cp.getMaker() + " · 목표 금액 " + nf.format(cp.getTargetAmount()) + "원 달성 도전 프로젝트"%></p>
-					<button type="button" class="btn-hero-alarm btn-coming-alarm"
-						id="alarmBtn_<%=cp.getId()%>" data-base="<%=baseWaiters%>"
-						onclick="toggleComingSoonAlarm(<%=cp.getId()%>, '<%=cp.getTitle().replace("'", "\\'")%>')">
-						🔔 오픈 알림 신청 (<span id="alarmCnt_<%=cp.getId()%>"><%=nf.format(baseWaiters)%></span>명 대기중)
-					</button>
-				</div>
-				<div class="banner-counter">
-					메이커 <strong><%=cp.getMaker()%></strong>
-				</div>
-			</div>
-			<% } %>
-
-			<% if (comingSlideCount < 1) { comingSlideCount++; %>
-			<div class="hero-slide-item" data-index="<%=slideIdx++%>">
-				<div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&amp;fit=crop&amp;w=1200&amp;q=80');"></div>
-				<div class="hero-overlay hero-overlay--coming"></div>
-				<div class="hero-banner-content">
-					<span class="hero-banner-tag hero-tag--coming">⏰ COMING SOON · 11/25(수) 14:00 오픈예정</span>
-					<h2>노이즈캔슬링 99.4%<br>하이엔드 스튜디오 무선 헤드폰 Pro</h2>
-					<p>사운드랩스 코리아 · 오픈 72시간 한정 최대 55% 슈퍼얼리버드 혜택</p>
-					<button type="button" class="btn-hero-alarm btn-coming-alarm"
-						id="alarmBtn_101" data-base="1842"
-						onclick="toggleComingSoonAlarm(101, '하이엔드 스튜디오 무선 헤드폰 Pro')">
-						🔔 오픈 알림 신청 (<span id="alarmCnt_101">1,842</span>명 대기중)
-					</button>
-				</div>
-				<div class="banner-counter">오픈예정 기대작 <strong>TOP 1</strong></div>
-			</div>
-			<% } %>
-
-			<% if (comingSlideCount < 2) { comingSlideCount++; %>
-			<div class="hero-slide-item" data-index="<%=slideIdx++%>">
-				<div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&amp;fit=crop&amp;w=1200&amp;q=80');"></div>
-				<div class="hero-overlay hero-overlay--coming"></div>
-				<div class="hero-banner-content">
-					<span class="hero-banner-tag hero-tag--coming">⏰ COMING SOON · 11/28(토) 11:00 오픈예정</span>
-					<h2>항공 티타늄과 사파이어 글래스,<br>평생 쓰는 미니멀 오토매틱 워치</h2>
-					<p>노르딕 타임피스 · 알림 신청 후 본 펀딩 참여 시 전용 가죽 스트랩 증정</p>
-					<button type="button" class="btn-hero-alarm btn-coming-alarm"
-						id="alarmBtn_102" data-base="964"
-						onclick="toggleComingSoonAlarm(102, '티타늄 미니멀 오토매틱 워치')">
-						🔔 오픈 알림 신청 (<span id="alarmCnt_102">964</span>명 대기중)
-					</button>
-				</div>
-				<div class="banner-counter">오픈예정 기대작 <strong>TOP 2</strong></div>
-			</div>
-			<% } %>
-
-			<% if (comingSlideCount < 3) { comingSlideCount++; %>
-			<div class="hero-slide-item" data-index="<%=slideIdx++%>">
-				<div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&amp;fit=crop&amp;w=1200&amp;q=80');"></div>
-				<div class="hero-overlay hero-overlay--coming"></div>
-				<div class="hero-banner-content">
-					<span class="hero-banner-tag hero-tag--coming">⏰ COMING SOON · 12/01(화) 17:00 오픈예정</span>
-					<h2>집에서 3초 만에 내려 마시는<br>스페셜티 콜드브루 기프트 에디션</h2>
-					<p>제주 브루어리 · 연말 홈파티 &amp; 크리스마스 선물 전용 한정 패키지</p>
-					<button type="button" class="btn-hero-alarm btn-coming-alarm"
-						id="alarmBtn_103" data-base="2315"
-						onclick="toggleComingSoonAlarm(103, '스페셜티 콜드브루 기프트 에디션')">
-						🔔 오픈 알림 신청 (<span id="alarmCnt_103">2,315</span>명 대기중)
-					</button>
-				</div>
-				<div class="banner-counter">오픈예정 기대작 <strong>TOP 3</strong></div>
-			</div>
-			<% } %>
-
-			<!-- [슬라이드 5] 연말 홈파티 스페셜 기획전 -->
-			<div class="hero-slide-item" data-index="<%=slideIdx++%>">
-				<div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&amp;fit=crop&amp;w=1200&amp;q=80');"></div>
-				<div class="hero-overlay hero-overlay--winter"></div>
-				<div class="hero-banner-content">
-					<span class="hero-banner-tag hero-tag--winter">🎄 WINTER SPECIAL</span>
-					<h2>따뜻한 연말을 완성하는<br>홈파티 리워드 단독 특가전</h2>
-					<p>소중한 사람을 위한 펀딩 아이템을 지금 만나보세요</p>
-				</div>
-				<div class="banner-counter">단독 기획전 <strong>UP TO 50%</strong></div>
-			</div>
-
-			<!-- [슬라이드 6] 스마트 가전·테크 프로젝트 -->
-			<div class="hero-slide-item" data-index="<%=slideIdx++%>">
-				<div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&amp;fit=crop&amp;w=1200&amp;q=80');"></div>
-				<div class="hero-overlay hero-overlay--tech"></div>
-				<div class="hero-banner-content">
-					<span class="hero-banner-tag hero-tag--tech">⚡ TECH &amp; IoT</span>
-					<h2>일상을 바꿀 스마트 가전<br>주목할 만한 테크 프로젝트</h2>
-					<p>혁신적인 기술력을 담은 아이디어를 만나보세요</p>
-				</div>
-				<a href="Main.wa?category=생활가전" class="banner-counter banner-counter--link">생활가전 보러가기 →</a>
-			</div>
-
-			<!-- [슬라이드 7] 메이커 도전 프로모션 -->
-			<div class="hero-slide-item" data-index="<%=slideIdx++%>">
-				<div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&amp;fit=crop&amp;w=1200&amp;q=80');"></div>
-				<div class="hero-overlay hero-overlay--maker"></div>
-				<div class="hero-banner-content">
-					<span class="hero-banner-tag hero-tag--maker">🛠️ MAKER STUDIO</span>
-					<h2>나만의 아이디어를 세상에,<br>지금 메이커로 도전하세요</h2>
-					<p>S-M-L이 서포터 모집부터 펀딩 성공까지 함께합니다</p>
-				</div>
-				<a href="Maker.wa" class="banner-counter banner-counter--maker">프로젝트 신청하기 →</a>
-			</div>
-
-			<button type="button" class="hero-arrow-btn hero-prev-btn" onclick="moveHeroSlide(-1)">
-				<i class="fa-solid fa-chevron-left"></i>
-			</button>
-			<button type="button" class="hero-arrow-btn hero-next-btn" onclick="moveHeroSlide(1)">
-				<i class="fa-solid fa-chevron-right"></i>
-			</button>
-
-			<div class="hero-dots-box">
-				<% for (int d = 0; d < slideIdx; d++) { %>
-				<span class="hero-dot <%=d == 0 ? "active" : ""%>" onclick="currentHeroSlide(<%=d%>)"></span>
-				<% } %>
-			</div>
-		</div>
+		<jsp:include page="/wadiz_hero_slider.jsp" />
 
 		<!-- 우측 실시간 랭킹 카드 -->
 		<div id="projectRanking" class="ranking-card"
@@ -340,7 +181,7 @@ if (dbComingList == null)
 				<input type="hidden" name="category" value="<%=category%>">
 				<input type="hidden" name="keyword" value="<%=escapedKeyword%>">
 				<select name="sort" class="sort-select" aria-label="프로젝트 정렬">
-					<option value="amount" <%="amount".equals(sort) ? "selected" : ""%>>추천순 / 펀딩액순</option>
+					<option value="amount" <%="amount".equals(sort) ? "selected" : ""%>>추천순</option>
 					<option value="rate" <%="rate".equals(sort) ? "selected" : ""%>>달성률 높은순</option>
 					<option value="closing" <%="closing".equals(sort) ? "selected" : ""%>>마감 임박순</option>
 					<option value="supporters" <%="supporters".equals(sort) ? "selected" : ""%>>서포터 많은순</option>
@@ -397,11 +238,9 @@ if (dbComingList == null)
 		</div>
 	</aside>
 
-	<div id="comingSoonToast" class="coming-toast-popup"></div>
-
 	<%@ include file="wadiz_footer.jsp"%>
 
-	<script src="<%= request.getContextPath() %>/js/wadiz_main.js?v=2" defer></script>
+	<script src="<%= request.getContextPath() %>/js/wadiz_main.js?v=4" defer></script>
 	<script src="<%= request.getContextPath() %>/js/wadiz_ranking.js?v=4" defer></script>
 	<script src="<%= request.getContextPath() %>/js/wadiz_popular_keywords.js?v=3" defer></script></body>
 </html>

@@ -17,6 +17,11 @@ public class ProductDTO {
     private String status = "APPROVED";
     private long targetAmount = 1000000;
     private int price = 25000;
+    private String fundingState = "OPEN";
+    private boolean fundingOpen = true;
+    private java.time.LocalDate fundingEndDate;
+    private int trendingRank;
+    private double recentRateIncrease;
 
     public ProductDTO() {}
 
@@ -61,6 +66,16 @@ public class ProductDTO {
     public String getStatus() { return status; }
     public long getTargetAmount() { return targetAmount; }
     public int getPrice() { return price > 0 ? price : 25000; }
+    public String getFundingState() { return fundingState; }
+    public void setFundingState(String fundingState) { this.fundingState = fundingState; }
+    public boolean isFundingOpen() { return fundingOpen; }
+    public void setFundingOpen(boolean fundingOpen) { this.fundingOpen = fundingOpen; }
+    public java.time.LocalDate getFundingEndDate() { return fundingEndDate; }
+    public void setFundingEndDate(java.time.LocalDate fundingEndDate) { this.fundingEndDate = fundingEndDate; }
+    public int getTrendingRank() { return trendingRank; }
+    public void setTrendingRank(int trendingRank) { this.trendingRank = trendingRank; }
+    public double getRecentRateIncrease() { return recentRateIncrease; }
+    public void setRecentRateIncrease(double recentRateIncrease) { this.recentRateIncrease = recentRateIncrease; }
 
     public void setPrice(int price) {
         this.price = price > 0 ? price : 25000;

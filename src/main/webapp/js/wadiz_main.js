@@ -1,5 +1,4 @@
 const RECENT_KW_KEY = 'sml_recent_keywords';
-const ALARM_STORAGE_KEY = 'sml_coming_soon_alarms';
 const projectCategoryNav = document.querySelector('.quick-category');
 const projectSortForm = document.getElementById('sortForm');
 const projectSort = projectSortForm.elements.namedItem('sort');
@@ -104,8 +103,7 @@ window.addEventListener('DOMContentLoaded', () => {
         saveRecentKeyword(currentKw);
     }
     renderRecentKeywords();
-    initComingSoonAlarms();
-    startHeroAutoplay();
+    initHeroSlider();
 
     const listBox = document.getElementById('wingRecentList');
     const countEl = document.getElementById('wingRecentCount');
@@ -209,57 +207,6 @@ function handleSearchSubmit() {
     if (val) saveRecentKeyword(val);
 }
 
-// 오픈예정 알림 로직
-function getSubscribedAlarms() {
-    try {
-        return JSON.parse(localStorage.getItem(ALARM_STORAGE_KEY) || '[]');
-    } catch (e) {
-        return [];
-    }
-}
-
-function initComingSoonAlarms() {
-    const subs = getSubscribedAlarms();
-    document.querySelectorAll('.btn-coming-alarm').forEach(btn => {
-        const id = parseInt(btn.id.replace('alarmBtn_', ''), 10);
-        const base = parseInt(btn.getAttribute('data-base'), 10);
-        if (subs.includes(id)) {
-            btn.classList.add('subscribed');
-            btn.innerHTML = '✔ 오픈 알림 신청 완료 (' + (base + 1).toLocaleString() + '명 대기중)';
-        }
-    });
-}
-
-function toggleComingSoonAlarm(id, title) {
-    let subs = getSubscribedAlarms();
-    const btn = document.getElementById('alarmBtn_' + id);
-    const base = parseInt(btn.getAttribute('data-base'), 10);
-
-    if (subs.includes(id)) {
-        subs = subs.filter(x => x !== id);
-        btn.classList.remove('subscribed');
-        btn.innerHTML = '🔔 오픈 알림 신청 (' + base.toLocaleString() + '명 대기중)';
-        showComingToast('알림 신청이 취소되었습니다.');
-    } else {
-        subs.push(id);
-        btn.classList.add('subscribed');
-        btn.innerHTML = '✔ 오픈 알림 신청 완료 (' + (base + 1).toLocaleString() + '명 대기중)';
-        showComingToast('🔔 [' + title + '] 오픈 알림 신청이 완료되었습니다!');
-    }
-    localStorage.setItem(ALARM_STORAGE_KEY, JSON.stringify(subs));
-}
-
-let comingToastTimer = null;
-function showComingToast(msg) {
-    const toast = document.getElementById('comingSoonToast');
-    if (!toast) return;
-    toast.textContent = msg;
-    toast.classList.add('show');
-    if (comingToastTimer) clearTimeout(comingToastTimer);
-    comingToastTimer = setTimeout(() => {
-        toast.classList.remove('show');
-    }, 3000);
-}
 
 function toggleWish(event, btn, productId) {
     event.stopPropagation();
@@ -283,46 +230,76 @@ function toggleWish(event, btn, productId) {
 
 // 메인 히어로 배너 슬라이더 제어
 let currentHeroIdx = 0;
-const heroSlides = document.querySelectorAll('.hero-slide-item');
-const heroDots = document.querySelectorAll('.hero-dot');
+const heroWrap = document.getElementById('heroSliderWrap');
+const heroSlides = heroWrap.querySelectorAll('.hero-slide-item');
+const heroTabs = heroWrap.querySelectorAll('.hero-curation-tab');
+const heroAutoplayToggle = document.getElementById('heroAutoplayToggle');
 let heroAutoplayTimer = null;
+let heroPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let heroHovered = false;
+let heroFocused = false;
 
 function showHeroSlide(idx) {
     if (!heroSlides.length) return;
-    if (idx >= heroSlides.length) currentHeroIdx = 0;
-    else if (idx < 0) currentHeroIdx = heroSlides.length - 1;
-    else currentHeroIdx = idx;
-
+    currentHeroIdx = (idx + heroSlides.length) % heroSlides.length;
     heroSlides.forEach((slide, i) => {
-        slide.classList.toggle('active', i === currentHeroIdx);
+        const active = i === currentHeroIdx;
+        slide.classList.toggle('active', active);
+        slide.setAttribute('aria-hidden', String(!active));
+        slide.querySelector('.hero-curation-cta').tabIndex = active ? 0 : -1;
     });
-    heroDots.forEach((dot, i) => {
-        dot.classList.toggle('active', i === currentHeroIdx);
+    heroTabs.forEach((tab, i) => {
+        const active = i === currentHeroIdx;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-pressed', String(active));
     });
+    const counter = document.getElementById('heroSlideCounter');
+    if (counter) counter.textContent = (currentHeroIdx + 1) + ' / ' + heroSlides.length;
 }
 
 function moveHeroSlide(step) {
     showHeroSlide(currentHeroIdx + step);
-    resetHeroAutoplay();
+    startHeroAutoplay();
 }
 
 function currentHeroSlide(idx) {
     showHeroSlide(idx);
-    resetHeroAutoplay();
+    startHeroAutoplay();
 }
 
 function startHeroAutoplay() {
-    if (heroAutoplayTimer) clearInterval(heroAutoplayTimer);
-    heroAutoplayTimer = setInterval(() => {
-        showHeroSlide(currentHeroIdx + 1);
-    }, 2000);
+    stopHeroAutoplay();
+    if (heroSlides.length < 2 || heroPaused || heroHovered || heroFocused || document.hidden) return;
+    heroAutoplayTimer = setInterval(() => showHeroSlide(currentHeroIdx + 1), 6000);
 }
 
 function stopHeroAutoplay() {
-    if (heroAutoplayTimer) clearInterval(heroAutoplayTimer);
+    clearInterval(heroAutoplayTimer);
+    heroAutoplayTimer = null;
 }
 
-function resetHeroAutoplay() {
+function updateHeroAutoplayButton() {
+    if (!heroAutoplayToggle) return;
+    heroAutoplayToggle.setAttribute('aria-pressed', String(heroPaused));
+    heroAutoplayToggle.setAttribute('aria-label', heroPaused ? '자동 재생 시작' : '자동 재생 일시정지');
+    heroAutoplayToggle.querySelector('i').className = heroPaused ? 'fa-solid fa-play' : 'fa-solid fa-pause';
+}
+
+function initHeroSlider() {
+    if (heroSlides.length < 2) return;
+    heroWrap.addEventListener('mouseenter', () => { heroHovered = true; stopHeroAutoplay(); });
+    heroWrap.addEventListener('mouseleave', () => { heroHovered = false; startHeroAutoplay(); });
+    heroWrap.addEventListener('focusin', () => { heroFocused = true; stopHeroAutoplay(); });
+    heroWrap.addEventListener('focusout', event => {
+        if (!heroWrap.contains(event.relatedTarget)) { heroFocused = false; startHeroAutoplay(); }
+    });
+    heroAutoplayToggle.addEventListener('click', () => {
+        heroPaused = !heroPaused;
+        updateHeroAutoplayButton();
+        startHeroAutoplay();
+    });
+    document.addEventListener('visibilitychange', startHeroAutoplay);
+    updateHeroAutoplayButton();
     startHeroAutoplay();
 }
 

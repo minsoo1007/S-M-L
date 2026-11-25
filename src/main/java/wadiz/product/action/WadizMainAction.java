@@ -17,6 +17,7 @@ import javax.servlet.http.HttpSession;
 import wadiz.common.Action;
 import wadiz.common.ActionForward;
 import wadiz.product.dao.ProductDAO;
+import wadiz.product.dao.HeroCurationDAO;
 import wadiz.product.dto.ProductDTO;
 import wadiz.product.dto.ProjectRankingDTO;
 import wadiz.cart.dao.WishDAO;
@@ -100,6 +101,7 @@ public class WadizMainAction implements Action {
         SearchDAO searchDao = new SearchDAO();
 
         String sort = request.getParameter("sort") != null ? request.getParameter("sort") : "amount";
+        if (!Set.of("amount", "rate", "closing", "supporters").contains(sort)) sort = "amount";
 
         // 검색 제출(POST)에서만 기록하고 검색 결과는 GET으로 이동한다.
         if (partial == null && "POST".equals(request.getMethod())
@@ -115,7 +117,7 @@ public class WadizMainAction implements Action {
         
         WishDAO wishDao = new WishDAO();
 
-        List<ProductDTO> productList = productDao.getProductList(category, keyword, sort);
+        List<ProductDTO> productList = productDao.getMainProductList(category, keyword, sort);
         
         Map<String, String> loginUser = (Map<String, String>) request.getSession().getAttribute("loginUser");
         String userId = (String) request.getSession().getAttribute("user_id");
@@ -130,6 +132,7 @@ public class WadizMainAction implements Action {
 
         request.setAttribute("productList", productList);
         request.setAttribute("wishedIds", wishedIds);
+        request.setAttribute("sort", sort);
 
         ActionForward forward = new ActionForward();
         forward.setRedirect(false);
@@ -141,11 +144,18 @@ public class WadizMainAction implements Action {
 
         request.setAttribute("category", category);
         request.setAttribute("keyword", keyword);
-        request.setAttribute("sort", sort);
         request.setAttribute("categoryList", productDao.getCategories());
         
         loadRanking(request, productDao, "views");
         loadPopularKeywords(request, searchDao);
+
+        Set<Integer> featuredIds = new HashSet<>();
+        List<ProductDTO> globalTrending = "ALL".equals(category) && keyword.isBlank() && "amount".equals(sort)
+                ? productList : productDao.getTrendingProjects("ALL", "");
+        for (ProductDTO product : globalTrending) {
+            if (product.getTrendingRank() > 0) featuredIds.add(product.getId());
+        }
+        request.setAttribute("heroSlides", new HeroCurationDAO().getSlides(featuredIds));
 
         forward.setPath("./wadiz_main.jsp");
         return forward;

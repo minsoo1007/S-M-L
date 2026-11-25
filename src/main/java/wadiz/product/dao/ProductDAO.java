@@ -62,31 +62,102 @@ public class ProductDAO {
 
     // 2. 메인 페이지 상품 리스트 조회
     public List<ProductDTO> getProductList(String category, String keyword, String sort) {
+        return queryProductList(category, keyword, sort, false, false, 60);
+    }
+
+    public List<ProductDTO> getMainProductList(String category, String keyword, String sort) {
+        if ("amount".equals(sort)) {
+            List<ProductDTO> curated = queryProductList(category, keyword, sort, true, true, 3);
+            List<ProductDTO> trending = getTrendingProjects(category, keyword);
+            Set<Integer> shown = new HashSet<>();
+            for (ProductDTO product : curated) shown.add(product.getId());
+            for (ProductDTO product : trending) {
+                if (shown.add(product.getId())) curated.add(product);
+            }
+            for (ProductDTO product : getProductList(category, keyword, sort)) {
+                if (curated.size() >= 60) break;
+                if (shown.add(product.getId())) curated.add(product);
+            }
+            return curated;
+        }
+        return getProductList(category, keyword, sort);
+    }
+
+    public List<ProductDTO> getTrendingProjects(String category, String keyword) {
+        List<ProductDTO> list = new ArrayList<>();
+        String normalizedKeyword = normalizeSearchKeyword(keyword);
+        StringBuilder sql = new StringBuilder(
+            "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, "
+          + "COALESCE(m.target_amount, 1000000) AS target_amount, "
+          + "r.recent_amount * 100.0 / GREATEST(1, COALESCE(m.target_amount, 1000000)) AS recent_rate_increase "
+          + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
+          + "JOIN (SELECT product_id, SUM(amount) AS recent_amount FROM wadiz_orders "
+          + "WHERE funded_at >= DATE_SUB(NOW(), INTERVAL 3 DAY) AND funded_at <= NOW() "
+          + "AND payment_status IN ('PENDING','SUCCESS','PROCESSING','UNKNOWN') "
+          + "GROUP BY product_id HAVING SUM(amount) > 0) r ON p.id = r.product_id "
+          + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' AND p.funding_state = 'OPEN' "
+          + "AND p.funding_end_at > DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) ");
+        sql.append(categoryFilterSql(category));
+        if (!normalizedKeyword.isEmpty()) sql.append(" AND ").append(SEARCH_MATCH_SQL);
+        sql.append(" ORDER BY recent_rate_increase DESC, r.recent_amount DESC, p.id ASC LIMIT 2");
+        try (Connection conn = DBManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            int idx = bindCategoryFilter(stmt, category);
+            if (!normalizedKeyword.isEmpty()) bindKeyword(stmt, idx, normalizedKeyword);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    ProductDTO product = DBManager.mapRow(rs);
+                    product.setFundingState(rs.getString("funding_state"));
+                    product.setTrendingRank(list.size() + 1);
+                    product.setRecentRateIncrease(rs.getDouble("recent_rate_increase"));
+                    list.add(product);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    private List<ProductDTO> queryProductList(String category, String keyword, String sort,
+                                              boolean completedOnly, boolean recentOnly, int limit) {
         List<ProductDTO> list = new ArrayList<ProductDTO>();
         String normalizedKeyword = normalizeSearchKeyword(keyword);
+        String now = "DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR)";
+        String active = "(p.funding_state = 'OPEN' AND p.funding_end_at > " + now + ")";
+        String successful = "(p.funding_state = 'SUCCESS' AND p.funding_end_at <= " + now + ")";
         StringBuilder sql = new StringBuilder(
             "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
           + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id "
           + "WHERE COALESCE(m.status, 'APPROVED') = 'APPROVED' "
-          + "AND p.funding_state = 'OPEN' "
-          + "AND p.funding_end_at > DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) "
+          + "AND "
         );
+        if (completedOnly) {
+            sql.append(successful);
+            if (recentOnly) {
+                sql.append(" AND p.funding_end_at >= DATE_SUB(").append(now).append(", INTERVAL 3 DAY)");
+            }
+        } else {
+            sql.append(active);
+        }
 
         sql.append(categoryFilterSql(category));
         if (!normalizedKeyword.isEmpty()) {
             sql.append(" AND ").append(SEARCH_MATCH_SQL);
         }
 
-        if ("rate".equals(sort)) {
-            sql.append(" ORDER BY p.achievement_rate DESC ");
+        if (completedOnly) {
+            sql.append(" ORDER BY p.total_amount DESC, p.funding_end_at DESC, p.id DESC ");
+        } else if ("rate".equals(sort)) {
+            sql.append(" ORDER BY p.achievement_rate DESC, p.total_amount DESC, p.id ASC ");
         } else if ("supporters".equals(sort)) {
-            sql.append(" ORDER BY p.supporters DESC ");
+            sql.append(" ORDER BY p.supporters DESC, p.total_amount DESC, p.id ASC ");
         } else if ("closing".equals(sort)) {
-            sql.append(" ORDER BY p.remaining_day ASC ");
+            sql.append(" ORDER BY p.funding_end_at ASC, p.id ASC ");
         } else {
             sql.append(" ORDER BY p.total_amount DESC ");
         }
-        sql.append(" LIMIT 60");
+        sql.append(" LIMIT ").append(limit);
 
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
@@ -97,7 +168,9 @@ public class ProductDAO {
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    list.add(DBManager.mapRow(rs));
+                    ProductDTO product = DBManager.mapRow(rs);
+                    product.setFundingState(rs.getString("funding_state"));
+                    list.add(product);
                 }
             }
         } catch (Exception e) {
@@ -140,14 +213,20 @@ public class ProductDAO {
 
     // 3. 단건 상품 상세 조회
     public ProductDTO getProductById(int id) {
-        String sql = "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, COALESCE(m.target_amount, 1000000) AS target_amount "
+        String sql = "SELECT p.*, COALESCE(m.status, 'APPROVED') AS status, COALESCE(m.target_amount, 1000000) AS target_amount, "
+                   + "(p.funding_state = 'OPEN' AND p.funding_end_at > DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) AND COALESCE(m.status, 'APPROVED') = 'APPROVED') AS funding_open "
                    + "FROM wadiz_product p LEFT JOIN wadiz_project_meta m ON p.id = m.product_id WHERE p.id = ?";
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, id);
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
-                    return DBManager.mapRow(rs);
+                    ProductDTO product = DBManager.mapRow(rs);
+                    product.setFundingState(rs.getString("funding_state"));
+                    product.setFundingOpen(rs.getBoolean("funding_open"));
+                    java.sql.Timestamp end = rs.getTimestamp("funding_end_at");
+                    if (end != null) product.setFundingEndDate(end.toLocalDateTime().toLocalDate());
+                    return product;
                 }
             }
         } catch (Exception e) {
