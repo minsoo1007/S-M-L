@@ -110,8 +110,11 @@ function formatChatReply(text) {
         // 1) 정상적인 마크다운 링크: [상품명](Detail.wa?id=숫자)
         .replace(/\[([^\]]+)\]\s*\((Detail\.wa\?id=\d+)\)/g,
             '<a href="$2" style="color:#00b2b2; font-weight:800; text-decoration:underline; text-underline-offset:3px;">$1 🔗</a>')
-        // 2) [추가] AI가 대괄호를 빼먹고 (Detail.wa?id=숫자)만 썼을 때 클릭 가능한 버튼으로 변환
+        // 2) 괄호만 있는 링크: (Detail.wa?id=숫자)
         .replace(/\((Detail\.wa\?id=\d+)\)/g,
+            '<a href="$1" style="color:#00b2b2; font-weight:800; text-decoration:underline; margin-left:4px;">[상품 보러가기 🔗]</a>')
+        // 3) [추가] 괄호 없이 주소만 나온 경우: Detail.wa?id=숫자 → 버튼으로 변환 (ID 숨김)
+        .replace(/(?<!href=")(Detail\.wa\?id=\d+)/g,
             '<a href="$1" style="color:#00b2b2; font-weight:800; text-decoration:underline; margin-left:4px;">[상품 보러가기 🔗]</a>')
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/\n/g, '<br>');
@@ -458,6 +461,7 @@ async function speakBotText(rawText) {
 		.replace(/\p{Extended_Pictographic}/gu, '')
 		.replace(/[\uD800-\uDFFF]/g, '')
 		.replace(/\n+/g, ' ')
+		.replace(/\(?Detail\.wa\?id=\d+\)?/g, '')
 		.trim();
 
     if (!cleanText) return;
