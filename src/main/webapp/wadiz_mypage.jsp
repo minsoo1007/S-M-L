@@ -223,6 +223,8 @@
                 String addr = (o.length > 12 && !o[12].isEmpty()) ? o[12] : userAddr;
                 boolean isFail = "FAIL".equalsIgnoreCase(payStatus);
                 boolean isCanceled = "CANCELED".equalsIgnoreCase(payStatus);
+                
+                String fundingEndDate = (o.length > 14 && o[14] != null && !o[14].isEmpty()) ? o[14] : "";
         %>
             <div class="order-card <%= isCanceled ? "order-card--canceled" : "" %>">
                 <a href="Detail.wa?id=<%= o[1] %>">
@@ -239,7 +241,12 @@
                         <% } else { %>
                             <span class="badge badge-mint">결제 완료 (<%= payMethod %>)</span>
                         <% } %>
-                        <span class="order-card-no">주문번호 #<%= o[0] %> · <%= o[4] %></span>
+                        <span class="order-card-no">주문번호 #<%= o[0] %> [<%=o.length %> %>] · <%= o[4] %></span>
+                        <% if (!fundingEndDate.isEmpty()) { %>
+		                    <span class="order-card-enddate" style="font-size:12px; color:#00b2b2; margin-left:6px;">
+		                        · 📅 펀딩 종료: <strong><%= fundingEndDate %></strong>
+		                    </span>
+		                <% } %>
                     </div>
                     <h4 class="order-card-title">
                         <a href="Detail.wa?id=<%= o[1] %>"><%= o[5] %></a>
