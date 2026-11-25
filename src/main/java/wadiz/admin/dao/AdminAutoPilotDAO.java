@@ -19,6 +19,10 @@ import wadiz.common.DBManager;
 import wadiz.product.dto.ProductDTO;
 import javax.mail.*;
 import javax.mail.internet.*;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.DayOfWeek;
 
 public class AdminAutoPilotDAO {
 
@@ -923,6 +927,16 @@ public class AdminAutoPilotDAO {
 
     // 예외 건(환불 동반 취소 · FDS 이상거래 · 저평점 리뷰) 감지 시 상세 HTML 메일 발송
     public void checkAndNotifyBossExceptions() {
+        // 평일(월~금) 오전 9시 ~ 오후 6시(한국 시간 기준) 외에는 메일 발송 스킵
+        ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Seoul"));
+        DayOfWeek day = now.getDayOfWeek();
+        LocalTime time = now.toLocalTime();
+
+        if (day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY
+                || time.isBefore(LocalTime.of(9, 0)) || time.isAfter(LocalTime.of(18, 0))) {
+            return;
+        }
+        
         List<ProductDTO> allProjects = adminDao.getAdminProjects("ALL");
         List<ProductDTO> paidCancels = new ArrayList<ProductDTO>();
         for (ProductDTO p : allProjects) {
@@ -947,8 +961,11 @@ public class AdminAutoPilotDAO {
         if (total == 0) return;
 
         // 관리자 페이지 바로가기 주소 (모바일/외부 PC에서 접속 시 localhost를 10.10.55.92로 변경)
-        String adminUrl = "http://localhost:8080/webProject/AdminMain.wa";
-
+        String adminUrl = "http://localhost:8080/webProject/Admin.wa";
+        
+        //스마트폰 Gmail이나 팀원 PC에서 메일 버튼을 눌러 접속할 경우: localhost 대신 내 PC IP(10.10.55.92)를 넣어 
+        //[http://10.10.55.92:8080/webProject/Admin.wa]
+        
         StringBuilder html = new StringBuilder();
         html.append("<div style='font-family:\"Malgun Gothic\",sans-serif; max-width:640px; margin:0 auto; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; background:#ffffff;'>");
 
