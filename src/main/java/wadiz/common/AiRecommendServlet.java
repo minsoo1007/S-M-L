@@ -41,7 +41,7 @@ public class AiRecommendServlet extends HttpServlet {
                 + "4. 상품을 추천할 때는 반드시 위 목록에 적힌 [상품명](Detail.wa?id=숫자) 링크를 숫자 변경 없이 그대로 복사해서 출력해.";
 
         // 3. Ollama 로컬 서버(exaone3.5:2.4b)로 요청 전송
-        URL url = new URL("http://localhost:11434/api/chat");
+        URL url = new URL("http://10.10.55.92:11434/api/chat");
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod("POST");
         conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
