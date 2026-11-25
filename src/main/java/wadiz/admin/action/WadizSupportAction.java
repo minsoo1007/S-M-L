@@ -8,6 +8,7 @@ import javax.servlet.http.HttpSession;
 import wadiz.common.Action;
 import wadiz.common.ActionForward;
 import wadiz.admin.dao.SupportDAO;
+import wadiz.admin.dao.AdminDAO;
 
 public class WadizSupportAction implements Action {
     @Override
@@ -78,6 +79,9 @@ public class WadizSupportAction implements Action {
 
         List<String[]> qnaList = supportDao.getQnaList(qnaCat, keyword);
 
+        AdminDAO adminDao = new AdminDAO();
+        List<String[]> noticeList = adminDao.getAllNotices();
+        request.setAttribute("noticeList", noticeList);
         request.setAttribute("qnaList", qnaList);
         request.setAttribute("qnaCat", qnaCat);
         request.setAttribute("keyword", keyword);

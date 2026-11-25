@@ -15,6 +15,15 @@
     String currentUserId = (String) request.getAttribute("currentUserId");
     String currentUserName = (String) request.getAttribute("currentUserName");
 
+    List<String[]> noticeList = (List<String[]>) request.getAttribute("noticeList");
+    if (noticeList == null) noticeList = new ArrayList<String[]>();
+    String targetNoticeId = request.getParameter("noticeId") != null ? request.getParameter("noticeId") : "";
+    List<String[]> onlyNotices = new ArrayList<String[]>();
+    List<String[]> onlyFaqs = new ArrayList<String[]>();
+    for (String[] n : noticeList) {
+        if ("FAQ".equalsIgnoreCase(n[1])) onlyFaqs.add(n);
+        else onlyNotices.add(n);
+    }
     String initialTab = request.getParameter("tab") != null ? request.getParameter("tab") : "faq";
     String written = request.getParameter("written");
     String answered = request.getParameter("answered");
@@ -96,8 +105,11 @@
             <!-- 탭 스위치 -->
             <div class="support-qna-heading">
                 <div class="mypage-tabs support-qna-tabs">
+                	<button type="button" class="mypage-tab-btn" id="sup-btn-notice" style="outline:none;" data-support-action="tab" data-support-tab="notice">
+                        📢 공지사항 (<%= onlyNotices.size() %>)
+                    </button>
                     <button type="button" class="mypage-tab-btn" id="sup-btn-faq" data-support-action="tab" data-support-tab="faq">
-                        💡 자주 묻는 질문 (FAQ TOP 10)
+                        💡 FAQ 자주 묻는 질문 (<%= onlyFaqs.size() %>)
                     </button>
                     <button type="button" class="mypage-tab-btn" id="sup-btn-qna" data-support-action="tab" data-support-tab="qna">
                         📝 고객 문의 게시판 (<%= qnaList.size() %>)
@@ -107,6 +119,31 @@
                 <button type="button" data-support-action="write-open" class="support-write-button">
                     ✏️ 관리자 1:1 문의글 작성하기
                 </button>
+            </div>
+            <!-- [탭 0] 관리자 등록 공지사항 · FAQ -->
+            <div class="mypage-tab-content" id="sup-tab-notice">
+                <% if (onlyNotices.isEmpty()) { %>
+                    <div class="panel support-qna-empty">등록된 공지사항이 없습니다.</div>
+                <% } else { for (String[] n : onlyNotices) {
+                    boolean isTarget = targetNoticeId.equals(n[0]);
+                    boolean isNotice = "NOTICE".equalsIgnoreCase(n[1]);
+                    boolean isPinned = "1".equals(n[4]);
+                %>
+                    <div class="faq-item <%= isTarget ? "open" : "" %>" id="notice-item-<%= n[0] %>">
+                        <div class="faq-question" data-support-action="faq-toggle">
+                            <div>
+                                <span class="faq-q-badge"><%= isNotice ? "공지" : "FAQ" %></span>
+                                <% if (isPinned) { %><span class="faq-q-badge" style="background:#fff3bf; color:#e67700;">고정</span><% } %>
+                                <%= wadiz.order.payment.FundingWeb.html(n[2]) %>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:10px; font-size:12px; color:#868e96;">
+                                <span><%= wadiz.order.payment.FundingWeb.html(n[5]) %></span>
+                                <i class="fa-solid fa-chevron-down support-faq-chevron"></i>
+                            </div>
+                        </div>
+                        <div class="faq-answer" style="white-space:pre-wrap;"><%= wadiz.order.payment.FundingWeb.html(n[3]) %></div>
+                    </div>
+                <% }} %>
             </div>
 
             <!-- ===========================================================
@@ -122,6 +159,25 @@
                 </div>
 
                 <div id="faqListContainer">
+                <% for (String[] f : onlyFaqs) {
+                        boolean isTargetFaq = targetNoticeId.equals(f[0]);
+                        boolean isPinnedFaq = "1".equals(f[4]);
+                    %>
+                    <div class="faq-item <%= isTargetFaq ? "open" : "" %>" data-cat="ALL" id="notice-item-<%= f[0] %>">
+                        <div class="faq-question" data-support-action="faq-toggle">
+                            <div>
+                                <span class="faq-q-badge">FAQ</span>
+                                <% if (isPinnedFaq) { %><span class="faq-q-badge" style="background:#fff3bf; color:#e67700;">고정</span><% } %>
+                                <%= wadiz.order.payment.FundingWeb.html(f[2]) %>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:10px; font-size:12px; color:#868e96;">
+                                <span><%= wadiz.order.payment.FundingWeb.html(f[5]) %></span>
+                                <i class="fa-solid fa-chevron-down support-faq-chevron"></i>
+                            </div>
+                        </div>
+                        <div class="faq-answer" style="white-space:pre-wrap;"><%= wadiz.order.payment.FundingWeb.html(f[3]) %></div>
+                    </div>
+                    <% } %>
                     <!-- FAQ 1 -->
                     <div class="faq-item open" data-cat="결제/환불">
                         <div class="faq-question" data-support-action="faq-toggle">

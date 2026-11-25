@@ -590,3 +590,304 @@ document.addEventListener('click', function (e) {
         }
     }
 });
+document.addEventListener('click', function (e) {
+    const openBtn = e.target.closest('[data-fds-modal-open]');
+    if (openBtn) {
+        const modal = document.getElementById('fdsActionModal');
+        if (!modal) return;
+
+        const targetStatus = openBtn.dataset.fdsModalOpen; // REFUNDED or SUCCESS
+        const isCancel = targetStatus === 'REFUNDED';
+
+        document.getElementById('fdsOrderIdText').textContent = '주문 #' + openBtn.dataset.orderId;
+        document.getElementById('fdsModalProject').textContent = openBtn.dataset.project || '';
+        document.getElementById('fdsModalSupporter').textContent = openBtn.dataset.supporter || '';
+        document.getElementById('fdsModalAmount').textContent = openBtn.dataset.amount || '';
+        document.getElementById('fdsModalDate').textContent = openBtn.dataset.date || '';
+
+        const actionBadge = document.getElementById('fdsActionBadge');
+        actionBadge.textContent = isCancel ? '결제 예약 취소' : '결제 예약 승인';
+        actionBadge.className = 'adm-pill ' + (isCancel ? 'pill-bad' : 'pill-ok');
+
+        const stateBadge = document.getElementById('fdsStateBadge');
+        stateBadge.textContent = openBtn.dataset.state || '';
+        stateBadge.className = 'adm-pill ' + (openBtn.dataset.state === '예약 취소됨' ? 'pill-bad' : 'pill-ok');
+
+        document.getElementById('fdsFormOrderId').value = openBtn.dataset.orderId || '';
+        document.getElementById('fdsFormPayStatus').value = targetStatus;
+
+        const reasonInput = document.getElementById('fdsReasonInput');
+        reasonInput.value = '';
+        reasonInput.placeholder = isCancel
+            ? '결제 예약을 취소하는 사유를 입력하세요. (예: 고액 이상 거래 의심)'
+            : '결제 예약을 승인(복구)하는 사유를 입력하세요. (예: 본인 확인 완료)';
+
+        const submitBtn = document.getElementById('fdsSubmitBtn');
+        submitBtn.textContent = isCancel ? '결제 예약 취소 확정' : '결제 예약 승인 확정';
+        submitBtn.className = 'adm-btn ' + (isCancel ? 'adm-btn-red' : 'adm-btn-green');
+
+        modal.classList.add('open', 'show', 'active');
+        modal.style.display = 'flex';
+        setTimeout(function () { reasonInput.focus(); }, 50);
+        return;
+    }
+
+    const closeBtn = e.target.closest('[data-fds-modal-close]');
+    const modal = document.getElementById('fdsActionModal');
+    if (closeBtn || (modal && e.target === modal)) {
+        if (modal) {
+            modal.classList.remove('open', 'show', 'active');
+            modal.style.display = 'none';
+        }
+    }
+});
+
+document.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'fdsActionForm') {
+        const modal = document.getElementById('fdsActionModal');
+        if (modal) {
+            modal.classList.remove('open', 'show', 'active');
+            modal.style.display = 'none';
+        }
+    }
+});
+
+document.addEventListener('click', function (e) {
+    // 1:1 문의 / 신고 모달 열기
+    const csBtn = e.target.closest('[data-cs-modal-open]');
+    if (csBtn) {
+        const modal = document.getElementById('csAnswerModal');
+        if (!modal) return;
+
+        const isReport = csBtn.dataset.csModalOpen === 'REPORT';
+        const isWaiting = csBtn.dataset.status === '답변 대기';
+
+        document.getElementById('csModalTypeTitle').textContent = isReport ? '🚨 신고 접수 상세' : '💬 1:1 문의 상세';
+
+        const catBadge = document.getElementById('csModalCatBadge');
+        catBadge.textContent = csBtn.dataset.cat || '';
+        catBadge.className = 'adm-pill ' + (isReport ? 'pill-bad' : 'pill-gray');
+
+        const stateBadge = document.getElementById('csModalStateBadge');
+        stateBadge.textContent = csBtn.dataset.status || '';
+        stateBadge.className = 'adm-pill ' + (isWaiting ? 'pill-warn' : 'pill-ok');
+
+        document.getElementById('csModalTitle').textContent = csBtn.dataset.title || '';
+        document.getElementById('csModalMeta').textContent = (csBtn.dataset.writer || '') + ' · ' + (csBtn.dataset.date || '');
+        document.getElementById('csModalContent').textContent = csBtn.dataset.content || '';
+
+        document.getElementById('csFormCmd').value = isReport ? 'REPORT_ANSWER' : 'QNA_ANSWER';
+        document.getElementById('csFormSub').value = isReport ? 'cs-4' : 'cs-1';
+
+        const targetIdInput = document.getElementById('csFormTargetId');
+        targetIdInput.name = isReport ? 'reportId' : 'qnaId';
+        targetIdInput.value = csBtn.dataset.id || '';
+
+        const textarea = modal.querySelector('textarea[name="answer"]');
+        textarea.id = 'qna-ans-' + (csBtn.dataset.qid || 'modal');
+        textarea.value = csBtn.dataset.answer || '';
+
+        const aiBtn = document.getElementById('csModalAiBtn');
+        aiBtn.dataset.qid = csBtn.dataset.qid || 'modal';
+        aiBtn.dataset.cat = csBtn.dataset.cat || '';
+        aiBtn.dataset.title = csBtn.dataset.title || '';
+        aiBtn.dataset.content = csBtn.dataset.content || '';
+
+        modal.classList.add('open', 'show', 'active');
+        modal.style.display = 'flex';
+        return;
+    }
+
+    const csModal = document.getElementById('csAnswerModal');
+    if (e.target.closest('[data-cs-modal-close]') || (csModal && e.target === csModal)) {
+        if (csModal) {
+            csModal.classList.remove('open', 'show', 'active');
+            csModal.style.display = 'none';
+        }
+        return;
+    }
+
+    // 리뷰 상세/삭제 모달 열기
+    const rvBtn = e.target.closest('[data-review-modal-open]');
+    if (rvBtn) {
+        const modal = document.getElementById('csReviewModal');
+        if (!modal) return;
+
+        const star = parseInt(rvBtn.dataset.star || '5', 10);
+        const starBadge = document.getElementById('rvModalStarBadge');
+        starBadge.textContent = '★ ' + star + '점';
+        starBadge.className = 'adm-pill ' + (star <= 2 ? 'pill-bad' : 'pill-ok');
+
+        document.getElementById('rvModalProject').textContent = rvBtn.dataset.project || '';
+        document.getElementById('rvModalMeta').textContent = (rvBtn.dataset.writer || '') + ' · ' + (rvBtn.dataset.date || '');
+        document.getElementById('rvModalContent').textContent = rvBtn.dataset.content || '';
+        document.getElementById('rvFormCommentId').value = rvBtn.dataset.commentId || '';
+
+        modal.classList.add('open', 'show', 'active');
+        modal.style.display = 'flex';
+        return;
+    }
+
+    const rvModal = document.getElementById('csReviewModal');
+    if (e.target.closest('[data-review-modal-close]') || (rvModal && e.target === rvModal)) {
+        if (rvModal) {
+            rvModal.classList.remove('open', 'show', 'active');
+            rvModal.style.display = 'none';
+        }
+    }
+});
+
+(function () {
+    function applyNoticeFilterAndSort() {
+        const table = document.getElementById('tbl-cs-3');
+        if (!table) return;
+        const tbody = table.querySelector('tbody');
+        if (!tbody) return;
+
+        const typeVal = (document.getElementById('cs-notice-type')?.value || '').toUpperCase();
+        const sortVal = document.getElementById('cs-notice-sort')?.value || 'DESC';
+        const kw = (document.getElementById('cs-notice-search')?.value || '').trim().toLowerCase();
+
+        const rows = Array.from(tbody.querySelectorAll('tr:not([data-empty-row])'));
+        if (rows.length === 0) return;
+
+        rows.sort(function (a, b) {
+            const da = a.dataset.noticeDate || '';
+            const db = b.dataset.noticeDate || '';
+            let cmp = da.localeCompare(db);
+            if (cmp === 0) {
+                cmp = (parseInt(a.dataset.noticeId || '0', 10) || 0) - (parseInt(b.dataset.noticeId || '0', 10) || 0);
+            }
+            return sortVal === 'ASC' ? cmp : -cmp;
+        });
+
+        let visibleCount = 0;
+        rows.forEach(function (tr) {
+            tbody.appendChild(tr);
+            const rowType = (tr.dataset.noticeType || '').toUpperCase();
+            const matchType = !typeVal || rowType === typeVal;
+            const matchKw = !kw || tr.textContent.toLowerCase().includes(kw);
+            const show = matchType && matchKw;
+            tr.style.display = show ? '' : 'none';
+            tr.hidden = !show;
+            if (show) visibleCount++;
+        });
+
+        const countEl = document.getElementById('cs-notice-count');
+        if (countEl) countEl.textContent = String(visibleCount);
+    }
+
+    document.addEventListener('change', function (e) {
+        if (e.target && (e.target.id === 'cs-notice-type' || e.target.id === 'cs-notice-sort')) {
+            applyNoticeFilterAndSort();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.target && e.target.id === 'cs-notice-search' && e.key === 'Enter') {
+            e.preventDefault();
+            applyNoticeFilterAndSort();
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('#cs-notice-run')) {
+            applyNoticeFilterAndSort();
+            return;
+        }
+        if (e.target.closest('#cs-notice-reset')) {
+            const typeEl = document.getElementById('cs-notice-type');
+            const sortEl = document.getElementById('cs-notice-sort');
+            const searchEl = document.getElementById('cs-notice-search');
+            if (typeEl) typeEl.value = '';
+            if (sortEl) sortEl.value = 'DESC';
+            if (searchEl) searchEl.value = '';
+            applyNoticeFilterAndSort();
+        }
+    });
+})();
+
+(function () {
+    async function runDashAiSearch() {
+        const input = document.getElementById('dashAiSearchInput');
+        const answerWrap = document.getElementById('dashAiAnswerWrap');
+        const answerTitle = document.getElementById('dashAiAnswerTitle');
+        const answerBody = document.getElementById('dashAiAnswerBody');
+        const briefWrap = document.getElementById('dashBriefingWrap');
+        const resetBtn = document.getElementById('dashAiResetBtn');
+        if (!input || !answerWrap || !briefWrap) return;
+
+        const q = input.value.trim();
+        if (resetBtn) resetBtn.style.display = 'inline-flex';
+
+        // 검색어가 비어 있으면 오늘의 운영 브리핑 요약 표시
+        if (!q) {
+            answerWrap.style.display = 'none';
+            briefWrap.style.display = 'block';
+            return;
+        }
+
+        // 검색어가 있으면 서버 AI 비서(mode=aiAsk) 호출
+        briefWrap.style.display = 'none';
+        answerWrap.style.display = 'block';
+        if (answerTitle) answerTitle.textContent = '🤖 AI 분석 중...';
+        if (answerBody) answerBody.textContent = '데이터를 조회하고 답변을 생성하고 있습니다.';
+
+        try {
+            const res = await fetch('Admin.wa?mode=aiAsk&q=' + encodeURIComponent(q), {
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+            const reply = data.answer || data.reply || data.message || data.text || '응답을 불러오지 못했습니다.';
+            if (answerTitle) answerTitle.textContent = '🤖 AI 검색 응답 ("' + q + '")';
+            if (answerBody) answerBody.textContent = reply;
+        } catch (err) {
+            if (answerTitle) answerTitle.textContent = '📋 AI 연결 지연 — 오늘의 운영 브리핑 표시';
+            answerWrap.style.display = 'none';
+            briefWrap.style.display = 'block';
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('#dashAiSearchBtn')) {
+            runDashAiSearch();
+            return;
+        }
+        if (e.target.closest('#dashAiResetBtn')) {
+            const input = document.getElementById('dashAiSearchInput');
+            const answerWrap = document.getElementById('dashAiAnswerWrap');
+            const briefWrap = document.getElementById('dashBriefingWrap');
+            const resetBtn = document.getElementById('dashAiResetBtn');
+            if (input) input.value = '';
+            if (answerWrap) answerWrap.style.display = 'none';
+            if (briefWrap) briefWrap.style.display = 'none';
+            if (resetBtn) resetBtn.style.display = 'none';
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.target && e.target.id === 'dashAiSearchInput' && e.key === 'Enter') {
+            e.preventDefault();
+            runDashAiSearch();
+        }
+    });
+})();
+
+document.addEventListener('click', function (e) {
+    const perfBtn = e.target.closest('[data-perf-tab]');
+    if (!perfBtn) return;
+
+    const target = perfBtn.dataset.perfTab;
+    const periodPanel = document.getElementById('perf-panel-period');
+    const categoryPanel = document.getElementById('perf-panel-category');
+    if (!periodPanel || !categoryPanel) return;
+
+    periodPanel.style.display = target === 'period' ? '' : 'none';
+    categoryPanel.style.display = target === 'category' ? '' : 'none';
+
+    document.querySelectorAll('[data-perf-tab]').forEach(function (btn) {
+        const isActive = btn.dataset.perfTab === target;
+        btn.classList.toggle('adm-btn-dark', isActive);
+        btn.classList.toggle('adm-btn-outline', !isActive);
+    });
+});
