@@ -626,43 +626,115 @@
             <%@ include file="includes/admin_purchase_history.jspf" %>
 
 <!-- 이상 거래(FDS) 모니터링 -->
-            <div class="adm-sub-panel" id="sub-fin-4">
-                <div class="adm-card">
-                    <div class="adm-card-head">
-                        <h3 class="adm-card-title">🚨 AI 이상 거래(FDS) 자동 탐지 목록</h3>
-                        <span class="adm-pill pill-bad">50만 원↑ 고액 · 3건↑ 반복 · 취소/환불 자동 감지</span>
-                    </div>
-                    <div class="adm-table-wrap">
-                        <table class="adm-table">
-                            <thead><tr><th>주문번호</th><th>위험 태그</th><th>서포터</th><th>프로젝트</th><th>결제금액</th><th>일시</th><th>조치</th></tr></thead>
-                            <tbody>
-                                <% if (anomalyOrders.isEmpty()) { %>
-                                    <tr><td colspan="7" class="adm-page-no-penalties">현재 이상 거래로 감지된 위험 주문이 없습니다.</td></tr>
-                                <% } else { for (String[] a : anomalyOrders) { %>
-                                    <tr>
-                                        <td>#<%= a[0] %></td>
-                                        <td><span class="adm-pill pill-bad"><%= esc(a[7]) %></span></td>
-                                        <td><strong><%= esc(a[2]) %></strong> (<%= esc(a[1]) %>)</td>
-                                        <td><%= esc(a[3]) %></td>
-                                        <td class="adm-page-penalty-value"><%= nf.format(parseLongSafe(a[4])) %>원</td>
-                                        <td class="adm-page-muted-cell"><%= esc(a[6]) %></td>
-                                        <td>
-                                            <form action="AdminStatusAction.wa" method="post">
-                                                <input type="hidden" name="cmd" value="ORDER_STATUS">
-                                                <input type="hidden" name="tab" value="finance">
-                                                <input type="hidden" name="sub" value="fin-4">
-                                                <input type="hidden" name="orderId" value="<%= a[0] %>">
-                                                <input type="hidden" name="payStatus" value="REFUNDED">
-                                                <button type="submit" class="adm-btn adm-btn-sm adm-btn-red">결제 보류/환불</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                <% }} %>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+<div class="adm-card">
+    <div class="adm-sub-panel" id="sub-fin-4">
+    	<div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:320px;">
+            <h3 class="adm-card-title" style="white-space:nowrap;">🚨 AI 이상 거래(FDS) 자동 탐지 목록</h3>
+            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:460px;">
+                <input type="text" id="fds-search" class="adm-search" style="flex:1;"
+                       placeholder="주문번호, 서포터, 프로젝트, 날짜 검색" data-admin-table="tbl-fin-4">
+                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
+                        data-search-run="fds-search" data-search-table="tbl-fin-4">조회</button>
+                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
+                        data-search-reset="fds-search" data-search-table="tbl-fin-4">초기화</button>
             </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="adm-pill pill-bad">1. 50만 원↑ 고액결제</span>
+            <span class="adm-pill pill-bad">2. 3건↑ 반복결제</span>
+            <span class="adm-pill pill-bad">3. 취소/환불 감지</span>
+        </div>
+    </div>
+
+    <div style="margin-bottom:10px; font-size:13px; color:#868e96;">
+        총 <strong><%= anomalyOrders.size() %></strong>건
+    </div>
+
+    <div class="adm-table-wrap">
+        <table class="adm-table" id="tbl-fin-4">
+            <thead>
+                <tr>
+                    <th>일시</th>
+                    <th>주문번호</th>
+                    <th>서포터</th>
+                    <th>프로젝트</th>
+                    <th>결제금액</th>
+                    <th>상태</th>
+                    <th>조치</th>
+                    <th>위험 태그</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (anomalyOrders.isEmpty()) { %>
+                    <tr><td colspan="8" class="adm-page-no-penalties">현재 이상 거래로 감지된 위험 주문이 없습니다.</td></tr>
+                <% } else {
+                    Map<String, Integer> fdsTitleToId = new HashMap<String, Integer>();
+                    for (ProductDTO fp : allProjects) {
+                        if (fp.getTitle() != null) {
+                            fdsTitleToId.put(fp.getTitle().trim(), fp.getId());
+                        }
+                    }
+                    for (String[] a : anomalyOrders) {
+                        String fdsPaySt = (a.length > 5 && a[5] != null) ? a[5].toUpperCase() : "";
+                        boolean isFdsCanceled = "REFUNDED".equals(fdsPaySt) || "CANCELED".equals(fdsPaySt) || "CANCEL".equals(fdsPaySt);
+                        Integer fdsPid = (a[3] != null) ? fdsTitleToId.get(a[3].trim()) : null;
+                        String rawTag = (a[7] != null) ? a[7] : "";
+                        boolean isHighAmt = rawTag.contains("고액") || parseLongSafe(a[4]) >= 500000L;
+                        boolean isRepeat  = rawTag.contains("반복");
+                        boolean isRefund  = rawTag.contains("취소") || rawTag.contains("환불") || isFdsCanceled;
+                %>
+                    <tr>
+                        <td class="adm-page-muted-nowrap"><%= esc(a[6]) %></td>
+                        <td><strong>#<%= a[0] %></strong></td>
+                        <td><strong><%= esc(a[2]) %></strong> (<%= esc(a[1]) %>)</td>
+                        <td>
+                            <% if (fdsPid != null) { %>
+                                <a href="Detail.wa?id=<%= fdsPid %>" class="adm-page-performance-link"><%= esc(a[3]) %></a>
+                            <% } else { %>
+                                <%= esc(a[3]) %>
+                            <% } %>
+                        </td>
+                        <td class="adm-page-penalty-value"><%= nf.format(parseLongSafe(a[4])) %>원</td>
+                        <td>
+                            <span class="adm-pill <%= isFdsCanceled ? "pill-bad" : "pill-ok" %>">
+                                <%= isFdsCanceled ? "예약 취소됨" : "예약 승인됨" %>
+                            </span>
+                        </td>
+                        <td>
+                            <form action="AdminStatusAction.wa" method="post" class="adm-page-penalty-actions">
+                                <input type="hidden" name="cmd" value="ORDER_STATUS">
+                                <input type="hidden" name="tab" value="finance">
+                                <input type="hidden" name="sub" value="fin-4">
+                                <input type="hidden" name="orderId" value="<%= a[0] %>">
+                                <button type="submit" name="payStatus" value="REFUNDED"
+                                        class="adm-btn adm-btn-sm adm-btn-red"
+                                        onclick="return confirm('주문 #<%= a[0] %>의 결제 예약을 취소하시겠습니까?');">
+                                    결제 예약 취소
+                                </button>
+                                <button type="submit" name="payStatus" value="SUCCESS"
+                                        class="adm-btn adm-btn-sm adm-btn-green"
+                                        onclick="return confirm('주문 #<%= a[0] %>의 결제 예약을 승인(복구)하시겠습니까?');">
+                                    결제 예약 승인
+                                </button>
+                            </form>
+                        </td>
+                        <td>
+                            <div style="display:flex; flex-direction:column; align-items:flex-start; gap:4px;">
+                                <% if (isHighAmt) { %><span class="adm-pill pill-bad">1. 고액결제</span><% } %>
+                                <% if (isRepeat)  { %><span class="adm-pill pill-bad">2. 반복결제</span><% } %>
+                                <% if (isRefund)  { %><span class="adm-pill pill-bad">3. 취소/환불</span><% } %>
+                                <% if (!isHighAmt && !isRepeat && !isRefund) { %>
+                                    <span class="adm-pill pill-bad"><%= esc(rawTag) %></span>
+                                <% } %>
+                            </div>
+                        </td>
+                    </tr>
+                <% }} %>
+            </tbody>
+        </table>
+    </div>
+</div>
         </section>
 
 
@@ -688,14 +760,21 @@
             <!-- 서포터 목록 -->
             <div class="adm-sub-panel" id="sub-crm-1">
                 <div class="adm-card">
-                    <div class="adm-toolbar">
-                        <h3 class="adm-card-title">전체 서포터 목록 (<%= memberList.size() %>명)</h3>
-                        <div class="adm-member-search">
-                            <input type="search" class="adm-search" id="supporter-search" aria-label="서포터 아이디 또는 이름" placeholder="아이디, 이름 검색" data-admin-table="tbl-crm-1">
-                            <% if (canViewWithdrawn) { %>
-                                <a class="adm-btn adm-btn-sm adm-btn-outline" id="withdrawn-search-link" href="Admin.wa?tab=crm&amp;sub=crm-5">탈퇴유저에서 찾기</a>
-                            <% } %>
-                        </div>
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
+                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
+                            <h3 class="adm-card-title" style="white-space:nowrap;">전체 서포터 목록 (<%= memberList.size() %>명)</h3>
+                            	<div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
+                                <input type="search" class="adm-search" id="supporter-search" style="flex:1;"
+                                       aria-label="서포터 아이디 또는 이름" placeholder="아이디, 이름 검색" data-admin-table="tbl-crm-1">
+                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
+                                        data-search-run="supporter-search" data-search-table="tbl-crm-1">조회</button>
+                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
+                                        data-search-reset="supporter-search" data-search-table="tbl-crm-1">초기화</button>
+                            </div>
+                            </div>
+                        <% if (canViewWithdrawn) { %>
+                            <a class="adm-btn adm-btn-sm adm-btn-outline" id="withdrawn-search-link" style="white-space:nowrap;" href="Admin.wa?tab=crm&amp;sub=crm-5">탈퇴유저에서 찾기</a>
+                        <% } %>
                     </div>
                     <div class="adm-table-wrap">
                         <table class="adm-table" id="tbl-crm-1">
@@ -723,9 +802,21 @@
             <!-- 메이커 관리 -->
             <div class="adm-sub-panel" id="sub-crm-2">
                 <div class="adm-card">
-                    <div class="adm-card-head"><h3 class="adm-card-title">입점 메이커별 성과 현황 (<%= makerList.size() %>팀)</h3></div>
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
+                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
+                            <h3 class="adm-card-title" style="white-space:nowrap;">입점 메이커별 성과 현황 (<%= makerList.size() %>팀)</h3>
+                            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
+                                <input type="search" class="adm-search" id="maker-search" style="flex:1;"
+                                       placeholder="메이커명 검색" data-admin-table="tbl-crm-2">
+                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
+                                        data-search-run="maker-search" data-search-table="tbl-crm-2">조회</button>
+                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
+                                        data-search-reset="maker-search" data-search-table="tbl-crm-2">초기화</button>
+                            </div>
+                        </div>
+                    </div>
                     <div class="adm-table-wrap">
-                        <table class="adm-table">
+                        <table class="adm-table" id="tbl-crm-2">
                             <thead><tr><th>메이커명</th><th>등록 프로젝트</th><th>누적 모금액</th><th>평균 달성률</th><th>총 서포터</th></tr></thead>
                             <tbody>
                                 <% for (String[] mk : makerList) { %>
@@ -746,9 +837,21 @@
             <!-- 악성 유저 제재 -->
             <div class="adm-sub-panel" id="sub-crm-4">
                 <div class="adm-card">
-                    <div class="adm-card-head"><h3 class="adm-card-title">회원 계정 상태 제어 (정상 / 일시정지 / 영구제재)</h3></div>
+                   <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
+                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
+                            <h3 class="adm-card-title" style="white-space:nowrap;">회원 계정 상태 제어</h3>
+                            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
+                                <input type="search" class="adm-search" id="penalty-search" style="flex:1;"
+                                       placeholder="아이디, 이름, 상태 검색" data-admin-table="tbl-crm-4">
+                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
+                                        data-search-run="penalty-search" data-search-table="tbl-crm-4">조회</button>
+                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
+                                        data-search-reset="penalty-search" data-search-table="tbl-crm-4">초기화</button>
+                            </div>
+                        </div>
+                    </div>
                     <div class="adm-table-wrap">
-                        <table class="adm-table">
+                        <table class="adm-table" id="tbl-crm-4">
                             <thead><tr><th>회원</th><th>현재 상태</th><th>제재 / 해제 조치</th></tr></thead>
                             <tbody>
                                 <% for (String[] m : memberList) {
@@ -778,14 +881,18 @@
             <% if (withdrawnPage != null) { %>
             <div class="adm-sub-panel" id="sub-crm-5">
                 <div class="adm-card">
-                    <div class="adm-toolbar">
-                        <h3 class="adm-card-title">탈퇴유저 목록</h3>
-                        <form method="get" action="Admin.wa" class="adm-member-search">
-                            <input type="hidden" name="tab" value="crm">
-                            <input type="hidden" name="sub" value="crm-5">
-                            <input type="search" name="withdrawnKeyword" class="adm-search" value="<%= esc(withdrawnKeyword) %>" maxlength="100" aria-label="탈퇴유저 아이디 또는 이름" placeholder="아이디, 이름 검색">
-                            <button type="submit" class="adm-btn adm-btn-dark">검색</button>
-                        </form>
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
+                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
+                            <h3 class="adm-card-title" style="white-space:nowrap;">탈퇴유저 목록</h3>
+                            	<form method="get" action="Admin.wa" style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
+                                <input type="hidden" name="tab" value="crm">
+                                <input type="hidden" name="sub" value="crm-5">
+                                <input type="search" name="withdrawnKeyword" class="adm-search" style="flex:1;"
+                                       value="<%= esc(withdrawnKeyword) %>" maxlength="100" aria-label="탈퇴유저 아이디 또는 이름" placeholder="아이디, 이름 검색">
+                                <button type="submit" class="adm-btn adm-btn-dark" style="white-space:nowrap;">조회</button>
+                                <a href="Admin.wa?tab=crm&amp;sub=crm-5" class="adm-btn adm-btn-outline" style="white-space:nowrap;">초기화</a>
+                            </form>
+                        </div>
                     </div>
                     <% if (withdrawnMembers == null) { %>
                         <p role="alert" class="adm-analytics-error">탈퇴 기록을 조회하지 못했습니다. 다시 검색해 주세요.</p>
@@ -1790,6 +1897,6 @@
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_charts.js?v=4"></script>
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_purchase.js?v=2"></script>
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_settlement.js?v=2"></script>
-<script src="<%= request.getContextPath() %>/js/wadiz_admin.js?v=1"></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_admin.js?v=3"></script>
 </body>
 </html>
