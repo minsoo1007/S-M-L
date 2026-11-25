@@ -590,3 +590,149 @@ document.addEventListener('click', function (e) {
         }
     }
 });
+document.addEventListener('click', function (e) {
+    const openBtn = e.target.closest('[data-fds-modal-open]');
+    if (openBtn) {
+        const modal = document.getElementById('fdsActionModal');
+        if (!modal) return;
+
+        const targetStatus = openBtn.dataset.fdsModalOpen; // REFUNDED or SUCCESS
+        const isCancel = targetStatus === 'REFUNDED';
+
+        document.getElementById('fdsOrderIdText').textContent = '주문 #' + openBtn.dataset.orderId;
+        document.getElementById('fdsModalProject').textContent = openBtn.dataset.project || '';
+        document.getElementById('fdsModalSupporter').textContent = openBtn.dataset.supporter || '';
+        document.getElementById('fdsModalAmount').textContent = openBtn.dataset.amount || '';
+        document.getElementById('fdsModalDate').textContent = openBtn.dataset.date || '';
+
+        const actionBadge = document.getElementById('fdsActionBadge');
+        actionBadge.textContent = isCancel ? '결제 예약 취소' : '결제 예약 승인';
+        actionBadge.className = 'adm-pill ' + (isCancel ? 'pill-bad' : 'pill-ok');
+
+        const stateBadge = document.getElementById('fdsStateBadge');
+        stateBadge.textContent = openBtn.dataset.state || '';
+        stateBadge.className = 'adm-pill ' + (openBtn.dataset.state === '예약 취소됨' ? 'pill-bad' : 'pill-ok');
+
+        document.getElementById('fdsFormOrderId').value = openBtn.dataset.orderId || '';
+        document.getElementById('fdsFormPayStatus').value = targetStatus;
+
+        const reasonInput = document.getElementById('fdsReasonInput');
+        reasonInput.value = '';
+        reasonInput.placeholder = isCancel
+            ? '결제 예약을 취소하는 사유를 입력하세요. (예: 고액 이상 거래 의심)'
+            : '결제 예약을 승인(복구)하는 사유를 입력하세요. (예: 본인 확인 완료)';
+
+        const submitBtn = document.getElementById('fdsSubmitBtn');
+        submitBtn.textContent = isCancel ? '결제 예약 취소 확정' : '결제 예약 승인 확정';
+        submitBtn.className = 'adm-btn ' + (isCancel ? 'adm-btn-red' : 'adm-btn-green');
+
+        modal.classList.add('open', 'show', 'active');
+        modal.style.display = 'flex';
+        setTimeout(function () { reasonInput.focus(); }, 50);
+        return;
+    }
+
+    const closeBtn = e.target.closest('[data-fds-modal-close]');
+    const modal = document.getElementById('fdsActionModal');
+    if (closeBtn || (modal && e.target === modal)) {
+        if (modal) {
+            modal.classList.remove('open', 'show', 'active');
+            modal.style.display = 'none';
+        }
+    }
+});
+
+document.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'fdsActionForm') {
+        const modal = document.getElementById('fdsActionModal');
+        if (modal) {
+            modal.classList.remove('open', 'show', 'active');
+            modal.style.display = 'none';
+        }
+    }
+});
+
+document.addEventListener('click', function (e) {
+    // 1:1 문의 / 신고 모달 열기
+    const csBtn = e.target.closest('[data-cs-modal-open]');
+    if (csBtn) {
+        const modal = document.getElementById('csAnswerModal');
+        if (!modal) return;
+
+        const isReport = csBtn.dataset.csModalOpen === 'REPORT';
+        const isWaiting = csBtn.dataset.status === '답변 대기';
+
+        document.getElementById('csModalTypeTitle').textContent = isReport ? '🚨 신고 접수 상세' : '💬 1:1 문의 상세';
+
+        const catBadge = document.getElementById('csModalCatBadge');
+        catBadge.textContent = csBtn.dataset.cat || '';
+        catBadge.className = 'adm-pill ' + (isReport ? 'pill-bad' : 'pill-gray');
+
+        const stateBadge = document.getElementById('csModalStateBadge');
+        stateBadge.textContent = csBtn.dataset.status || '';
+        stateBadge.className = 'adm-pill ' + (isWaiting ? 'pill-warn' : 'pill-ok');
+
+        document.getElementById('csModalTitle').textContent = csBtn.dataset.title || '';
+        document.getElementById('csModalMeta').textContent = (csBtn.dataset.writer || '') + ' · ' + (csBtn.dataset.date || '');
+        document.getElementById('csModalContent').textContent = csBtn.dataset.content || '';
+
+        document.getElementById('csFormCmd').value = isReport ? 'REPORT_ANSWER' : 'QNA_ANSWER';
+        document.getElementById('csFormSub').value = isReport ? 'cs-4' : 'cs-1';
+
+        const targetIdInput = document.getElementById('csFormTargetId');
+        targetIdInput.name = isReport ? 'reportId' : 'qnaId';
+        targetIdInput.value = csBtn.dataset.id || '';
+
+        const textarea = modal.querySelector('textarea[name="answer"]');
+        textarea.id = 'qna-ans-' + (csBtn.dataset.qid || 'modal');
+        textarea.value = csBtn.dataset.answer || '';
+
+        const aiBtn = document.getElementById('csModalAiBtn');
+        aiBtn.dataset.qid = csBtn.dataset.qid || 'modal';
+        aiBtn.dataset.cat = csBtn.dataset.cat || '';
+        aiBtn.dataset.title = csBtn.dataset.title || '';
+        aiBtn.dataset.content = csBtn.dataset.content || '';
+
+        modal.classList.add('open', 'show', 'active');
+        modal.style.display = 'flex';
+        return;
+    }
+
+    const csModal = document.getElementById('csAnswerModal');
+    if (e.target.closest('[data-cs-modal-close]') || (csModal && e.target === csModal)) {
+        if (csModal) {
+            csModal.classList.remove('open', 'show', 'active');
+            csModal.style.display = 'none';
+        }
+        return;
+    }
+
+    // 리뷰 상세/삭제 모달 열기
+    const rvBtn = e.target.closest('[data-review-modal-open]');
+    if (rvBtn) {
+        const modal = document.getElementById('csReviewModal');
+        if (!modal) return;
+
+        const star = parseInt(rvBtn.dataset.star || '5', 10);
+        const starBadge = document.getElementById('rvModalStarBadge');
+        starBadge.textContent = '★ ' + star + '점';
+        starBadge.className = 'adm-pill ' + (star <= 2 ? 'pill-bad' : 'pill-ok');
+
+        document.getElementById('rvModalProject').textContent = rvBtn.dataset.project || '';
+        document.getElementById('rvModalMeta').textContent = (rvBtn.dataset.writer || '') + ' · ' + (rvBtn.dataset.date || '');
+        document.getElementById('rvModalContent').textContent = rvBtn.dataset.content || '';
+        document.getElementById('rvFormCommentId').value = rvBtn.dataset.commentId || '';
+
+        modal.classList.add('open', 'show', 'active');
+        modal.style.display = 'flex';
+        return;
+    }
+
+    const rvModal = document.getElementById('csReviewModal');
+    if (e.target.closest('[data-review-modal-close]') || (rvModal && e.target === rvModal)) {
+        if (rvModal) {
+            rvModal.classList.remove('open', 'show', 'active');
+            rvModal.style.display = 'none';
+        }
+    }
+});

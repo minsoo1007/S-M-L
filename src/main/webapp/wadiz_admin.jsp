@@ -702,22 +702,30 @@
                             </span>
                         </td>
                         <td>
-                            <form action="AdminStatusAction.wa" method="post" class="adm-page-penalty-actions">
-                                <input type="hidden" name="cmd" value="ORDER_STATUS">
-                                <input type="hidden" name="tab" value="finance">
-                                <input type="hidden" name="sub" value="fin-4">
-                                <input type="hidden" name="orderId" value="<%= a[0] %>">
-                                <button type="submit" name="payStatus" value="REFUNDED"
-                                        class="adm-btn adm-btn-sm adm-btn-red"
-                                        onclick="return confirm('주문 #<%= a[0] %>의 결제 예약을 취소하시겠습니까?');">
-                                    결제 예약 취소
-                                </button>
-                                <button type="submit" name="payStatus" value="SUCCESS"
-                                        class="adm-btn adm-btn-sm adm-btn-green"
-                                        onclick="return confirm('주문 #<%= a[0] %>의 결제 예약을 승인(복구)하시겠습니까?');">
-                                    결제 예약 승인
-                                </button>
-                            </form>
+                            <div class="adm-page-penalty-actions">
+    							<button type="button"
+          						class="adm-btn adm-btn-sm adm-btn-red"
+            					data-fds-modal-open="REFUNDED"
+            					data-order-id="<%= a[0] %>"
+            					data-supporter="<%= esc(a[2]) %> (<%= esc(a[1]) %>)"
+            					data-project="<%= esc(a[3]) %>"
+            					data-amount="<%= nf.format(parseLongSafe(a[4])) %>원"
+            					data-date="<%= esc(a[6]) %>"
+            					data-state="<%= isFdsCanceled ? "예약 취소됨" : "예약 승인됨" %>">
+        						결제 예약 취소
+    							</button>
+    							<button type="button"
+            					class="adm-btn adm-btn-sm adm-btn-green"
+            					data-fds-modal-open="SUCCESS"
+            					data-order-id="<%= a[0] %>"
+           						data-supporter="<%= esc(a[2]) %> (<%= esc(a[1]) %>)"
+            					data-project="<%= esc(a[3]) %>"
+            					data-amount="<%= nf.format(parseLongSafe(a[4])) %>원"
+            					data-date="<%= esc(a[6]) %>"
+            					data-state="<%= isFdsCanceled ? "예약 취소됨" : "예약 승인됨" %>">
+        						결제 예약 승인
+    						</button>
+						</div>
                         </td>
                         <td>
                             <div style="display:flex; flex-direction:column; align-items:flex-start; gap:4px;">
@@ -951,80 +959,155 @@
                 <button type="button" class="adm-sub-btn" id="subbtn-cs-1" data-admin-action="sub" data-admin-tab="cs" data-admin-sub="cs-1">1:1 문의 (AI 답변)</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-cs-2" data-admin-action="sub" data-admin-tab="cs" data-admin-sub="cs-2">리뷰 관리</button>
                 <button type="button" class="adm-sub-btn" id="subbtn-cs-3" data-admin-action="sub" data-admin-tab="cs" data-admin-sub="cs-3">공지 · FAQ</button>
-                <button type="button" class="adm-sub-btn" id="subbtn-cs-4" data-admin-action="sub" data-admin-tab="cs" data-admin-sub="cs-4">신고 · 분쟁 조정</button>
+                <button type="button" class="adm-sub-btn" id="subbtn-cs-4" data-admin-action="sub" data-admin-tab="cs" data-admin-sub="cs-4">신고</button>
             </div>
 
-            <!-- 1:1 문의 -->
+            <!-- 1:1 문의 (한 줄 목록 + 클릭 시 답변 모달) -->
             <div class="adm-sub-panel" id="sub-cs-1">
-                <% if (qnaLogs.isEmpty()) { %>
-                    <div class="adm-card adm-page-community-empty">접수된 1:1 문의가 없습니다.</div>
-                <% } else { for (String[] q : qnaLogs) {
-                    boolean waiting = "WAITING".equalsIgnoreCase(q[7]);
-                %>
-                    <div class="adm-card">
-                        <div class="adm-card-head">
-                            <div>
-                                <span class="adm-pill <%= waiting ? "pill-warn" : "pill-ok" %>"><%= waiting ? "답변 대기" : "답변 완료" %></span>
-                                <span class="adm-pill pill-gray"><%= esc(q[1]) %></span>
-                                <strong class="adm-page-content-author"><%= esc(q[4]) %></strong>
+                <div class="adm-card">
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
+                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
+                            <h3 class="adm-card-title" style="white-space:nowrap;">1:1 문의 목록 (<%= qnaLogs.size() %>건)</h3>
+                            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
+                                <input type="text" id="cs-qna-search" class="adm-search" style="flex:1;"
+                                       placeholder="제목, 분류, 작성자, 상태 검색" data-admin-table="tbl-cs-1">
+                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
+                                        data-search-run="cs-qna-search" data-search-table="tbl-cs-1">조회</button>
+                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
+                                        data-search-reset="cs-qna-search" data-search-table="tbl-cs-1">초기화</button>
                             </div>
-                            <span class="adm-page-muted-cell"><%= esc(q[3]) %>(<%= esc(q[2]) %>) · <%= esc(q[8]) %></span>
                         </div>
-                        <p class="adm-page-community-text"><%= esc(q[5]) %></p>
-
-                        <form action="AdminStatusAction.wa" method="post">
-                            <input type="hidden" name="cmd" value="QNA_ANSWER">
-                            <input type="hidden" name="tab" value="cs">
-                            <input type="hidden" name="sub" value="cs-1">
-                            <input type="hidden" name="qnaId" value="<%= q[0] %>">
-                            <textarea name="answer" id="qna-ans-<%= q[0] %>" class="adm-textarea" placeholder="답변을 입력하거나 우측 [AI 답변 자동 작성] 버튼을 누르세요."><%= esc(q[6]) %></textarea>
-                            <div class="adm-page-community-actions">
-                                <button type="button" class="adm-btn adm-btn-sm adm-btn-purple"
-                                        data-qid="<%= q[0] %>"
-                                        data-cat="<%= esc(q[1]) %>"
-                                        data-title="<%= esc(q[4]) %>"
-                                        data-content="<%= esc(q[5]) %>"
-                                        data-admin-action="cs-draft">
-                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI 답변 자동 작성
-                                </button>
-                                <button type="submit" class="adm-btn adm-btn-sm adm-btn-blue">답변 등록</button>
-                            </div>
-                        </form>
                     </div>
-                <% }} %>
+                    <div class="adm-table-wrap">
+                        <table class="adm-table" id="tbl-cs-1">
+                            <thead>
+                                <tr>
+                                    <th>일시</th>
+                                    <th>상태</th>
+                                    <th>분류</th>
+                                    <th>문의 제목</th>
+                                    <th>작성자</th>
+                                    <th>관리</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (qnaLogs.isEmpty()) { %>
+                                    <tr><td colspan="6" class="adm-page-community-empty">접수된 1:1 문의가 없습니다.</td></tr>
+                                <% } else { for (String[] q : qnaLogs) {
+                                    boolean waiting = "WAITING".equalsIgnoreCase(q[7]);
+                                %>
+                                    <tr>
+                                        <td class="adm-page-muted-nowrap"><%= esc(q[8]) %></td>
+                                        <td><span class="adm-pill <%= waiting ? "pill-warn" : "pill-ok" %>"><%= waiting ? "답변 대기" : "답변 완료" %></span></td>
+                                        <td><span class="adm-pill pill-gray"><%= esc(q[1]) %></span></td>
+                                        <td>
+                                            <button type="button"
+                                                    style="background:none; border:none; padding:0; font:inherit; font-weight:700; color:#212529; cursor:pointer; text-align:left;"
+                                                    data-cs-modal-open="QNA"
+                                                    data-id="<%= q[0] %>"
+                                                    data-qid="<%= q[0] %>"
+                                                    data-cat="<%= esc(q[1]) %>"
+                                                    data-writer="<%= esc(q[3]) %> (<%= esc(q[2]) %>)"
+                                                    data-date="<%= esc(q[8]) %>"
+                                                    data-status="<%= waiting ? "답변 대기" : "답변 완료" %>"
+                                                    data-title="<%= esc(q[4]) %>"
+                                                    data-content="<%= esc(q[5]) %>"
+                                                    data-answer="<%= esc(q[6]) %>">
+                                                <%= esc(q[4]) %>
+                                            </button>
+                                        </td>
+                                        <td><strong><%= esc(q[3]) %></strong> (<%= esc(q[2]) %>)</td>
+                                        <td>
+                                            <button type="button"
+                                                    class="adm-btn adm-btn-sm <%= waiting ? "adm-btn-blue" : "adm-btn-outline" %>"
+                                                    data-cs-modal-open="QNA"
+                                                    data-id="<%= q[0] %>"
+                                                    data-qid="<%= q[0] %>"
+                                                    data-cat="<%= esc(q[1]) %>"
+                                                    data-writer="<%= esc(q[3]) %> (<%= esc(q[2]) %>)"
+                                                    data-date="<%= esc(q[8]) %>"
+                                                    data-status="<%= waiting ? "답변 대기" : "답변 완료" %>"
+                                                    data-title="<%= esc(q[4]) %>"
+                                                    data-content="<%= esc(q[5]) %>"
+                                                    data-answer="<%= esc(q[6]) %>">
+                                                <%= waiting ? "답변 작성" : "내용/수정" %>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                <% }} %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
-            <!-- 리뷰 관리 -->
+            <!-- 리뷰 관리 (한 줄 목록 + 클릭 시 상세/삭제 모달) -->
             <div class="adm-sub-panel" id="sub-cs-2">
                 <div class="adm-card">
-                    <div class="adm-toolbar">
-                        <h3 class="adm-card-title">서포터 리뷰 · 프로젝트 댓글 통합 관리 (<%= commentLogs.size() %>건)</h3>
-                        <input type="text" class="adm-search" placeholder="🔍 작성자, 내용 검색..." data-admin-table="tbl-cs-2">
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
+                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
+                            <h3 class="adm-card-title" style="white-space:nowrap;">서포터 리뷰 · 댓글 관리 (<%= commentLogs.size() %>건)</h3>
+                            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
+                                <input type="text" id="cs-review-search" class="adm-search" style="flex:1;"
+                                       placeholder="작성자, 프로젝트, 내용 검색" data-admin-table="tbl-cs-2">
+                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
+                                        data-search-run="cs-review-search" data-search-table="tbl-cs-2">조회</button>
+                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
+                                        data-search-reset="cs-review-search" data-search-table="tbl-cs-2">초기화</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="adm-table-wrap">
                         <table class="adm-table" id="tbl-cs-2">
-                            <thead><tr><th>별점</th><th>작성자</th><th>대상 프로젝트</th><th>내용</th><th>일시</th><th>삭제</th></tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>일시</th>
+                                    <th>별점</th>
+                                    <th>작성자</th>
+                                    <th>대상 프로젝트</th>
+                                    <th>내용</th>
+                                    <th>관리</th>
+                                </tr>
+                            </thead>
                             <tbody>
-                                <% for (String[] c : commentLogs) {
+                                <% if (commentLogs.isEmpty()) { %>
+                                    <tr><td colspan="6" class="adm-page-community-empty">등록된 리뷰가 없습니다.</td></tr>
+                                <% } else { for (String[] c : commentLogs) {
                                     int star = parseIntSafe(c[5]);
                                 %>
                                     <tr>
+                                        <td class="adm-page-muted-nowrap"><%= esc(c[7]) %></td>
                                         <td><span class="adm-pill <%= star <= 2 ? "pill-bad" : "pill-ok" %>">★ <%= star %>점</span></td>
                                         <td><strong><%= esc(c[4]) %></strong> (<%= esc(c[3]) %>)</td>
                                         <td><%= esc(c[2]) %></td>
-                                        <td><%= esc(c[6]) %></td>
-                                        <td class="adm-page-muted-nowrap"><%= esc(c[7]) %></td>
                                         <td>
-                                            <form action="AdminStatusAction.wa" method="post" data-admin-confirm="이 리뷰를 삭제할까요?">
-                                                <input type="hidden" name="cmd" value="COMMENT_DELETE">
-                                                <input type="hidden" name="tab" value="cs">
-                                                <input type="hidden" name="sub" value="cs-2">
-                                                <input type="hidden" name="commentId" value="<%= c[0] %>">
-                                                <button type="submit" class="adm-btn adm-btn-sm adm-btn-red">삭제</button>
-                                            </form>
+                                            <button type="button"
+                                                    style="background:none; border:none; padding:0; font:inherit; color:#212529; cursor:pointer; text-align:left;"
+                                                    data-review-modal-open
+                                                    data-comment-id="<%= c[0] %>"
+                                                    data-star="<%= star %>"
+                                                    data-writer="<%= esc(c[4]) %> (<%= esc(c[3]) %>)"
+                                                    data-project="<%= esc(c[2]) %>"
+                                                    data-content="<%= esc(c[6]) %>"
+                                                    data-date="<%= esc(c[7]) %>">
+                                                <%= esc(c[6]) %>
+                                            </button>
+                                        </td>
+                                        <td>
+                                            <button type="button"
+                                                    class="adm-btn adm-btn-sm adm-btn-outline"
+                                                    data-review-modal-open
+                                                    data-comment-id="<%= c[0] %>"
+                                                    data-star="<%= star %>"
+                                                    data-writer="<%= esc(c[4]) %> (<%= esc(c[3]) %>)"
+                                                    data-project="<%= esc(c[2]) %>"
+                                                    data-content="<%= esc(c[6]) %>"
+                                                    data-date="<%= esc(c[7]) %>">
+                                                상세 / 삭제
+                                            </button>
                                         </td>
                                     </tr>
-                                <% } %>
+                                <% }} %>
                             </tbody>
                         </table>
                     </div>
@@ -1061,19 +1144,42 @@
                 </div>
 
                 <div class="adm-card">
-                    <div class="adm-card-head"><h3 class="adm-card-title">등록된 공지 · FAQ 목록</h3></div>
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
+                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
+                            <h3 class="adm-card-title" style="white-space:nowrap;">등록된 공지 · FAQ 목록 (<%= noticeList.size() %>건)</h3>
+                            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
+                                <input type="text" id="cs-notice-search" class="adm-search" style="flex:1;"
+                                       placeholder="구분, 제목, 내용 검색" data-admin-table="tbl-cs-3">
+                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
+                                        data-search-run="cs-notice-search" data-search-table="tbl-cs-3">조회</button>
+                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
+                                        data-search-reset="cs-notice-search" data-search-table="tbl-cs-3">초기화</button>
+                            </div>
+                        </div>
+                    </div>
                     <div class="adm-table-wrap">
-                        <table class="adm-table">
-                            <thead><tr><th>구분</th><th>제목 / 내용</th><th>등록일</th><th>관리</th></tr></thead>
+                        <table class="adm-table" id="tbl-cs-3">
+                            <thead><tr><th>등록일</th><th>구분</th><th>제목 / 내용</th><th>관리</th></tr></thead>
                             <tbody>
-                                <% for (String[] n : noticeList) { %>
+                                <% if (noticeList.isEmpty()) { %>
+                                    <tr><td colspan="4" class="adm-page-community-empty">등록된 공지 · FAQ가 없습니다.</td></tr>
+                                <% } else { for (String[] n : noticeList) { %>
                                     <tr>
+                                        <td class="adm-page-muted-nowrap"><%= esc(n[5]) %></td>
                                         <td>
                                             <span class="adm-pill <%= "NOTICE".equals(n[1]) ? "pill-info" : "pill-purple" %>"><%= esc(n[1]) %></span>
                                             <% if ("1".equals(n[4])) { %><span class="adm-pill pill-warn">고정</span><% } %>
                                         </td>
-                                        <td><strong><%= esc(n[2]) %></strong><div class="adm-page-comment-meta"><%= esc(n[3]) %></div></td>
-                                        <td class="adm-page-muted-nowrap"><%= esc(n[5]) %></td>
+                                        <td>
+                                            
+                                               class="adm-page-performance-link" style="font-weight:700;">
+                                                <%= esc(n[2]) %>
+                                            <a href="Support.wa?tab=<%= "FAQ".equalsIgnoreCase(n[1]) ? "faq" : "notice" %>&amp;noticeId=<%= esc(n[0]) %>"
+                                               class="adm-page-performance-link" style="font-weight:700;">
+                                                <%= esc(n[2]) %>
+                                            </a>
+                                            <div class="adm-page-comment-meta"><%= esc(n[3]) %></div>
+                                        </td>
                                         <td>
                                             <form action="AdminStatusAction.wa" method="post" data-admin-confirm="삭제할까요?">
                                                 <input type="hidden" name="cmd" value="NOTICE_DELETE">
@@ -1084,81 +1190,83 @@
                                             </form>
                                         </td>
                                     </tr>
-                                <% } %>
+                                <% }} %>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- 분쟁 조정 -->
+            <!-- 신고 관리 (분쟁 조정 제거, 한 줄 목록 + 클릭 시 답변 모달) -->
             <div class="adm-sub-panel" id="sub-cs-4">
-            <!-- 신고 접수 · 답변 관리 (1:1 문의와 동일 방식) -->
-                <div class="adm-card adm-page-inquiry-card">
-                    <div class="adm-card-head">
-                        <h3 class="adm-card-title">🚨 신고 접수 · 답변 관리 (<%= reportLogs.size() %>건)</h3>
-                        <span class="adm-pill pill-bad">신고 접수 내역 직접 답변</span>
-                    </div>
-                    <% if (reportLogs.isEmpty()) { %>
-                        <div class="adm-page-inquiry-empty">접수된 신고 내역이 없습니다.</div>
-                    <% } else { for (String[] r : reportLogs) {
-                        boolean rWaiting = "WAITING".equalsIgnoreCase(r[7]);
-                    %>
-                        <div class="adm-page-inquiry-item">
-                            <div class="adm-card-head adm-page-inquiry-heading">
-                                <div>
-                                    <span class="adm-pill <%= rWaiting ? "pill-warn" : "pill-ok" %>"><%= rWaiting ? "답변 대기" : "답변 완료" %></span>
-                                    <span class="adm-pill pill-bad"><%= esc(r[1]) %></span>
-                                    <strong class="adm-page-content-author"><%= esc(r[4]) %></strong>
-                                </div>
-                                <span class="adm-page-muted-cell">신고자: <%= esc(r[3]) %>(<%= esc(r[2]) %>) · <%= esc(r[8]) %></span>
-                            </div>
-                            <p class="adm-page-inquiry-text"><%= esc(r[5]) %></p>
-
-                            <form action="AdminStatusAction.wa" method="post">
-                                <input type="hidden" name="cmd" value="REPORT_ANSWER">
-                                <input type="hidden" name="tab" value="cs">
-                                <input type="hidden" name="sub" value="cs-4">
-                                <input type="hidden" name="reportId" value="<%= r[0] %>">
-                                <textarea name="answer" id="qna-ans-rep-<%= r[0] %>" class="adm-textarea" placeholder="신고 처리 결과 및 답변을 입력하세요."><%= esc(r[6]) %></textarea>
-                                <div class="adm-page-community-actions">
-                                    <button type="button" class="adm-btn adm-btn-sm adm-btn-purple"
-                                            data-qid="rep-<%= r[0] %>"
-                                            data-cat="<%= esc(r[1]) %>"
-                                            data-title="<%= esc(r[4]) %>"
-                                            data-content="<%= esc(r[5]) %>"
-                                            data-admin-action="cs-draft">
-                                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI 답변 자동 작성
-                                    </button>
-                                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-blue">답변 등록</button>
-                                </div>
-                            </form>
-                        </div>
-                    <% }} %>
-                </div>
                 <div class="adm-card">
-                    <div class="adm-card-head">
-                        <h3 class="adm-card-title">⚖️ 분쟁 · 불만 우선 처리 센터</h3>
-                        <span class="adm-pill pill-bad">저평점(1~2점) 리뷰 + 미처리 문의 자동 추출</span>
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
+                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
+                            <h3 class="adm-card-title" style="white-space:nowrap;">🚨 신고 접수 · 답변 관리 (<%= reportLogs.size() %>건)</h3>
+                            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
+                                <input type="text" id="cs-report-search" class="adm-search" style="flex:1;"
+                                       placeholder="유형, 제목, 신고자, 상태 검색" data-admin-table="tbl-cs-4">
+                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
+                                        data-search-run="cs-report-search" data-search-table="tbl-cs-4">조회</button>
+                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
+                                        data-search-reset="cs-report-search" data-search-table="tbl-cs-4">초기화</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="adm-table-wrap">
-                        <table class="adm-table">
-                            <thead><tr><th>유형</th><th>작성자</th><th>대상</th><th>내용 요약</th><th>일시</th><th>빠른 이동</th></tr></thead>
+                        <table class="adm-table" id="tbl-cs-4">
+                            <thead>
+                                <tr>
+                                    <th>일시</th>
+                                    <th>상태</th>
+                                    <th>유형</th>
+                                    <th>신고 제목</th>
+                                    <th>신고자</th>
+                                    <th>관리</th>
+                                </tr>
+                            </thead>
                             <tbody>
-                                <% if (disputeList.isEmpty()) { %>
-                                    <tr><td colspan="6" class="adm-page-no-reports">현재 긴급 분쟁·불만 건이 없습니다.</td></tr>
-                                <% } else { for (String[] d : disputeList) {
-                                    boolean isLow = "LOW_RATING".equals(d[0]);
+                                <% if (reportLogs.isEmpty()) { %>
+                                    <tr><td colspan="6" class="adm-page-inquiry-empty">접수된 신고 내역이 없습니다.</td></tr>
+                                <% } else { for (String[] r : reportLogs) {
+                                    boolean rWaiting = "WAITING".equalsIgnoreCase(r[7]);
                                 %>
                                     <tr>
-                                        <td><span class="adm-pill <%= isLow ? "pill-bad" : "pill-warn" %>"><%= isLow ? "저평점 불만" : "미답변 문의" %></span></td>
-                                        <td><%= esc(d[2]) %></td>
-                                        <td><%= esc(d[3]) %></td>
-                                        <td><%= esc(d[4]) %></td>
-                                        <td class="adm-page-muted-cell"><%= esc(d[5]) %></td>
+                                        <td class="adm-page-muted-nowrap"><%= esc(r[8]) %></td>
+                                        <td><span class="adm-pill <%= rWaiting ? "pill-warn" : "pill-ok" %>"><%= rWaiting ? "답변 대기" : "답변 완료" %></span></td>
+                                        <td><span class="adm-pill pill-bad"><%= esc(r[1]) %></span></td>
                                         <td>
-                                            <button type="button" class="adm-btn adm-btn-sm adm-btn-outline"
-                                                    data-admin-action="sub" data-admin-tab="cs" data-admin-sub="<%= isLow ? "cs-2" : "cs-1" %>">바로 처리</button>
+                                            <button type="button"
+                                                    style="background:none; border:none; padding:0; font:inherit; font-weight:700; color:#212529; cursor:pointer; text-align:left;"
+                                                    data-cs-modal-open="REPORT"
+                                                    data-id="<%= r[0] %>"
+                                                    data-qid="rep-<%= r[0] %>"
+                                                    data-cat="<%= esc(r[1]) %>"
+                                                    data-writer="<%= esc(r[3]) %> (<%= esc(r[2]) %>)"
+                                                    data-date="<%= esc(r[8]) %>"
+                                                    data-status="<%= rWaiting ? "답변 대기" : "답변 완료" %>"
+                                                    data-title="<%= esc(r[4]) %>"
+                                                    data-content="<%= esc(r[5]) %>"
+                                                    data-answer="<%= esc(r[6]) %>">
+                                                <%= esc(r[4]) %>
+                                            </button>
+                                        </td>
+                                        <td><strong><%= esc(r[3]) %></strong> (<%= esc(r[2]) %>)</td>
+                                        <td>
+                                            <button type="button"
+                                                    class="adm-btn adm-btn-sm <%= rWaiting ? "adm-btn-blue" : "adm-btn-outline" %>"
+                                                    data-cs-modal-open="REPORT"
+                                                    data-id="<%= r[0] %>"
+                                                    data-qid="rep-<%= r[0] %>"
+                                                    data-cat="<%= esc(r[1]) %>"
+                                                    data-writer="<%= esc(r[3]) %> (<%= esc(r[2]) %>)"
+                                                    data-date="<%= esc(r[8]) %>"
+                                                    data-status="<%= rWaiting ? "답변 대기" : "답변 완료" %>"
+                                                    data-title="<%= esc(r[4]) %>"
+                                                    data-content="<%= esc(r[5]) %>"
+                                                    data-answer="<%= esc(r[6]) %>">
+                                                <%= rWaiting ? "답변 작성" : "내용/수정" %>
+                                            </button>
                                         </td>
                                     </tr>
                                 <% }} %>
@@ -1168,7 +1276,6 @@
                 </div>
             </div>
         </section>
-
 
         <!-- =================================================================
              [3. 분석 > 종합 브리핑 · 통계] 핵심 성과 · 차트 3종 · 상세 성과
@@ -1861,7 +1968,130 @@
         </form>
     </div>
 </div>
+<!-- 이상 거래(FDS) 결제 예약 취소/승인 사유 입력 모달 -->
+<div class="adm-modal-backdrop" id="fdsActionModal">
+    <div class="adm-modal adm-page-review-modal">
+        <div class="adm-page-review-heading">
+            <div class="adm-page-review-heading-info">
+                <span id="fdsActionBadge" class="adm-pill pill-bad">결제 예약 취소</span>
+                <span id="fdsStateBadge" class="adm-pill pill-ok">예약 승인됨</span>
+                <strong id="fdsOrderIdText" class="adm-page-review-project-id"></strong>
+            </div>
+            <button type="button" data-fds-modal-close class="adm-page-review-close">✕</button>
+        </div>
 
+        <table class="adm-table adm-page-review-table">
+            <tbody>
+                <tr><th class="adm-page-review-label-width">프로젝트명</th><td id="fdsModalProject" class="adm-page-bold-cell"></td></tr>
+                <tr><th>서포터</th><td id="fdsModalSupporter"></td></tr>
+                <tr><th>결제금액</th><td id="fdsModalAmount" class="adm-page-penalty-value"></td></tr>
+                <tr><th>주문일시</th><td id="fdsModalDate"></td></tr>
+            </tbody>
+        </table>
+
+        <form id="fdsActionForm" action="AdminStatusAction.wa" method="post">
+            <input type="hidden" name="cmd" value="ORDER_STATUS">
+            <input type="hidden" name="tab" value="finance">
+            <input type="hidden" name="sub" value="fin-4">
+            <input type="hidden" name="orderId" id="fdsFormOrderId" value="">
+            <input type="hidden" name="payStatus" id="fdsFormPayStatus" value="">
+
+            <div class="adm-page-review-reject">
+                <label class="adm-page-review-reject-label" for="fdsReasonInput">
+                    처리 사유 입력 (필수)
+                </label>
+                <textarea name="reason" id="fdsReasonInput" class="adm-textarea adm-page-review-reject-input"
+                          placeholder="결제 예약 취소 또는 승인 사유를 입력하세요." required></textarea>
+            </div>
+
+            <div class="adm-page-review-footer">
+                <button type="button" class="adm-btn adm-btn-outline" data-fds-modal-close>닫기</button>
+                <div class="adm-page-review-buttons">
+                    <button type="submit" id="fdsSubmitBtn" class="adm-btn adm-btn-red">결제 예약 취소 확정</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- 1:1 문의 / 신고 상세 및 답변 모달 -->
+<div class="adm-modal-backdrop" id="csAnswerModal">
+    <div class="adm-modal adm-page-review-modal">
+        <div class="adm-page-review-heading">
+            <div class="adm-page-review-heading-info">
+                <span id="csModalCatBadge" class="adm-pill pill-gray">분류</span>
+                <span id="csModalStateBadge" class="adm-pill pill-warn">답변 대기</span>
+                <strong id="csModalTypeTitle" class="adm-page-review-project-id">1:1 문의 상세</strong>
+            </div>
+            <button type="button" data-cs-modal-close class="adm-page-review-close">✕</button>
+        </div>
+
+        <table class="adm-table adm-page-review-table">
+            <tbody>
+                <tr><th class="adm-page-review-label-width">제목</th><td id="csModalTitle" class="adm-page-bold-cell"></td></tr>
+                <tr><th>작성자 / 일시</th><td id="csModalMeta"></td></tr>
+                <tr><th>내용</th><td id="csModalContent" style="white-space:pre-wrap; line-height:1.5;"></td></tr>
+            </tbody>
+        </table>
+
+        <form id="csAnswerForm" action="AdminStatusAction.wa" method="post">
+            <input type="hidden" name="cmd" id="csFormCmd" value="QNA_ANSWER">
+            <input type="hidden" name="tab" value="cs">
+            <input type="hidden" name="sub" id="csFormSub" value="cs-1">
+            <input type="hidden" name="qnaId" id="csFormTargetId" value="">
+
+            <div class="adm-page-review-reject">
+                <label class="adm-page-review-reject-label">관리자 답변</label>
+                <textarea name="answer" id="qna-ans-modal" class="adm-textarea adm-page-review-reject-input"
+                          placeholder="답변을 입력하거나 아래 [AI 답변 자동 작성] 버튼을 누르세요." required></textarea>
+            </div>
+
+            <div class="adm-page-review-footer">
+                <button type="button" class="adm-btn adm-btn-outline" data-cs-modal-close>닫기</button>
+                <div class="adm-page-review-buttons">
+                    <button type="button" id="csModalAiBtn" class="adm-btn adm-btn-purple" data-admin-action="cs-draft">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI 답변 자동 작성
+                    </button>
+                    <button type="submit" class="adm-btn adm-btn-blue">답변 등록</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 리뷰 상세 확인 및 삭제 모달 -->
+<div class="adm-modal-backdrop" id="csReviewModal">
+    <div class="adm-modal adm-page-review-modal">
+        <div class="adm-page-review-heading">
+            <div class="adm-page-review-heading-info">
+                <span id="rvModalStarBadge" class="adm-pill pill-ok">★ 5점</span>
+                <strong class="adm-page-review-project-id">리뷰 상세 확인</strong>
+            </div>
+            <button type="button" data-review-modal-close class="adm-page-review-close">✕</button>
+        </div>
+
+        <table class="adm-table adm-page-review-table">
+            <tbody>
+                <tr><th class="adm-page-review-label-width">대상 프로젝트</th><td id="rvModalProject" class="adm-page-bold-cell"></td></tr>
+                <tr><th>작성자 / 일시</th><td id="rvModalMeta"></td></tr>
+                <tr><th>리뷰 내용</th><td id="rvModalContent" style="white-space:pre-wrap; line-height:1.5;"></td></tr>
+            </tbody>
+        </table>
+
+        <form id="csReviewDeleteForm" action="AdminStatusAction.wa" method="post">
+            <input type="hidden" name="cmd" value="COMMENT_DELETE">
+            <input type="hidden" name="tab" value="cs">
+            <input type="hidden" name="sub" value="cs-2">
+            <input type="hidden" name="commentId" id="rvFormCommentId" value="">
+
+            <div class="adm-page-review-footer">
+                <button type="button" class="adm-btn adm-btn-outline" data-review-modal-close>닫기</button>
+                <div class="adm-page-review-buttons">
+                    <button type="submit" class="adm-btn adm-btn-red">이 리뷰 삭제</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
 <!-- 메이커 정산 명세서 모달 -->
 <div class="adm-modal-backdrop" id="statementModal">
     <div class="adm-modal">
@@ -1894,9 +2124,9 @@
 </dialog>
 
 <script type="application/json" id="adminChartData"><%= adminChartDataJson %></script>
-<script src="<%= request.getContextPath() %>/js/wadiz_admin_charts.js?v=4"></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_admin_charts.js?v=5"></script>
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_purchase.js?v=2"></script>
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_settlement.js?v=2"></script>
-<script src="<%= request.getContextPath() %>/js/wadiz_admin.js?v=3"></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_admin.js?v=4"></script>
 </body>
 </html>
