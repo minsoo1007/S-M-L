@@ -451,12 +451,14 @@ async function speakBotText(rawText) {
     }
 
     // 링크 URL·마크다운·특수기호 제거 후 자연스럽게 읽기
-    const cleanText = rawText
-        .replace(/\[([^\]]+)\]\s*\([^)]+\)/g, '$1')
-        .replace(/\(Detail\.wa\?id=\d+\)/g, '')
-        .replace(/[*#_`~🔗🎁💳📦🛠️]/g, '')
-        .replace(/\n+/g, ' ')
-        .trim();
+	const cleanText = rawText
+		.replace(/\[([^\]]+)\]\s*\([^)]+\)/g, '$1')
+		.replace(/\(Detail\.wa\?id=\d+\)/g, '')
+		.replace(/[*#_`~]/g, '')
+		.replace(/\p{Extended_Pictographic}/gu, '')
+		.replace(/[\uD800-\uDFFF]/g, '')
+		.replace(/\n+/g, ' ')
+		.trim();
 
     if (!cleanText) return;
 
