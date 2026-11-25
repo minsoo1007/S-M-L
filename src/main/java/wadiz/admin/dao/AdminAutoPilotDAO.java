@@ -19,6 +19,10 @@ import wadiz.common.DBManager;
 import wadiz.product.dto.ProductDTO;
 import javax.mail.*;
 import javax.mail.internet.*;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.DayOfWeek;
 
 public class AdminAutoPilotDAO {
 
@@ -881,9 +885,9 @@ public class AdminAutoPilotDAO {
     }
     
  // =========================================================================
-    // [8. 관리자 이메일 자동 알림 (Gmail SMTP)]
+    // [8. 관리자 이메일 자동 알림 (Gmail SMTP - HTML 관제 리포트)]
     // =========================================================================
-    public boolean sendEmailNotification(String subject, String bodyText) {
+    public boolean sendEmailNotification(String subject, String htmlBody) {
         String toEmail = getConfigValue("ALERT_EMAIL");
         if (toEmail == null || toEmail.trim().isEmpty()) return false;
 
@@ -909,7 +913,8 @@ public class AdminAutoPilotDAO {
             msg.setFrom(new InternetAddress(fromEmail, "S-M-L AI 관제센터", "UTF-8"));
             msg.setRecipients(Message.RecipientType.TO, InternetAddress.parse(toEmail.trim()));
             msg.setSubject(subject);
-            msg.setText(bodyText);
+            // [변경] 일반 텍스트(setText) -> HTML 메일(setContent)
+            msg.setContent(htmlBody, "text/html; charset=UTF-8");
 
             Transport.send(msg);
             return true;
@@ -920,13 +925,23 @@ public class AdminAutoPilotDAO {
         }
     }
 
-    // 예외 건(환불 동반 취소 · FDS 이상거래 · 저평점 리뷰) 감지 시에만 메일 발송
+    // 예외 건(환불 동반 취소 · FDS 이상거래 · 저평점 리뷰) 감지 시 상세 HTML 메일 발송
     public void checkAndNotifyBossExceptions() {
+        // 평일(월~금) 오전 9시 ~ 오후 6시(한국 시간 기준) 외에는 메일 발송 스킵
+        ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Seoul"));
+        DayOfWeek day = now.getDayOfWeek();
+        LocalTime time = now.toLocalTime();
+
+        if (day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY
+                || time.isBefore(LocalTime.of(9, 0)) || time.isAfter(LocalTime.of(18, 0))) {
+            return;
+        }
+        
         List<ProductDTO> allProjects = adminDao.getAdminProjects("ALL");
-        int paidCancelCnt = 0;
+        List<ProductDTO> paidCancels = new ArrayList<ProductDTO>();
         for (ProductDTO p : allProjects) {
             if ("CANCEL_REQ".equalsIgnoreCase(p.getStatus()) && (p.getSupporters() > 0 || p.getTotalAmount() > 0)) {
-                paidCancelCnt++;
+                paidCancels.add(p);
             }
         }
 
@@ -941,21 +956,96 @@ public class AdminAutoPilotDAO {
             }
         }
 
+        int paidCancelCnt = paidCancels.size();
         int total = paidCancelCnt + fdsCnt + lowRatingCnt;
         if (total == 0) return;
 
-        String body = String.format(
-            "안녕하세요, S-M-L AI 관제센터입니다.\n\n"
-          + "사장님 결재함에 직접 확인이 필요한 예외 건이 총 %d건 발생했습니다.\n"
-          + "----------------------------------------\n"
-          + "• 환불 동반 취소 신청: %d건\n"
-          + "• 이상 거래(FDS) 감지: %d건\n"
-          + "• 저평점(1~2점) 불만 리뷰: %d건\n"
-          + "----------------------------------------\n"
-          + "관리자 페이지에 접속하여 확인 및 결재를 진행해 주세요.",
-            total, paidCancelCnt, fdsCnt, lowRatingCnt
-        );
-        sendEmailNotification("🚨 [S-M-L 관리자 알림] 사장님 결재 필요 (" + total + "건)", body);
+        // 관리자 페이지 바로가기 주소 (모바일/외부 PC에서 접속 시 localhost를 10.10.55.92로 변경)
+        String adminUrl = "http://localhost:8080/webProject/Admin.wa";
+        
+        //스마트폰 Gmail이나 팀원 PC에서 메일 버튼을 눌러 접속할 경우: localhost 대신 내 PC IP(10.10.55.92)를 넣어 
+        //[http://10.10.55.92:8080/webProject/Admin.wa]
+        
+        StringBuilder html = new StringBuilder();
+        html.append("<div style='font-family:\"Malgun Gothic\",sans-serif; max-width:640px; margin:0 auto; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; background:#ffffff;'>");
+
+        // 1) 상단 경고 헤더
+        html.append("<div style='background:#dc2626; color:#ffffff; padding:20px 24px;'>");
+        html.append("<h2 style='margin:0; font-size:18px;'>🚨 [S-M-L AI 관제센터] 사장님 결재 필요</h2>");
+        html.append("<p style='margin:6px 0 0; font-size:13px; opacity:0.92;'>즉시 확인이 필요한 예외 건이 총 <strong>")
+            .append(total).append("건</strong> 감지되었습니다.</p>");
+        html.append("</div>");
+
+        html.append("<div style='padding:22px 24px;'>");
+
+        // 2) 요약 카드 3종
+        html.append("<table style='width:100%; border-collapse:collapse; text-align:center; margin-bottom:22px;'><tr>");
+        html.append("<td style='width:33%; padding:12px; background:#f9fafb; border:1px solid #e5e7eb;'>환불 동반 취소<br><strong style='font-size:18px; color:#111827;'>")
+            .append(paidCancelCnt).append("건</strong></td>");
+        html.append("<td style='width:34%; padding:12px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c;'>이상 거래(FDS)<br><strong style='font-size:18px;'>")
+            .append(fdsCnt).append("건</strong></td>");
+        html.append("<td style='width:33%; padding:12px; background:#f9fafb; border:1px solid #e5e7eb;'>저평점 리뷰<br><strong style='font-size:18px; color:#111827;'>")
+            .append(lowRatingCnt).append("건</strong></td>");
+        html.append("</tr></table>");
+
+     // 3) 이상 거래(FDS) 상세 내역 표 (AdminDAO.getAnomalyOrders() 인덱스 기준)
+        // [0]orderId, [1]userId, [2]userName, [3]title, [4]amount, [5]payStatus, [6]fundedAt, [7]riskTag
+        if (anomalies != null && !anomalies.isEmpty()) {
+            html.append("<h3 style='font-size:15px; color:#111827; margin:0 0 10px;'>🔍 감지된 이상 거래(FDS) 상세 내역</h3>");
+            html.append("<table style='width:100%; border-collapse:collapse; font-size:12px; margin-bottom:22px;'>");
+            html.append("<thead><tr style='background:#f3f4f6; color:#374151;'>")
+                .append("<th style='padding:8px; border:1px solid #e5e7eb;'>주문번호</th>")
+                .append("<th style='padding:8px; border:1px solid #e5e7eb;'>회원</th>")
+                .append("<th style='padding:8px; border:1px solid #e5e7eb;'>프로젝트명</th>")
+                .append("<th style='padding:8px; border:1px solid #e5e7eb;'>결제금액</th>")
+                .append("<th style='padding:8px; border:1px solid #e5e7eb;'>감지 사유</th>")
+                .append("<th style='padding:8px; border:1px solid #e5e7eb;'>발생 시각</th>")
+                .append("</tr></thead><tbody>");
+
+            for (String[] row : anomalies) {
+                String orderId = row[0];
+                String member = row[2] + " (" + row[1] + ")";
+                String title = row[3];
+                String amountFmt = String.format("%,d원", parseLongSafe(row[4], 0L));
+                String riskTag = (row[7] != null && !row[7].isEmpty()) ? row[7] : "이상 패턴 감지";
+                String fundedAt = row[6];
+
+                html.append("<tr>")
+                    .append("<td style='padding:8px; border:1px solid #e5e7eb; text-align:center;'>#").append(orderId).append("</td>")
+                    .append("<td style='padding:8px; border:1px solid #e5e7eb; text-align:center;'>").append(member).append("</td>")
+                    .append("<td style='padding:8px; border:1px solid #e5e7eb;'>").append(title).append("</td>")
+                    .append("<td style='padding:8px; border:1px solid #e5e7eb; text-align:right; font-weight:bold;'>").append(amountFmt).append("</td>")
+                    .append("<td style='padding:8px; border:1px solid #e5e7eb; color:#dc2626; font-weight:bold; text-align:center;'>").append(riskTag).append("</td>")
+                    .append("<td style='padding:8px; border:1px solid #e5e7eb; text-align:center; color:#6b7280;'>").append(fundedAt).append("</td>")
+                    .append("</tr>");
+            }
+            html.append("</tbody></table>");
+        }
+
+        // 4) 환불 동반 취소 신청 프로젝트 목록 (있을 때만 표시)
+        if (!paidCancels.isEmpty()) {
+            html.append("<h3 style='font-size:15px; color:#111827; margin:0 0 10px;'>⚠️ 환불 동반 취소 신청 프로젝트</h3>");
+            html.append("<ul style='margin:0 0 22px; padding-left:18px; font-size:13px; color:#374151;'>");
+            for (ProductDTO p : paidCancels) {
+                html.append("<li style='margin-bottom:6px;'><strong>").append(p.getTitle()).append("</strong> (서포터 ")
+                    .append(p.getSupporters()).append("명 / 누적 ")
+                    .append(String.format("%,d", p.getTotalAmount())).append("원)</li>");
+            }
+            html.append("</ul>");
+        }
+
+        // 5) 관리자 페이지 바로가기 버튼
+        html.append("<div style='text-align:center; margin:26px 0 8px;'>");
+        html.append("<a href='").append(adminUrl).append("' ")
+            .append("style='display:inline-block; background:#00b2b2; color:#ffffff; text-decoration:none; ")
+            .append("padding:13px 30px; border-radius:8px; font-weight:bold; font-size:14px;'>")
+            .append("관리자 결재함 바로가기 →</a>");
+        html.append("</div>");
+
+        html.append("<p style='margin:16px 0 0; font-size:11px; color:#9ca3af; text-align:center;'>본 메일은 S-M-L 백그라운드 AI 무인 운영 스케줄러에서 자동 발송되었습니다.</p>");
+        html.append("</div></div>");
+
+        sendEmailNotification("🚨 [S-M-L 관리자 알림] 사장님 결재 필요 (" + total + "건)", html.toString());
     }
 
     private boolean isOn(Map<String, String[]> cfgs, String key) {

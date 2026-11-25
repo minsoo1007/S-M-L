@@ -62,7 +62,8 @@ public class AiRecommendServlet extends HttpServlet {
                 + "3. 모든 답변은 3~4문장 이내로 친절하고 간결하게 한국어로 작성해.\n"
                 + "4. 상품을 추천할 때는 반드시 위 목록에 적힌 [상품명](Detail.wa?id=숫자) 링크를 숫자 변경 없이 그대로 복사해서 출력해.\n"
                 + "5. [실시간 외부 정보]가 제공된 경우, 해당 날씨나 최신 뉴스를 먼저 자연스럽게 알려주고 어울리는 펀딩 상품이 있다면 1개 같이 추천해 줘.";
-        // 3. Ollama 로컬 서버(exaone3.5:2.4b)로 요청 전송
+				
+        // 4. Ollama 로컬 서버(exaone3.5:2.4b)로 요청 전송
         URL url = new URL("http://10.10.55.92:11434/api/chat");
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod("POST");
