@@ -1,6 +1,10 @@
 package wadiz.member.action;
 
 import java.util.List;
+import java.util.HashMap;
+import wadiz.member.dao.DeliveryRequest;
+import wadiz.member.dao.ShippingAddressDAO;
+import wadiz.order.payment.FundingWeb;
 import java.util.Map;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -44,6 +48,34 @@ public class WadizMyPageAction implements Action {
 
         String mode = request.getParameter("mode");
         String tab = request.getParameter("tab");
+
+        ShippingAddressDAO addresses = new ShippingAddressDAO();
+        if ("shippingSave".equals(mode) || "shippingDelete".equals(mode) || "shippingDefault".equals(mode)) {
+            if (!"POST".equals(request.getMethod()) || !FundingWeb.validCsrf(request)) {
+                response.sendError(403);
+                return null;
+            }
+            try {
+                int id = Integer.parseInt(request.getParameter("address_id"));
+                Map<String,String> data = new HashMap<>();
+                if ("shippingSave".equals(mode)) {
+                    String[] fields = {"address_name","receiver_name","receiver_phone","address","detail_address","zipcode"};
+                    int[] limits = {50,50,30,255,100,5};
+                    for (int i=0; i<fields.length; i++)
+                        data.put(fields[i], shippingField(request, fields[i], limits[i], !"detail_address".equals(fields[i])));
+                    if (!data.get("zipcode").matches("[0-9]{5}")) throw new IllegalArgumentException();
+                    DeliveryRequest choice = DeliveryRequest.valueOf(shippingField(request,"request_choice",16,true));
+                    data.put("delivery_request", choice == DeliveryRequest.CUSTOM
+                            ? shippingField(request,"custom_request",255,true) : choice.label);
+                }
+                addresses.change(userId,mode,id,"1".equals(request.getParameter("make_default")),data);
+            } catch (IllegalArgumentException invalid) {
+                response.sendError(400,"배송지 정보와 선택한 배송지를 확인하세요.");
+                return null;
+            }
+            response.sendRedirect("MyPage.wa?tab=shipping&addrSaved=1");
+            return null;
+        }
 
         if (tab != null && !tab.equals("profile")) {
             session.removeAttribute("profileVerified");
@@ -179,6 +211,8 @@ public class WadizMyPageAction implements Action {
             return null;
         }
 
+        request.setAttribute("addresses", addresses.list(userId,false));
+        request.setAttribute("shippingCsrf", FundingWeb.csrf(session));
         List<String[]> orders = orderDao.getDetailedOrdersByUser(userId);
         List<ProductDTO> myProjects = makerDao.getMakerProjects(userId, userName);
         Map<Integer, String[]> projectMetaMap = makerDao.getMakerProjectMetaMap(userId, userName);
@@ -202,6 +236,14 @@ public class WadizMyPageAction implements Action {
         forward.setRedirect(false);
         forward.setPath("./wadiz_mypage.jsp");
         return forward;
+    }
+
+    private String shippingField(HttpServletRequest request, String field, int max, boolean required) {
+        String value = request.getParameter(field);
+        value = value == null ? "" : value.trim();
+        if ((required && value.isEmpty()) || value.codePointCount(0,value.length()) > max)
+            throw new IllegalArgumentException();
+        return value;
     }
 
     private String detectSocialProvider(String userId, HttpSession session, Map<String, String> loginUser) {

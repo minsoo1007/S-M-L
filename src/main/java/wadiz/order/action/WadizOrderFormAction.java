@@ -98,6 +98,8 @@ public class WadizOrderFormAction implements Action {
                 }
             }
 
+            List<Map<String,String>> shipping = new wadiz.member.dao.ShippingAddressDAO().list(userId,true);
+            request.setAttribute("defaultShipping", shipping.isEmpty() ? Collections.emptyMap() : shipping.get(0));
             session.setAttribute("fundingReservation:" + draft.id, draft);
             request.setAttribute("fundingDraft", draft);
             request.setAttribute("fundingProducts", products);
