@@ -72,7 +72,7 @@
             </div>
 
             <div class="footer-company-box">
-                <div class="footer-company-title">S-M-L(주) | 크라우드펀딩 &amp; 프리오더 플랫폼</div>
+                <div class="footer-company-title">S-M-L(주) | 크라우드펀딩 플랫폼</div>
                 <p class="footer-company-desc">
                     대표이사: 김재민 &nbsp;|&nbsp; 사업자등록번호: 258-87-01370 &nbsp;|&nbsp; 통신판매업신고번호: 2026-경기수원-0912호<br>
                     주소: 경기도 수원시 영통구 월드컵로 (S-M-L 디지털 캠퍼스) &nbsp;|&nbsp; 대표번호: 1661-9056<br>

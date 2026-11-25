@@ -12,8 +12,8 @@ public class SearchDAO {
     private static final Pattern ALLOWED_KEYWORD = Pattern.compile("[\\p{L}\\p{M}\\p{N}+.#&-]+");
     private static final Pattern REPEATED_CHARACTER = Pattern.compile("(?s)(.)\\1{2,}");
     // LIKE의 와일드카드가 아닌 실제 문자열 포함 여부로 공개 프로젝트를 검증한다.
-    private static String catalogMatchSql(String category, String typeFilter) {
-        return "SELECT 1 " + ProductDAO.PUBLIC_PROJECT_SQL + ProductDAO.projectFilterSql(category, typeFilter)
+    private static String catalogMatchSql(String category) {
+        return "SELECT 1 " + ProductDAO.PUBLIC_PROJECT_SQL + ProductDAO.categoryFilterSql(category)
                 + " AND " + ProductDAO.SEARCH_MATCH_SQL + " LIMIT 1";
     }
 
@@ -33,8 +33,8 @@ public class SearchDAO {
                 && !REPEATED_CHARACTER.matcher(keyword).matches();
     }
 
-    private boolean matchesCatalog(PreparedStatement stmt, String keyword, String category, String typeFilter) throws SQLException {
-        int idx = ProductDAO.bindProjectFilters(stmt, category, typeFilter);
+    private boolean matchesCatalog(PreparedStatement stmt, String keyword, String category) throws SQLException {
+        int idx = ProductDAO.bindCategoryFilter(stmt, category);
         ProductDAO.bindKeyword(stmt, idx, keyword);
         try (ResultSet rs = stmt.executeQuery()) {
             return rs.next();
@@ -42,19 +42,19 @@ public class SearchDAO {
     }
 
     public boolean saveKeyword(String keyword) {
-        return saveKeyword(keyword, "ALL", "ALL");
+        return saveKeyword(keyword, "ALL");
     }
 
-    public boolean saveKeyword(String keyword, String category, String typeFilter) {
+    public boolean saveKeyword(String keyword, String category) {
         String normalized = normalizeKeyword(keyword);
         if (!isValidKeyword(normalized)) return false;
         String sql = "INSERT INTO wadiz_search_log (keyword) VALUES (?)";
 
         try (Connection conn = DBManager.getConnection();
-             PreparedStatement matchStmt = conn.prepareStatement(catalogMatchSql(category, typeFilter));
+             PreparedStatement matchStmt = conn.prepareStatement(catalogMatchSql(category));
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
-            if (!matchesCatalog(matchStmt, normalized, category, typeFilter)) return false;
+            if (!matchesCatalog(matchStmt, normalized, category)) return false;
             pstmt.setString(1, normalized);
             return pstmt.executeUpdate() == 1;
 
@@ -76,7 +76,7 @@ public class SearchDAO {
 
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
-             PreparedStatement matchStmt = conn.prepareStatement(catalogMatchSql("ALL", "ALL"))) {
+             PreparedStatement matchStmt = conn.prepareStatement(catalogMatchSql("ALL"))) {
 
             // 기존 기록도 동일한 규칙으로 다시 검증하며, 원본 로그는 수정하지 않는다.
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -92,7 +92,7 @@ public class SearchDAO {
 
             // 유효하지 않은 상위 후보가 있더라도 그 다음 후보를 확인해 최대 10개를 채운다.
             for (Map.Entry<String, Long> entry : ranked) {
-                if (matchesCatalog(matchStmt, entry.getKey(), "ALL", "ALL")) list.add(entry.getKey());
+                if (matchesCatalog(matchStmt, entry.getKey(), "ALL")) list.add(entry.getKey());
                 if (list.size() == 10) break;
             }
         }

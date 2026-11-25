@@ -19,22 +19,20 @@ public class ProductDAO {
         return keyword == null ? "" : keyword.replaceAll("(?U)\\s+", "").toLowerCase(Locale.ROOT);
     }
 
-    static String projectFilterSql(String category, String typeFilter) {
-        String sql = "";
-        if (category != null && !category.isEmpty() && !"ALL".equals(category)) sql += " AND p.category = ? ";
-        if (typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter)) {
-            sql += "REWARD".equals(typeFilter) ? " AND COALESCE(p.product_type, 'REWARD') <> ? " : " AND p.product_type = ? ";
-        }
-        return sql;
+    private static boolean hasCategoryFilter(String category) {
+        return category != null && !category.isEmpty() && !"ALL".equals(category);
     }
 
-    static int bindProjectFilters(PreparedStatement stmt, String category, String typeFilter) throws SQLException {
-        int idx = 1;
-        if (category != null && !category.isEmpty() && !"ALL".equals(category)) stmt.setString(idx++, category);
-        if (typeFilter != null && !typeFilter.isEmpty() && !"ALL".equals(typeFilter)) {
-            stmt.setString(idx++, "REWARD".equals(typeFilter) ? "PREORDER" : typeFilter);
+    static String categoryFilterSql(String category) {
+        return hasCategoryFilter(category) ? " AND p.category = ? " : "";
+    }
+
+    static int bindCategoryFilter(PreparedStatement stmt, String category) throws SQLException {
+        if (hasCategoryFilter(category)) {
+            stmt.setString(1, category);
+            return 2;
         }
-        return idx;
+        return 1;
     }
 
     static void bindKeyword(PreparedStatement stmt, int idx, String keyword) throws SQLException {
@@ -64,10 +62,6 @@ public class ProductDAO {
 
     // 2. 메인 페이지 상품 리스트 조회
     public List<ProductDTO> getProductList(String category, String keyword, String sort) {
-        return getProductList(category, keyword, sort, "ALL");
-    }
-
-    public List<ProductDTO> getProductList(String category, String keyword, String sort, String typeFilter) {
         List<ProductDTO> list = new ArrayList<ProductDTO>();
         String normalizedKeyword = normalizeSearchKeyword(keyword);
         StringBuilder sql = new StringBuilder(
@@ -78,7 +72,7 @@ public class ProductDAO {
           + "AND p.funding_end_at > DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) "
         );
 
-        sql.append(projectFilterSql(category, typeFilter));
+        sql.append(categoryFilterSql(category));
         if (!normalizedKeyword.isEmpty()) {
             sql.append(" AND ").append(SEARCH_MATCH_SQL);
         }
@@ -96,7 +90,7 @@ public class ProductDAO {
 
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
-            int idx = bindProjectFilters(pstmt, category, typeFilter);
+            int idx = bindCategoryFilter(pstmt, category);
             if (!normalizedKeyword.isEmpty()) {
                 bindKeyword(pstmt, idx, normalizedKeyword);
             }

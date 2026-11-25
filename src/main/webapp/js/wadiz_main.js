@@ -1,10 +1,8 @@
 const RECENT_KW_KEY = 'sml_recent_keywords';
 const ALARM_STORAGE_KEY = 'sml_coming_soon_alarms';
-const projectTypeNav = document.getElementById('projectTypeNav');
 const projectCategoryNav = document.querySelector('.quick-category');
 const projectSortForm = document.getElementById('sortForm');
 const projectSort = projectSortForm.elements.namedItem('sort');
-const projectSortType = projectSortForm.elements.namedItem('type');
 const projectListError = document.getElementById('projectListError');
 const projectSortCategory = projectSortForm.elements.namedItem('category');
 let appliedProjectSort = projectSort.value;
@@ -19,7 +17,6 @@ projectCategoryNav.addEventListener('click', (event) => {
     event.preventDefault();
     const pageUrl = new URL(link.href);
     pageUrl.searchParams.set('keyword', projectSortForm.elements.namedItem('keyword').value);
-    pageUrl.searchParams.set('type', pendingProjectRequest?.type ?? projectSortType.value);
     pageUrl.searchParams.set('sort', projectSort.value);
     updateProjectList(pageUrl);
 });
@@ -31,7 +28,6 @@ projectSortForm.addEventListener('submit', (event) => {
     const filters = new URLSearchParams(new FormData(projectSortForm));
 
     if (pendingProjectRequest) {
-        filters.set('type', pendingProjectRequest.type);
         filters.set('category', pendingProjectRequest.category);
     }
 
@@ -41,22 +37,17 @@ projectSortForm.addEventListener('submit', (event) => {
 
 async function updateProjectList(pageUrl) {
     const category = pageUrl.searchParams.get('category') || 'ALL';
-    const type = pageUrl.searchParams.get('type');
     const sort = pageUrl.searchParams.get('sort');
     pendingProjectRequest?.controller.abort();
     pendingProjectRequest = undefined;
     projectListError.hidden = true;
 
-    if (
-        category === projectSortCategory.value &&
-        type === projectSortType.value &&
-        sort === appliedProjectSort
-    ) {
+    if (category === projectSortCategory.value && sort === appliedProjectSort) {
         return;
     }
 
     const controller = new AbortController();
-    pendingProjectRequest = { controller, type, category };
+    pendingProjectRequest = { controller, category };
     const listUrl = new URL(pageUrl);
     listUrl.searchParams.set('partial', 'projects');
 
@@ -80,10 +71,8 @@ async function updateProjectList(pageUrl) {
         document.getElementById('projectGrid').replaceWith(grid);
         document.getElementById('projectCount').textContent = grid.dataset.count;
 
-        document.querySelector('#mainSearchForm input[name="type"]').value = type;
         document.querySelector('#mainSearchForm input[name="sort"]').value = sort;
 
-        projectSortType.value = type;
         projectSortCategory.value = category;
         document.querySelector('#mainSearchForm input[name="category"]').value = category;
 
@@ -93,7 +82,6 @@ async function updateProjectList(pageUrl) {
             const categoryUrl = new URL(item.href);
             const isActive = categoryUrl.searchParams.get('category') === category;
             item.classList.toggle('active', isActive);
-            categoryUrl.searchParams.set('type', type);
             categoryUrl.searchParams.set('sort', sort);
             item.href = categoryUrl.href;
         });

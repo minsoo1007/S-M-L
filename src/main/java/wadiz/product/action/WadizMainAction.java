@@ -100,16 +100,14 @@ public class WadizMainAction implements Action {
         SearchDAO searchDao = new SearchDAO();
 
         String sort = request.getParameter("sort") != null ? request.getParameter("sort") : "amount";
-        String typeFilter = "ALL";
 
         // 검색 제출(POST)에서만 기록하고 검색 결과는 GET으로 이동한다.
         if (partial == null && "POST".equals(request.getMethod())
                 && "true".equals(request.getParameter("search"))) {
-            recordSearchKeyword(request, searchDao, keyword, category, typeFilter);
+            recordSearchKeyword(request, searchDao, keyword, category);
             ActionForward forward = new ActionForward();
             forward.setRedirect(true);
             forward.setPath("Main.wa?category=" + URLEncoder.encode(category, StandardCharsets.UTF_8)
-                    + "&type=" + URLEncoder.encode(typeFilter, StandardCharsets.UTF_8)
                     + "&sort=" + URLEncoder.encode(sort, StandardCharsets.UTF_8)
                     + "&keyword=" + URLEncoder.encode(keyword, StandardCharsets.UTF_8));
             return forward;
@@ -117,7 +115,7 @@ public class WadizMainAction implements Action {
         
         WishDAO wishDao = new WishDAO();
 
-        List<ProductDTO> productList = productDao.getProductList(category, keyword, sort, typeFilter);
+        List<ProductDTO> productList = productDao.getProductList(category, keyword, sort);
         
         Map<String, String> loginUser = (Map<String, String>) request.getSession().getAttribute("loginUser");
         String userId = (String) request.getSession().getAttribute("user_id");
@@ -144,7 +142,6 @@ public class WadizMainAction implements Action {
         request.setAttribute("category", category);
         request.setAttribute("keyword", keyword);
         request.setAttribute("sort", sort);
-        request.setAttribute("typeFilter", typeFilter);
         request.setAttribute("categoryList", productDao.getCategories());
         
         loadRanking(request, productDao, "views");
@@ -155,8 +152,7 @@ public class WadizMainAction implements Action {
     }
 
     @SuppressWarnings("unchecked")
-    private void recordSearchKeyword(HttpServletRequest request, SearchDAO searchDao, String keyword,
-            String category, String typeFilter) {
+    private void recordSearchKeyword(HttpServletRequest request, SearchDAO searchDao, String keyword, String category) {
         String normalized = SearchDAO.normalizeKeyword(keyword);
         if (normalized.isEmpty() || normalized.length() > 100) return;
 
@@ -167,7 +163,7 @@ public class WadizMainAction implements Action {
             if (recent == null) recent = new HashMap<>();
             recent.entrySet().removeIf(entry -> now - entry.getValue() >= SEARCH_COOLDOWN_MS);
 
-            if (!recent.containsKey(normalized) && searchDao.saveKeyword(normalized, category, typeFilter)) {
+            if (!recent.containsKey(normalized) && searchDao.saveKeyword(normalized, category)) {
                 recent.put(normalized, now);
             }
             session.setAttribute(SEARCH_HISTORY_KEY, recent);
