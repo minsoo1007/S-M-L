@@ -38,7 +38,7 @@
     String escapedCatalog = dbCatalogContext.toString()
         .replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
 %>
-<link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_footer.css?v=2">
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_footer.css?v=3">
 
 <footer id="smlCommonFooter" class="sml-common-footer no-print"
         data-context-path="<%= request.getContextPath() %>">
@@ -117,13 +117,22 @@
             </g>
             <!-- 머리 (고개 기울기 모션) -->
             <g id="bot-head" style="transform-origin: 47px 44px;">
-                <line x1="47" y1="8" x2="47" y2="16" stroke="#212529" stroke-width="3" stroke-linecap="round"/>
-                <circle cx="47" cy="7" r="3.5" fill="#00f0ff"/>
-                <rect x="23" y="15" width="48" height="32" rx="12" fill="#212529"/>
-                <circle cx="38" cy="30" r="4" fill="#00f0ff"/>
-                <circle cx="56" cy="30" r="4" fill="#00f0ff"/>
-                <path d="M40 38 Q47 43 54 38" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-            </g>
+			    <line x1="47" y1="8" x2="47" y2="16" stroke="#212529" stroke-width="3" stroke-linecap="round"/>
+			    <circle id="bot-antenna" cx="47" cy="7" r="3.5" fill="#00f0ff"/>
+			    <rect x="23" y="15" width="48" height="32" rx="12" fill="#212529"/>
+			    <!-- 기본 눈 -->
+			    <g class="bot-eyes-normal">
+			        <circle cx="38" cy="30" r="4" fill="#00f0ff"/>
+			        <circle cx="56" cy="30" r="4" fill="#00f0ff"/>
+			    </g>
+			    <!-- 웃는 눈 (^ ^) -->
+			    <g class="bot-eyes-happy" style="display:none;">
+			        <path d="M34 31 Q38 25 42 31" stroke="#00f0ff" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+			        <path d="M52 31 Q56 25 60 31" stroke="#00f0ff" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+		    </g>
+    <!-- 입 (말할 때 오물오물) -->
+    <path id="bot-mouth" d="M40 38 Q47 43 54 38" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</g>
             <!-- 장바구니 든 팔 (흔들림 / 손들기 모션) -->
             <g id="bot-cart" style="transform-origin: 66px 56px;">
                 <path d="M64 56 L72 60" stroke="#212529" stroke-width="4" stroke-linecap="round"/>
@@ -149,7 +158,10 @@
                 <div class="chat-header-status">● 재민 전용AI 응답 중</div>
             </div>
         </div>
-        <button type="button" class="chat-header-close" onclick="toggleSmlChatbot()">&times;</button>
+			<div style="display:flex; align-items:center; gap:8px;">
+            	<button type="button" id="btnChatTts" class="chat-tts-btn" onclick="toggleChatTts()" title="음성 답변 켜기/끄기">🔊</button>
+            	<button type="button" class="chat-header-close" onclick="toggleSmlChatbot()">&times;</button>
+        	</div>        
     </div>
 
     <div id="smlChatMessages" class="chat-messages-box">
@@ -171,9 +183,10 @@
     </div>
 
     <form class="chat-input-area" onsubmit="handleChatSubmit(event)">
+        <button type="button" id="btnChatMic" class="chat-mic-btn" onclick="toggleVoiceInput()" title="음성으로 질문하기">🎙️</button>
         <input type="text" id="smlChatInput" placeholder="AI에게 무엇이든 물어보세요..." autocomplete="off">
         <button type="submit" id="smlChatSendBtn" class="chat-send-btn">전송</button>
     </form>
 </div>
 <% } %>
-<script src="<%= request.getContextPath() %>/js/wadiz_footer.js?v=2"></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_footer.js?v=3"></script>
