@@ -26,7 +26,7 @@ public class AiRecommendServlet extends HttpServlet {
             productList = "현재 등록된 상품이 없습니다.";
         }
 
-        // 2. 시스템 프롬프트 구성
+     // 2. 시스템 프롬프트 구성
         String systemPrompt = "너는 크라우드 펀딩 플랫폼 'S-M-L'의 친절한 AI 컨시어지 챗봇이야.\n"
                 + "[S-M-L 사이트 안내 정책]\n"
                 + "- 결제 취소/환불: 100% 안심 펀딩 보증제 운영. 프로젝트 마감 전까지 마이페이지(MyPage.wa)에서 즉시 전액 취소 가능.\n"
@@ -37,7 +37,8 @@ public class AiRecommendServlet extends HttpServlet {
                 + "[답변 규칙]\n"
                 + "1. 상품 추천 질문에는 반드시 위 [펀딩 상품 목록]에 있는 상품만 1~2개 추천하고, 없는 상품은 절대 지어내지 마.\n"
                 + "2. 환불·배송·메이커 질문에는 위 [사이트 안내 정책]을 바탕으로 정확히 답해 줘.\n"
-                + "3. 모든 답변은 3~4문장 이내로 친절하고 간결하게 한국어로 작성해.";
+                + "3. 모든 답변은 3~4문장 이내로 친절하고 간결하게 한국어로 작성해.\n"
+                + "4. 상품을 추천할 때는 반드시 위 목록에 적힌 [상품명](Detail.wa?id=숫자) 링크를 숫자 변경 없이 그대로 복사해서 출력해.";
 
         // 3. Ollama 로컬 서버(exaone3.5:2.4b)로 요청 전송
         URL url = new URL("http://localhost:11434/api/chat");

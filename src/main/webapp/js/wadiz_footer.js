@@ -39,6 +39,25 @@ document.addEventListener('keydown', function (e) {
 // S-M-L Local AI 챗봇 로직
 // =========================================================================
 let currentChatController = null;
+const CHAT_STORAGE_KEY = 'sml_chat_history_v1';
+
+// 대화 내역 저장
+function saveChatHistory() {
+    const box = document.getElementById('smlChatMessages');
+    if (box) {
+        sessionStorage.setItem(CHAT_STORAGE_KEY, box.innerHTML);
+    }
+}
+
+// 페이지 로드 시 이전 대화 내역 복원
+document.addEventListener('DOMContentLoaded', function () {
+    const box = document.getElementById('smlChatMessages');
+    const saved = sessionStorage.getItem(CHAT_STORAGE_KEY);
+    if (box && saved) {
+        box.innerHTML = saved;
+        box.scrollTop = box.scrollHeight;
+    }
+});
 
 function toggleSmlChatbot() {
     const win = document.getElementById('smlChatbotWindow');
@@ -83,6 +102,19 @@ function setChatGeneratingState(isGenerating) {
             sendBtn.style.setProperty('background', '#212529', 'important');
         }
     }
+}
+
+// [추가] AI 응답의 마크다운([상품명](Detail.wa?id=숫자), **강조**, 줄바꿈)을 HTML로 변환
+function formatChatReply(text) {
+    return text
+        // 1) 정상적인 마크다운 링크: [상품명](Detail.wa?id=숫자)
+        .replace(/\[([^\]]+)\]\s*\((Detail\.wa\?id=\d+)\)/g,
+            '<a href="$2" style="color:#00b2b2; font-weight:800; text-decoration:underline; text-underline-offset:3px;">$1 🔗</a>')
+        // 2) [추가] AI가 대괄호를 빼먹고 (Detail.wa?id=숫자)만 썼을 때 클릭 가능한 버튼으로 변환
+        .replace(/\((Detail\.wa\?id=\d+)\)/g,
+            '<a href="$1" style="color:#00b2b2; font-weight:800; text-decoration:underline; margin-left:4px;">[상품 보러가기 🔗]</a>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
 }
 
 async function sendQuickChat(userText) {
@@ -133,9 +165,7 @@ async function sendQuickChat(userText) {
                     const json = JSON.parse(line);
                     if (json.message && json.message.content) {
                         fullText += json.message.content;
-                        bubble.innerHTML = fullText
-                            .replace(/\*\*(.*?)\*\*/g, '<strong>\$1</strong>')
-                            .replace(/\n/g, '<br>');
+						bubble.innerHTML = formatChatReply(fullText);
                         box.scrollTop = box.scrollHeight;
                     }
                 } catch (e) {}
@@ -143,15 +173,14 @@ async function sendQuickChat(userText) {
         }
     } catch (err) {
         if (err.name === 'AbortError') {
-            bubble.innerHTML = (fullText
-                ? fullText.replace(/\*\*(.*?)\*\*/g, '<strong>\$1</strong>').replace(/\n/g, '<br>') + '<br>'
-                : '')
+           bubble.innerHTML = (fullText ? formatChatReply(fullText) + '<br>' : '') 
                 + '<span style="color:#e03131; font-size:11.5px; font-weight:700;">⏹ 답변 생성이 중단되었습니다.</span>';
         } else {
             console.error('스트리밍 실패, 기본 응답으로 전환:', err);
             bubble.innerHTML = generateFallbackReply(userText);
         }
     } finally {
+		saveChatHistory();
         currentChatController = null;
         setChatGeneratingState(false);
         const input = document.getElementById('smlChatInput');
@@ -170,6 +199,7 @@ function appendChatMessage(htmlText, sender) {
     }
     box.appendChild(row);
     box.scrollTop = box.scrollHeight;
+	saveChatHistory();
 }
 
 function generateFallbackReply(q) {
@@ -208,4 +238,169 @@ function generateFallbackReply(q) {
     }
     return '입력해주신 <strong>"' + q + '"</strong> 관련 프로젝트를 스토어에서 바로 찾아드릴까요? 🔍<br>'
         + '<a href="Main.wa?keyword=' + encodeURIComponent(q) + '" style="display:inline-block; margin-top:8px; background:#00c4c4; color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:800; font-size:12px;">🔎 "' + q + '" 검색 결과 보기 →</a>';
+}
+
+let motionStream = null;
+let motionLoopId = null;
+
+async function toggleBotMotion() {
+    const btn = document.getElementById('btnMotionToggle');
+    const fab = document.querySelector('.sml-shop-bot');
+    const video = document.getElementById('botMotionVideo');
+    const headEl = document.getElementById('bot-head');
+    const cartEl = document.getElementById('bot-cart');
+    const svgEl = document.getElementById('smlBotSvg');
+
+    // 이미 켜져 있으면 끄고 우측 하단 원래 자리로 복귀
+    if (motionStream) {
+        motionStream.getTracks().forEach(t => t.stop());
+        motionStream = null;
+        cancelAnimationFrame(motionLoopId);
+        fab.classList.remove('motion-active');
+        btn.classList.remove('active');
+        fab.style.transform = '';
+        if (headEl) headEl.style.transform = '';
+        if (cartEl) cartEl.style.transform = '';
+        if (svgEl) svgEl.style.transform = '';
+        btn.textContent = '📷 모션 OFF';
+        return;
+    }
+
+    try {
+        btn.textContent = '⏳ 로딩중...';
+        btn.disabled = true;
+
+        // 1. 웹캠 권한 요청
+        motionStream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+        video.srcObject = motionStream;
+        await video.play();
+
+        // 2. MediaPipe HandLandmarker 로드
+        const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+        const fileset = await vision.FilesetResolver.forVisionTasks(
+            'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        );
+        const handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+            baseOptions: {
+                modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+            },
+            runningMode: 'VIDEO',
+            numHands: 1
+        });
+
+        let curX = window.innerWidth - 120;
+        let curY = window.innerHeight - 140;
+        let wasPinching = false;     // 중복 클릭 방지용
+        let lastClickTime = 0;       // 클릭 쿨타임 (0.6초)
+        let prevFistY = null;        // 주먹 스크롤 기준 Y좌표
+
+        fab.classList.add('motion-active');
+        fab.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
+        btn.classList.add('active');
+        btn.textContent = '🖐️ 손 마우스 ON';
+        btn.disabled = false;
+
+        const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+        // 캐릭터 중심 좌표 아래의 실제 버튼/링크를 클릭하는 헬퍼
+        function triggerHandClick(x, y) {
+            fab.style.pointerEvents = 'none'; // 캐릭터 자신이 클릭되지 않게 잠시 투과
+            const target = document.elementFromPoint(x, y);
+            fab.style.pointerEvents = '';
+
+            if (target) {
+                const clickable = target.closest('a, button, input, select, [onclick], .project-card') || target;
+                clickable.click();
+            }
+        }
+
+        // 3. 실시간 손 추적 → 이동 / 클릭 / 스크롤
+        function track() {
+            if (!motionStream) return;
+            const res = handLandmarker.detectForVideo(video, performance.now());
+
+            if (res.landmarks && res.landmarks[0]) {
+                const lm = res.landmarks[0];
+
+                // (1) 손바닥 중심(9번) 좌표로 캐릭터 이동
+                const pad = 20;
+                const maxW = window.innerWidth - 110;
+                const maxH = window.innerHeight - 110;
+                const targetX = Math.max(pad, Math.min(maxW, (1 - lm[9].x) * window.innerWidth - 48));
+                const targetY = Math.max(pad, Math.min(maxH, lm[9].y * window.innerHeight - 48));
+
+                curX += (targetX - curX) * 0.22;
+                curY += (targetY - curY) * 0.22;
+                fab.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
+
+                // (2) 고개 기울기
+                const dx = (1 - lm[9].x) - (1 - lm[0].x);
+                const dy = lm[9].y - lm[0].y;
+                const angleDeg = (Math.atan2(dy, dx) * 180 / Math.PI) + 90;
+                headEl.style.transform = `rotate(${Math.max(-35, Math.min(35, angleDeg))}deg)`;
+
+                // (3) 손가락 펴짐 개수 & 집기(👌) 감지
+                const fingerTips = [8, 12, 16, 20];
+                const fingerPips = [6, 10, 14, 18];
+                let extendedCount = 0;
+                for (let i = 0; i < 4; i++) {
+                    if (dist(lm[0], lm[fingerTips[i]]) > dist(lm[0], lm[fingerPips[i]])) {
+                        extendedCount++;
+                    }
+                }
+                const isPinch = dist(lm[4], lm[8]) < 0.055;
+
+                // (4) 제스처별 동작 실행
+                if (extendedCount === 0) {
+                    // ✊ 주먹 쥐고 위/아래 이동 → 페이지 스크롤
+                    cartEl.style.transform = 'translateY(-16px) rotate(-25deg)';
+                    svgEl.style.transform = 'scale(1.05)';
+                    if (prevFistY !== null) {
+                        const deltaY = (lm[9].y - prevFistY) * window.innerHeight * 2.5;
+                        if (Math.abs(deltaY) > 4) {
+                            window.scrollBy(0, deltaY);
+                        }
+                    }
+                    prevFistY = lm[9].y;
+                    wasPinching = false;
+                } else {
+                    prevFistY = null;
+
+                    if (isPinch) {
+                        // 👌 엄지+검지 집기 → 클릭!
+                        cartEl.style.transform = 'translateY(-8px) rotate(-10deg)';
+                        svgEl.style.transform = 'scale(1.22)';
+
+                        const now = Date.now();
+                        if (!wasPinching && now - lastClickTime > 600) {
+                            wasPinching = true;
+                            lastClickTime = now;
+                            // 캐릭터 중심점(curX + 48, curY + 48) 아래 요소 클릭
+                            triggerHandClick(curX + 48, curY + 48);
+                        }
+                    } else {
+                        // 🖐️ 손바닥 펴기 → 일반 이동
+                        cartEl.style.transform = 'translateY(0) rotate(0deg)';
+                        svgEl.style.transform = 'scale(1)';
+                        wasPinching = false;
+                    }
+                }
+            }
+            motionLoopId = requestAnimationFrame(track);
+        }
+        track();
+    } catch (e) {
+        if (motionStream) {
+            motionStream.getTracks().forEach(t => t.stop());
+            motionStream = null;
+        }
+        fab.classList.remove('motion-active');
+        btn.classList.remove('active');
+        fab.style.transform = '';
+        if (svgEl) svgEl.style.transform = '';
+        btn.textContent = '📷 모션 OFF';
+        btn.disabled = false;
+        alert('카메라 권한이 필요하거나 HTTPS/localhost 환경에서만 동작합니다.');
+        console.error(e);
+    }
 }
