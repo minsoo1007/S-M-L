@@ -618,7 +618,9 @@
                     <input type="hidden" name="quantity" id="formQuantity" value="1">
                     <input type="hidden" name="amount" id="formTotalAmount" value="<%= unitPrice %>">
                     <input type="hidden" name="totalAmount" id="formTotalAmount2" value="<%= unitPrice %>">
-                    <button type="submit" class="btn-pay btn-pay--detail">🚀 지금 펀딩 참여하기</button>
+                    <% if (Boolean.TRUE.equals(request.getAttribute("fundingOpen"))) { %>
+                        <button type="submit" class="btn-pay btn-pay--detail">🚀 지금 펀딩 참여하기</button>
+                    <% } %>
                 </form>
 
                 <form action="Cart.wa" method="post">
@@ -631,7 +633,9 @@
                     <input type="hidden" name="unit_price" id="cartUnitPrice" value="<%= unitPrice %>">
                     <input type="hidden" name="price" id="cartUnitPrice2" value="<%= unitPrice %>">
                     <input type="hidden" name="quantity" id="cartQuantity" value="1">
-                    <button type="submit" class="btn-cart-add">🛒 장바구니 담기</button>
+                    <% if (Boolean.TRUE.equals(request.getAttribute("fundingOpen"))) { %>
+                        <button type="submit" class="btn-cart-add">🛒 장바구니 담기</button>
+                    <% } %>
                 </form>
             </div>
 

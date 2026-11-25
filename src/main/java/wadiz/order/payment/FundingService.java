@@ -20,18 +20,30 @@ public class FundingService {
 		return DBManager.getConnection();
 	}
 
+	// 상세 화면과 실제 신청에서 같은 승인 상태와 한국 시간 마감 기준을 사용한다.
+	private static final String OPEN_PROJECT_FROM = " FROM wadiz_product p "
+			+ "LEFT JOIN wadiz_project_meta m ON m.product_id=p.id WHERE p.id=? "
+			+ "AND BINARY p.funding_state='OPEN' AND p.funding_end_at > " + NOW
+			+ " AND BINARY COALESCE(m.status,'APPROVED')='APPROVED'";
+
+	public boolean isOpenForFunding(int id) throws Exception {
+		try (Connection c = open(); PreparedStatement p = c.prepareStatement("SELECT 1" + OPEN_PROJECT_FROM)) {
+			p.setInt(1, id);
+			try (ResultSet r = p.executeQuery()) {
+				return r.next();
+			}
+		}
+	}
+
 	private boolean lockOpen(Connection c, int id) throws Exception {
-		String sql = "SELECT p.funding_state, p.funding_end_at > " + NOW + " AS active, "
-				+ "COALESCE(m.status,'APPROVED') AS review_status, "
-				+ "p.total_amount>=GREATEST(1,COALESCE(m.target_amount,1000000)) AS goal_reached FROM wadiz_product p "
-				+ "LEFT JOIN wadiz_project_meta m ON m.product_id=p.id WHERE p.id=? FOR UPDATE";
+		String sql = "SELECT p.total_amount>=GREATEST(1,COALESCE(m.target_amount,1000000))"
+				+ OPEN_PROJECT_FROM + " FOR UPDATE";
 		try (PreparedStatement p = c.prepareStatement(sql)) {
 			p.setInt(1, id);
 			try (ResultSet r = p.executeQuery()) {
-				if (!r.next() || !r.getBoolean("active") || !"OPEN".equals(r.getString("funding_state"))
-						|| !"APPROVED".equals(r.getString("review_status")))
-					throw new IllegalStateException("모집 중인 승인 프로젝트가 아닙니다: " + id);
-				return r.getBoolean("goal_reached");
+				if (!r.next())
+					throw new IllegalStateException("현재 진행중인 프로젝트가 아닙니다");
+				return r.getBoolean(1);
 			}
 		}
 	}
