@@ -122,13 +122,14 @@ public class OrderDAO {
         return null;
     }
 
-    // [마이페이지 확장 1] 내 주문·펀딩 상세 내역 조회
+ // [마이페이지 확장 1] 내 주문·펀딩 상세 내역 조회
     public List<String[]> getDetailedOrdersByUser(String userId) {
         List<String[]> list = new ArrayList<String[]>();
         String sql = "SELECT o.order_id, o.product_id, o.reward_name, o.amount, DATE_FORMAT(o.funded_at, '%Y-%m-%d %H:%i') AS f_date, "
                    + "p.title, p.maker, p.thumbnail_url, COALESCE(o.quantity, 1) AS qty, "
                    + "COALESCE(o.payment_method, 'CARD') AS pay_method, COALESCE(o.payment_status, 'SUCCESS') AS pay_status, "
-                   + "COALESCE(o.receiver_name, '') AS r_name, COALESCE(o.address, '') AS addr, LEFT(o.merchant_uid,4)='V2P_' AS reserved_v2 "
+                   + "COALESCE(o.receiver_name, '') AS r_name, COALESCE(o.address, '') AS addr, LEFT(o.merchant_uid,4)='V2P_' AS reserved_v2, "
+                   + "COALESCE(p.remaining_day, 0) AS remaining_day "
                    + "FROM wadiz_orders o JOIN wadiz_product p ON o.product_id = p.id "
                    + "WHERE o.user_id = ? ORDER BY o.order_id DESC";
         try (Connection conn = DBManager.getConnection();
@@ -136,7 +137,7 @@ public class OrderDAO {
             pstmt.setString(1, userId);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    String[] row = new String[14];
+                    String[] row = new String[15];
                     row[0] = String.valueOf(rs.getInt("order_id"));
                     row[1] = String.valueOf(rs.getInt("product_id"));
                     row[2] = rs.getString("reward_name");
@@ -150,7 +151,13 @@ public class OrderDAO {
                     row[10] = rs.getString("pay_status");
                     row[11] = rs.getString("r_name");
                     row[12] = rs.getString("addr");
-                    row[13]=String.valueOf(rs.getBoolean("reserved_v2"));
+                    row[13] = String.valueOf(rs.getBoolean("reserved_v2"));
+                    
+                    // [추가] 펀딩 종료일 계산 (탭 3과 동일한 방식)
+                    int remDay = rs.getInt("remaining_day");
+                    String endDate = java.time.LocalDate.now().plusDays(Math.max(0, remDay)).toString();
+                    row[14] = (remDay > 0) ? (endDate + " (D-" + remDay + ")") : (endDate + " (종료)");
+                    
                     list.add(row);
                 }
             }
