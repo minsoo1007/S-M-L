@@ -123,6 +123,7 @@ async function sendQuickChat(userText) {
     appendChatMessage(userText, 'user');
     currentChatController = new AbortController();
     setChatGeneratingState(true);
+		setBotExpression('thinking');
 
     const box = document.getElementById('smlChatMessages');
     const row = document.createElement('div');
@@ -185,6 +186,11 @@ async function sendQuickChat(userText) {
         setChatGeneratingState(false);
         const input = document.getElementById('smlChatInput');
         if (input) input.focus();
+		if (fullText) {
+		    speakBotText(fullText);
+		} else {
+		    setBotExpression('idle');
+		}
     }
 }
 
@@ -403,4 +409,143 @@ async function toggleBotMotion() {
         alert('카메라 권한이 필요하거나 HTTPS/localhost 환경에서만 동작합니다.');
         console.error(e);
     }
+}
+
+// =========================================================================
+// 캐릭터 표정 & 음성 대화 (STT / TTS)
+// =========================================================================
+let isTtsEnabled = true;
+let speechRecognition = null;
+
+function setBotExpression(mood) {
+    const svg = document.getElementById('smlBotSvg');
+    if (!svg) return;
+    svg.classList.remove('mood-listening', 'mood-thinking', 'mood-speaking', 'mood-happy');
+    if (mood && mood !== 'idle') {
+        svg.classList.add('mood-' + mood);
+    }
+}
+
+let currentBotAudio = null;
+
+function toggleChatTts() {
+    isTtsEnabled = !isTtsEnabled;
+    const btn = document.getElementById('btnChatTts');
+    if (btn) btn.textContent = isTtsEnabled ? '🔊' : '🔇';
+    if (!isTtsEnabled) {
+        if (currentBotAudio) {
+            currentBotAudio.pause();
+            currentBotAudio = null;
+        }
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        setBotExpression('idle');
+    }
+}
+
+async function speakBotText(rawText) {
+    if (!isTtsEnabled || !rawText) return;
+
+    if (currentBotAudio) {
+        currentBotAudio.pause();
+        currentBotAudio = null;
+    }
+
+    // 링크 URL·마크다운·특수기호 제거 후 자연스럽게 읽기
+	const cleanText = rawText
+		.replace(/\[([^\]]+)\]\s*\([^)]+\)/g, '$1')
+		.replace(/\(Detail\.wa\?id=\d+\)/g, '')
+		.replace(/[*#_`~]/g, '')
+		.replace(/\p{Extended_Pictographic}/gu, '')
+		.replace(/[\uD800-\uDFFF]/g, '')
+		.replace(/\n+/g, ' ')
+		.trim();
+
+    if (!cleanText) return;
+
+    try {
+        const res = await fetch(SML_CONTEXT_PATH + '/aiTts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: 'text=' + encodeURIComponent(cleanText)
+        });
+
+        if (!res.ok) throw new Error('Fish Audio TTS Error: ' + res.status);
+
+        const audioBlob = await res.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+        currentBotAudio = new Audio(audioUrl);
+
+        currentBotAudio.onplay = () => setBotExpression('speaking');
+        currentBotAudio.onended = () => {
+            URL.revokeObjectURL(audioUrl);
+            currentBotAudio = null;
+            setBotExpression('happy');
+            setTimeout(() => setBotExpression('idle'), 2500);
+        };
+        currentBotAudio.onerror = () => {
+            setBotExpression('idle');
+        };
+
+        await currentBotAudio.play();
+    } catch (e) {
+        console.warn('Fish Audio 실패, 기본 브라우저 TTS로 전환:', e);
+        if (window.speechSynthesis) {
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.lang = 'ko-KR';
+            utter.onstart = () => setBotExpression('speaking');
+            utter.onend = () => {
+                setBotExpression('happy');
+                setTimeout(() => setBotExpression('idle'), 2500);
+            };
+            window.speechSynthesis.speak(utter);
+        }
+    }
+}
+
+function toggleVoiceInput() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+        alert('현재 브라우저는 음성 인식을 지원하지 않습니다. (Chrome 권장)');
+        return;
+    }
+
+    const micBtn = document.getElementById('btnChatMic');
+    if (speechRecognition) {
+        speechRecognition.stop();
+        return;
+    }
+
+    speechRecognition = new SpeechRec();
+    speechRecognition.lang = 'ko-KR';
+    speechRecognition.interimResults = false;
+
+    speechRecognition.onstart = () => {
+        if (micBtn) micBtn.classList.add('listening');
+        setBotExpression('listening');
+        const input = document.getElementById('smlChatInput');
+        if (input) input.placeholder = '🎙️ 말씀해 주세요...';
+    };
+
+    speechRecognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript.trim();
+        if (transcript) {
+            sendQuickChat(transcript);
+        }
+    };
+
+    speechRecognition.onend = () => {
+        speechRecognition = null;
+        if (micBtn) micBtn.classList.remove('listening');
+        setBotExpression('idle');
+        const input = document.getElementById('smlChatInput');
+        if (input && !input.disabled) input.placeholder = 'AI에게 무엇이든 물어보세요...';
+    };
+
+    speechRecognition.onerror = () => {
+        speechRecognition = null;
+        if (micBtn) micBtn.classList.remove('listening');
+        setBotExpression('idle');
+    };
+
+    speechRecognition.start();
 }

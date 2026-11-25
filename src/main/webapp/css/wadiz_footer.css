@@ -596,3 +596,68 @@ html, body {
         height: 76px !important;
     }
 }
+
+/* 음성 답변(TTS) & 마이크(STT) 버튼 */
+.chat-tts-btn {
+    background: rgba(255, 255, 255, 0.18);
+    border: none;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chat-mic-btn {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+    border: 1px solid #dee2e6 !important;
+    background: #f8f9fa !important;
+    font-size: 15px !important;
+    cursor: pointer !important;
+    flex-shrink: 0;
+    padding: 0 !important;
+    margin: 0 !important;
+    transition: background 0.2s, transform 0.15s;
+}
+
+.chat-mic-btn.listening {
+    background: #fa5252 !important;
+    border-color: #fa5252 !important;
+    animation: micPulse 1s infinite;
+}
+
+@keyframes micPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+}
+
+/* 캐릭터 표정별 애니메이션 */
+#smlBotSvg.mood-listening #bot-antenna {
+    fill: #fa5252;
+    animation: micPulse 0.8s infinite;
+}
+
+#smlBotSvg.mood-thinking .bot-eyes-normal {
+    animation: eyeBlink 0.6s infinite;
+}
+@keyframes eyeBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+}
+
+#smlBotSvg.mood-speaking #bot-mouth {
+    transform-origin: 47px 40px;
+    animation: mouthTalk 0.22s ease-in-out infinite alternate;
+}
+@keyframes mouthTalk {
+    from { transform: scaleY(0.5); }
+    to { transform: scaleY(1.8); }
+}
+
+#smlBotSvg.mood-happy .bot-eyes-normal { display: none; }
+#smlBotSvg.mood-happy .bot-eyes-happy { display: block !important; }
