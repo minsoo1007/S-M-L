@@ -221,6 +221,12 @@ boolean isAdmin = "admin".equalsIgnoreCase(sessionUserId) || "ADMIN".equalsIgnor
 			<div class="wing-promo-title">나만의 아이디어<br>펀딩 오픈하기</div>
 			<div class="wing-promo-sub">메이커 스튜디오 →</div>
 		</a>
+		<button type="button" class="wing-xmas-card" onclick="openXmasModal()">
+			<span class="wing-xmas-badge">2026 WINTER</span>
+			<div class="wing-xmas-icon">🎄</div>
+			<div class="wing-xmas-title">MERRY<br>CHRISTMAS</div>
+			<div class="wing-xmas-sub">S-M-L 연말 인사 →</div>
+		</button>
 	</aside>
 
 	<aside class="wing-right-dock">
@@ -242,5 +248,24 @@ boolean isAdmin = "admin".equalsIgnoreCase(sessionUserId) || "ADMIN".equalsIgnor
 
 	<script src="<%= request.getContextPath() %>/js/wadiz_main.js?v=4" defer></script>
 	<script src="<%= request.getContextPath() %>/js/wadiz_ranking.js?v=4" defer></script>
-	<script src="<%= request.getContextPath() %>/js/wadiz_popular_keywords.js?v=3" defer></script></body>
+	<script src="<%= request.getContextPath() %>/js/wadiz_popular_keywords.js?v=3" defer></script>
+	
+<!-- 🎄 크리스마스 트리 GIF 모달 -->
+<div id="xmasModal" class="xmas-modal-backdrop" onclick="if(event.target === this) closeXmasModal();" aria-hidden="true">
+	<div class="xmas-modal-box" role="dialog" aria-modal="true" aria-labelledby="xmasModalTitle">
+		<button type="button" class="xmas-modal-close" onclick="closeXmasModal()" aria-label="닫기">&times;</button>
+		<div class="xmas-modal-head">
+			<span class="xmas-modal-pill">🎄 S-M-L 2026 HOLIDAY</span>
+			<h3 id="xmasModalTitle">따뜻한 연말 보내세요!</h3>
+		</div>
+		<div class="xmas-gif-wrap">
+			<img id="xmasGifImg"
+			     data-src="<%= request.getContextPath() %>/images/christmas-tree.gif"
+			     alt="Merry Christmas ASCII Tree">
+		</div>
+		<p class="xmas-modal-desc">올 한 해도 S-M-L과 함께해 주셔서 감사합니다.</p>
+		<button type="button" class="xmas-modal-btn" onclick="closeXmasModal()">닫기</button>
+	</div>
+</div>
+</body>
 </html>

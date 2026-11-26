@@ -842,6 +842,7 @@ public class AdminDAO {
                   + "ON DUPLICATE KEY UPDATE settle_status = 'REFUNDED', settled_at = NOW()")) {
                 ps2.setInt(1, productId);
                 ps2.executeUpdate();
+                recalculateProjectTotals(conn, productId);
             }
             writeAuditLog(conn, adminId, "BULK_REFUND", "PROJECT", String.valueOf(productId),
                 "미달성 프로젝트 일괄 환불 처리 (환불 건수: " + refundedCount + "건)");
@@ -861,7 +862,7 @@ public class AdminDAO {
         updateOrderPaymentStatus(orderId, newStatus, "", adminId);
     }
 
-    // 4-2. 주문 개별 결제 상태 변경 + 이상 거래(FDS) 환불 전표 이력 기록
+ // 4-2. 주문 개별 결제 상태 변경 + 이상 거래(FDS) 환불/복구 이력 및 모금액 동기화
     public void updateOrderPaymentStatus(int orderId, String newStatus, String reason, String adminId) {
         String safeReason = (reason != null && !reason.trim().isEmpty())
                 ? reason.trim()
@@ -870,6 +871,15 @@ public class AdminDAO {
             DBManager.ensureAdminEnterpriseSchema(conn);
             conn.setAutoCommit(false);
             try {
+                int productId = 0;
+                try (PreparedStatement psFind = conn.prepareStatement(
+                        "SELECT product_id FROM wadiz_orders WHERE order_id = ? FOR UPDATE")) {
+                    psFind.setInt(1, orderId);
+                    try (ResultSet rs = psFind.executeQuery()) {
+                        if (rs.next()) productId = rs.getInt("product_id");
+                    }
+                }
+
                 try (PreparedStatement ps = conn.prepareStatement(
                         "UPDATE wadiz_orders SET payment_status = ? WHERE order_id = ?")) {
                     ps.setString(1, newStatus);
@@ -878,7 +888,6 @@ public class AdminDAO {
                 }
 
                 if ("REFUNDED".equalsIgnoreCase(newStatus)) {
-                    // 미완료 기존 요청 정리
                     try (PreparedStatement psClose = conn.prepareStatement(
                             "UPDATE wadiz_refund_request SET status = 'CANCELED', handled_by = ?, handled_at = NOW() "
                           + "WHERE order_id = ? AND status IN ('PENDING', 'APPROVED') AND refunded_at IS NULL")) {
@@ -886,7 +895,6 @@ public class AdminDAO {
                         psClose.setInt(2, orderId);
                         psClose.executeUpdate();
                     }
-                    // 관리자 직권 환불 전표 이력 적재
                     try (PreparedStatement psIns = conn.prepareStatement(
                             "INSERT INTO wadiz_refund_request "
                           + "(order_id, refund_type, reason, status, handled_by, handled_at, refund_amount, refunded_at) "
@@ -897,6 +905,20 @@ public class AdminDAO {
                         psIns.setInt(3, orderId);
                         psIns.executeUpdate();
                     }
+                } else if ("SUCCESS".equalsIgnoreCase(newStatus)) {
+                    // FDS 취소 후 재승인(복구) 시 관리자 직권 환불 기록 원복
+                    try (PreparedStatement psRestore = conn.prepareStatement(
+                            "UPDATE wadiz_refund_request "
+                          + "SET status = 'CANCELED', refunded_at = NULL, handled_by = ?, handled_at = NOW() "
+                          + "WHERE order_id = ? AND refund_type = 'ADMIN_ANOMALY' AND status = 'REFUNDED'")) {
+                        psRestore.setString(1, adminId);
+                        psRestore.setInt(2, orderId);
+                        psRestore.executeUpdate();
+                    }
+                }
+
+                if (productId > 0) {
+                    recalculateProjectTotals(conn, productId);
                 }
 
                 String detailLog = "주문 결제 상태 변경 -> " + newStatus
@@ -909,6 +931,33 @@ public class AdminDAO {
             }
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    // [공용 헬퍼] 주문 변동 후 프로젝트 모금액 · 서포터 수 · 달성률 재계산
+    private void recalculateProjectTotals(Connection conn, int productId) throws SQLException {
+        String sumSql = "UPDATE wadiz_product p SET "
+                      + "p.total_amount = (SELECT COALESCE(SUM(amount), 0) FROM wadiz_orders "
+                      + "                  WHERE product_id = ? AND payment_status IN ('PENDING', 'SUCCESS', 'PROCESSING', 'UNKNOWN')), "
+                      + "p.supporters = (SELECT COUNT(*) FROM wadiz_orders "
+                      + "                WHERE product_id = ? AND payment_status IN ('PENDING', 'SUCCESS', 'PROCESSING', 'UNKNOWN')) "
+                      + "WHERE p.id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sumSql)) {
+            ps.setInt(1, productId);
+            ps.setInt(2, productId);
+            ps.setInt(3, productId);
+            ps.executeUpdate();
+        }
+
+        String rateSql = "UPDATE wadiz_product p "
+                       + "LEFT JOIN wadiz_project_meta m ON m.product_id = p.id "
+                       + "SET p.achievement_rate = CASE "
+                       + "    WHEN COALESCE(m.target_amount, 0) <= 0 THEN 0 "
+                       + "    ELSE LEAST(2147483647, FLOOR(COALESCE(p.total_amount, 0) * 100.0 / m.target_amount)) END "
+                       + "WHERE p.id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(rateSql)) {
+            ps.setInt(1, productId);
+            ps.executeUpdate();
         }
     }
 

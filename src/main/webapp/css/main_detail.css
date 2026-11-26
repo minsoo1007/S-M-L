@@ -2608,3 +2608,148 @@ body > div:not(.modal-overlay):not(.share-toast) {
 @media (prefers-reduced-motion: reduce) {
     .hero-curation .hero-slide-item { transition: none; }
 }
+
+
+/* ==========================================================================
+   크리스마스 사이드 배너 & GIF 모달
+   ========================================================================== */
+.wing-xmas-card {
+	display: block;
+	width: 100%;
+	margin-top: 12px;
+	padding: 18px 14px;
+	border: 1px solid #1f3b36;
+	border-radius: 16px;
+	background: linear-gradient(160deg, #0d1f1c 0%, #142f2a 100%);
+	color: #e6fcf5;
+	text-align: center;
+	cursor: pointer;
+	box-shadow: 0 8px 20px rgba(13, 31, 28, 0.16);
+	transition: transform 0.2s ease, box-shadow 0.2s ease;
+	font-family: inherit;
+}
+.wing-xmas-card:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 12px 24px rgba(13, 31, 28, 0.24);
+}
+.wing-xmas-badge {
+	display: inline-block;
+	padding: 3px 9px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	color: #63e6be;
+	background: rgba(99, 230, 190, 0.14);
+	border: 1px solid rgba(99, 230, 190, 0.35);
+	margin-bottom: 8px;
+}
+.wing-xmas-icon {
+	font-size: 24px;
+	line-height: 1.2;
+	margin-bottom: 6px;
+}
+.wing-xmas-title {
+	font-size: 14px;
+	font-weight: 800;
+	line-height: 1.35;
+	color: #ffffff;
+	margin-bottom: 6px;
+}
+.wing-xmas-sub {
+	font-size: 11.5px;
+	font-weight: 600;
+	color: #96f2d7;
+}
+
+.xmas-modal-backdrop {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 9999;
+	background: rgba(8, 16, 18, 0.72);
+	backdrop-filter: blur(4px);
+	align-items: center;
+	justify-content: center;
+	padding: 20px;
+}
+.xmas-modal-backdrop.is-open {
+	display: flex;
+}
+.xmas-modal-box {
+	position: relative;
+	width: 100%;
+	max-width: 520px;
+	padding: 24px 22px 20px;
+	border-radius: 18px;
+	background: #0d191a;
+	border: 1px solid #244042;
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+	color: #e9ecef;
+	text-align: center;
+}
+.xmas-modal-close {
+	position: absolute;
+	top: 14px;
+	right: 16px;
+	background: none;
+	border: none;
+	color: #868e96;
+	font-size: 26px;
+	line-height: 1;
+	cursor: pointer;
+}
+.xmas-modal-close:hover {
+	color: #ffffff;
+}
+.xmas-modal-head {
+	margin-bottom: 14px;
+}
+.xmas-modal-pill {
+	display: inline-block;
+	padding: 4px 10px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	color: #63e6be;
+	background: rgba(99, 230, 190, 0.12);
+	margin-bottom: 8px;
+}
+.xmas-modal-head h3 {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 800;
+	color: #ffffff;
+}
+.xmas-gif-wrap {
+	border-radius: 12px;
+	overflow: hidden;
+	background: #081213;
+	border: 1px solid #1e3537;
+	margin-bottom: 14px;
+}
+.xmas-gif-wrap img {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 420px;
+	object-fit: contain;
+}
+.xmas-modal-desc {
+	margin: 0 0 14px;
+	font-size: 13px;
+	color: #adb5bd;
+}
+.xmas-modal-btn {
+	padding: 9px 24px;
+	border: none;
+	border-radius: 10px;
+	background: #20c997;
+	color: #0b1a17;
+	font-size: 13.5px;
+	font-weight: 700;
+	cursor: pointer;
+}
+.xmas-modal-btn:hover {
+	background: #38d9a9;
+}

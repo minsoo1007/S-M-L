@@ -30,15 +30,32 @@ public class WadizAdminAction implements Action {
     @Override
     public ActionForward execute(HttpServletRequest request, HttpServletResponse response) throws Exception {
         request.setCharacterEncoding("UTF-8");
+        
+        String mode = request.getParameter("mode");
+        HttpSession currentSession = request.getSession(false);
+        String currentUser = FundingWeb.user(currentSession);
+        boolean isAdmin = currentUser != null && ("admin".equalsIgnoreCase(currentUser)
+                || "ADMIN".equalsIgnoreCase(String.valueOf(currentSession.getAttribute("role"))));
+        if (!isAdmin) {
+            boolean isApiOrExport = "aiAsk".equals(mode) || "aiExec".equals(mode) || "aiCsDraft".equals(mode)
+                    || "purchaseProjects".equals(mode) || "purchaseOrders".equals(mode)
+                    || "settlementProjects".equals(mode) || "exportCsv".equals(mode)
+                    || "exportAnalyticsCsv".equals(mode);
+            if (currentUser == null && !isApiOrExport) {
+                ActionForward loginForward = new ActionForward();
+                loginForward.setRedirect(true);
+                loginForward.setPath("./Login.wa");
+                return loginForward;
+            }
+            response.sendError(currentUser == null ? HttpServletResponse.SC_UNAUTHORIZED : HttpServletResponse.SC_FORBIDDEN);
+            return null;
+        }
 
         AdminDAO adminDao = new AdminDAO();
         AdminAutoPilotDAO autoDao = new AdminAutoPilotDAO();
         CommentDAO commentDao = new CommentDAO();
         Gson gson = new Gson();
 
-        String mode = request.getParameter("mode");
-        HttpSession currentSession = request.getSession(false);
-        String currentUser = FundingWeb.user(currentSession);
         boolean canViewWithdrawn = currentUser != null && ("admin".equalsIgnoreCase(currentUser)
                 || "ADMIN".equalsIgnoreCase(String.valueOf(currentSession.getAttribute("role"))));
 
@@ -416,10 +433,9 @@ public class WadizAdminAction implements Action {
     }
 
     private String resolveAdminId(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session != null) {
-            Object uid = session.getAttribute("userId");
-            if (uid != null && !uid.toString().isEmpty()) return uid.toString();
+        String uid = FundingWeb.user(request.getSession(false));
+        if (uid != null && !uid.trim().isEmpty()) {
+            return uid.trim();
         }
         return "admin";
     }
