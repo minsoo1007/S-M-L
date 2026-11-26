@@ -122,6 +122,21 @@ public final class MailService {
 				send(s, o.email, type, desc, orderRows(o) + extra.apply(o));
 		});
 	}
+	
+	public static void sendPasswordReset(String email, String resetUrl) {
+	    String safeUrl = resetUrl.replace("&", "&amp;")
+	            .replace("\"", "&quot;")
+	            .replace("<", "&lt;")
+	            .replace(">", "&gt;");
+
+	    String body = "<p>아래 링크에서 새 비밀번호를 설정해 주세요.</p>"
+	            + "<p><a href=\"" + safeUrl + "\">비밀번호 재설정</a></p>"
+	            + "<p>링크는 발급 후 15분 동안 한 번만 사용할 수 있습니다.</p>"
+	            + "<p>직접 요청하지 않았다면 이 메일을 무시해 주세요.</p>";
+
+	    submit("PASSWORD_RESET", 0,
+	            mailSender -> mailSender.send(email, "[S-M-L] 비밀번호 재설정", body));
+	}
 
 	public static void reservationComplete(int id) {
 		orderMail(id, MailType.RESERVATION, "결제 예약이 등록되었습니다. 펀딩 성공 후 등록한 결제수단으로 결제를 시도합니다.",
