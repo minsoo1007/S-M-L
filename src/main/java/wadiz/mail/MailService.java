@@ -12,7 +12,7 @@ public final class MailService {
 	private static final Logger LOG = Logger.getLogger(MailService.class.getName());
 
 	// ★ 임시 메일 발송 중단 스위치 (true: 일시 중단 / false: 정상 발송)
-	private static final boolean TEMP_MAIL_PAUSED = true;
+	private static final boolean TEMP_MAIL_PAUSED = false;
 
 	private static volatile ThreadPoolExecutor worker;
 	private static volatile MailSender sender;

@@ -1,5 +1,15 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%
+    String resetToken = request.getParameter("resetToken");
+    boolean showResetForm = resetToken != null
+            && resetToken.matches("[A-Za-z0-9_-]{43}");
+
+    if (showResetForm) {
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("Referrer-Policy", "no-referrer");
+    }
+%>
+<%
     String returnUrl = request.getParameter("returnUrl") != null ? request.getParameter("returnUrl") : "";
     String error = request.getParameter("error");
 %>
@@ -8,7 +18,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>로그인 - S-M-L</title>
+    <title><%= showResetForm ? "비밀번호 재설정" : "로그인 - S-M-L" %></title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=5">
@@ -20,6 +30,25 @@
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
+<% if (showResetForm) { %>
+    <h1>비밀번호 재설정</h1>
+    <form action="<%= request.getContextPath() %>/LoginAction.wa" method="post">
+        <input type="hidden" name="mode" value="resetPassword">
+        <input type="hidden" name="resetToken" value="<%= resetToken %>">
+
+        <p>
+            <label for="resetNewPassword">새 비밀번호</label>
+            <input type="password" id="resetNewPassword" name="newPassword"
+                   autocomplete="new-password" required>
+        </p>
+        <p>
+            <label for="resetConfirmPassword">새 비밀번호 확인</label>
+            <input type="password" id="resetConfirmPassword" name="confirmPassword"
+                   autocomplete="new-password" required>
+        </p>
+        <button type="submit">비밀번호 변경</button>
+    </form>
+<% } else { %>
 
 <!-- 상단 심플 헤더 -->
 <header>
@@ -191,7 +220,7 @@
         </div>
 
         <div id="findPwForm" class="is-hidden">
-            <p class="find-modal-desc">가입한 아이디, 이름, 휴대폰 번호를 입력해 주세요.</p>
+            <p class="find-modal-desc">가입한 아이디, 이름, 휴대폰 번호를 입력해 주세요. 재설정 링크는 등록된 이메일로 보내드립니다.</p>
             <div class="input-group">
                 <label class="input-label">아이디</label>
                 <input type="text" id="find_pw_userid" class="input-field" placeholder="아이디 입력">
@@ -204,7 +233,7 @@
                 <label class="input-label">휴대폰 번호</label>
                 <input type="text" id="find_pw_phone" class="input-field" placeholder="예: 010-1234-5678">
             </div>
-            <button type="button" class="btn-login" onclick="submitFindAccount('findPw')">비밀번호 조회하기</button>
+            <button type="button" class="btn-login" onclick="submitFindAccount('findPw')">재설정 링크 받기</button>
         </div>
 
         <div id="findResultBox" class="result-box"></div>
