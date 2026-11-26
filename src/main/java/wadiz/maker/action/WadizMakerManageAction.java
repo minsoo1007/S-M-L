@@ -46,12 +46,32 @@ public class WadizMakerManageAction implements Action {
                     response.sendError(403);
                     return null;
                 }
-                int refundId;
-                try { refundId = Integer.parseInt(request.getParameter("refundId")); }
-                catch (NumberFormatException e) { response.sendError(400); return null; }
-                if (!refunds.approve(productId, refundId, userId, request.getParameter("category"))) {
-                    response.sendError(409);
-                    return null;
+                String actionMode = request.getParameter("actionMode");
+                if ("makerRefund".equals(actionMode)) {
+                    int orderId;
+                    try { orderId = Integer.parseInt(request.getParameter("orderId")); }
+                    catch (NumberFormatException e) { response.sendError(400); return null; }
+                    String reasonCategory = request.getParameter("reasonCategory");
+                    String reasonDetail = request.getParameter("reasonDetail");
+                    if (reasonCategory == null || reasonCategory.isBlank()
+                            || reasonDetail == null || reasonDetail.isBlank()
+                            || reasonDetail.length() > 900) {
+                        response.sendError(400);
+                        return null;
+                    }
+                    String composed = wadiz.order.payment.FundingWeb.composeReason(reasonCategory, reasonDetail);
+                    if (!refunds.makerDirectRefund(productId, orderId, userId, composed)) {
+                        response.sendError(409);
+                        return null;
+                    }
+                } else {
+                    int refundId;
+                    try { refundId = Integer.parseInt(request.getParameter("refundId")); }
+                    catch (NumberFormatException e) { response.sendError(400); return null; }
+                    if (!refunds.approve(productId, refundId, userId, request.getParameter("category"))) {
+                        response.sendError(409);
+                        return null;
+                    }
                 }
                 forward.setRedirect(true);
                 forward.setPath("./MakerManage.wa?id=" + productId + "&tab=payments");
@@ -62,6 +82,7 @@ public class WadizMakerManageAction implements Action {
                 request.setAttribute("paymentRows", refunds.list(productId, userId));
             }
         }
+        
         String mode = request.getParameter("mode");
         if ("POST".equalsIgnoreCase(request.getMethod()) && mode != null) {
             if ("updateImage".equals(mode)) {

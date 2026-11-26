@@ -74,29 +74,40 @@ public class OrderDAO {
         return generatedOrderId;
     }
 
-    public Map<String, String> getOrderDetail(int orderId) {
+    public java.util.Map<String, String> getOrderDetail(int orderId) {
         String sql = "SELECT o.*, p.title, p.maker, p.thumbnail_url, p.category, "
                    + "r.completed_amount, r.completed_at, p.funding_state, m.status AS project_status, "
-                   + "(SELECT rr.status FROM wadiz_refund_request rr WHERE rr.order_id=o.order_id "
-                   + "ORDER BY rr.refund_id DESC LIMIT 1) AS refund_status FROM wadiz_orders o "
-                   + "JOIN wadiz_product p ON o.product_id=p.id LEFT JOIN wadiz_project_meta m ON m.product_id=p.id "
-                   + "LEFT JOIN (SELECT order_id, CASE WHEN COUNT(refund_amount)=COUNT(*) "
-                   + "THEN SUM(refund_amount) END AS completed_amount, MAX(refunded_at) AS completed_at "
-                   + "FROM wadiz_refund_request WHERE order_id=? AND refunded_at IS NOT NULL "
-                   + "GROUP BY order_id) r ON r.order_id=o.order_id WHERE o.order_id=?";
+                   + "lr.status AS refund_status, lr.refund_type, lr.reason AS refund_reason, "
+                   + "lr.handled_by AS refund_handled_by, lr.reject_reason AS refund_reject_reason "
+                   + "FROM wadiz_orders o "
+                   + "JOIN wadiz_product p ON o.product_id = p.id "
+                   + "LEFT JOIN wadiz_project_meta m ON m.product_id = p.id "
+                   + "LEFT JOIN wadiz_refund_request lr ON lr.refund_id = ("
+                   + "    SELECT MAX(rr.refund_id) FROM wadiz_refund_request rr WHERE rr.order_id = o.order_id"
+                   + ") "
+                   + "LEFT JOIN ("
+                   + "    SELECT order_id, CASE WHEN COUNT(refund_amount)=COUNT(*) THEN SUM(refund_amount) END AS completed_amount, "
+                   + "           MAX(refunded_at) AS completed_at "
+                   + "    FROM wadiz_refund_request WHERE order_id = ? AND refunded_at IS NOT NULL "
+                   + "    GROUP BY order_id"
+                   + ") r ON r.order_id = o.order_id WHERE o.order_id = ?";
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, orderId);
             pstmt.setInt(2, orderId);
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
-                    Map<String, String> map = new HashMap<String, String>();
+                    java.util.Map<String, String> map = new HashMap<String, String>();
                     map.put("fundingState", rs.getString("funding_state"));
                     map.put("projectStatus", rs.getString("project_status"));
                     map.put("refundStatus", rs.getString("refund_status"));
+                    map.put("refundType", rs.getString("refund_type"));
+                    map.put("refundReason", rs.getString("refund_reason"));
+                    map.put("refundHandledBy", rs.getString("refund_handled_by"));
+                    map.put("refundRejectReason", rs.getString("refund_reject_reason"));
                     map.put("completedRefundAmount", rs.getString("completed_amount"));
                     map.put("completedRefundAt", rs.getString("completed_at"));
-                    map.put("reservedV2",String.valueOf(rs.getString("merchant_uid") != null && rs.getString("merchant_uid").startsWith("V2P_")));
+                    map.put("reservedV2", String.valueOf(rs.getString("merchant_uid") != null && rs.getString("merchant_uid").startsWith("V2P_")));
                     map.put("orderId", String.valueOf(rs.getInt("order_id")));
                     map.put("productId", String.valueOf(rs.getInt("product_id")));
                     map.put("userId", rs.getString("user_id"));
@@ -122,42 +133,77 @@ public class OrderDAO {
         return null;
     }
 
- // [마이페이지 확장 1] 내 주문·펀딩 상세 내역 조회
+ // [마이페이지 확장 1] 내 주문·펀딩 상세 내역 조회 (결제 + 환불 + 배송 송장 + 프로젝트 상태)
     public List<String[]> getDetailedOrdersByUser(String userId) {
         List<String[]> list = new ArrayList<String[]>();
-        String sql = "SELECT o.order_id, o.product_id, o.reward_name, o.amount, DATE_FORMAT(o.funded_at, '%Y-%m-%d %H:%i') AS f_date, "
+        String sql = "SELECT o.order_id, o.product_id, o.reward_name, o.amount, "
+                   + "DATE_FORMAT(o.funded_at, '%Y-%m-%d %H:%i') AS f_date, "
                    + "p.title, p.maker, p.thumbnail_url, COALESCE(o.quantity, 1) AS qty, "
-                   + "COALESCE(o.payment_method, 'CARD') AS pay_method, COALESCE(o.payment_status, 'SUCCESS') AS pay_status, "
-                   + "COALESCE(o.receiver_name, '') AS r_name, COALESCE(o.address, '') AS addr, LEFT(o.merchant_uid,4)='V2P_' AS reserved_v2, "
-                   + "COALESCE(p.remaining_day, 0) AS remaining_day "
-                   + "FROM wadiz_orders o JOIN wadiz_product p ON o.product_id = p.id "
-                   + "WHERE o.user_id = ? ORDER BY o.order_id DESC";
+                   + "COALESCE(o.payment_method, 'CARD') AS pay_method, "
+                   + "COALESCE(o.payment_status, 'SUCCESS') AS pay_status, "
+                   + "COALESCE(o.receiver_name, '') AS r_name, COALESCE(o.address, '') AS addr, "
+                   + "LEFT(o.merchant_uid, 4) = 'V2P_' AS reserved_v2, "
+                   + "COALESCE(p.remaining_day, 0) AS remaining_day, "
+                   // --- [실제 테이블 컬럼 기반 추가: 인덱스 15 ~ 22] ---
+                   + "COALESCE(d.carrier_code, '') AS carrier_code, "                 // [15] 택배사 코드
+                   + "COALESCE(d.tracking_number, '') AS tracking_number, "           // [16] 송장번호 (더미는 UTC 시각)
+                   + "COALESCE((SELECT rr.status FROM wadiz_refund_request rr "
+                   + "          WHERE rr.order_id = o.order_id "
+                   + "          ORDER BY rr.refund_id DESC LIMIT 1), '') AS refund_status, " // [17] 최신 환불 상태
+                   + "COALESCE((SELECT rr.reject_reason FROM wadiz_refund_request rr "
+                   + "          WHERE rr.order_id = o.order_id "
+                   + "          ORDER BY rr.refund_id DESC LIMIT 1), '') AS refund_reject_reason, " // [18] 환불 반려 사유
+                   + "COALESCE(r.completed_amount, 0) AS refunded_amount, "           // [19] 환불 완료 총액
+                   + "COALESCE(p.funding_state, 'OPEN') AS funding_state, "           // [20] 펀딩 상태
+                   + "COALESCE(m.status, 'APPROVED') AS project_status, "             // [21] 프로젝트 상태
+                   + "COALESCE(o.schedule_status, '') AS schedule_status "            // [22] 예약결제 상태
+                   + "FROM wadiz_orders o "
+                   + "JOIN wadiz_product p ON o.product_id = p.id "
+                   + "LEFT JOIN wadiz_project_meta m ON m.product_id = p.id "
+                   + "LEFT JOIN wadiz_delivery d ON d.order_id = o.order_id "
+                   + "LEFT JOIN ("
+                   + "    SELECT order_id, SUM(refund_amount) AS completed_amount "
+                   + "    FROM wadiz_refund_request "
+                   + "    WHERE refunded_at IS NOT NULL "
+                   + "    GROUP BY order_id"
+                   + ") r ON r.order_id = o.order_id "
+                   + "WHERE o.user_id = ? "
+                   + "ORDER BY o.order_id DESC";
+
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, userId);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    String[] row = new String[15];
-                    row[0] = String.valueOf(rs.getInt("order_id"));
-                    row[1] = String.valueOf(rs.getInt("product_id"));
-                    row[2] = rs.getString("reward_name");
-                    row[3] = String.valueOf(rs.getLong("amount"));
-                    row[4] = rs.getString("f_date");
-                    row[5] = rs.getString("title");
-                    row[6] = rs.getString("maker");
-                    row[7] = rs.getString("thumbnail_url");
-                    row[8] = String.valueOf(rs.getInt("qty"));
-                    row[9] = rs.getString("pay_method");
+                    String[] row = new String[23];
+                    row[0]  = String.valueOf(rs.getInt("order_id"));
+                    row[1]  = String.valueOf(rs.getInt("product_id"));
+                    row[2]  = rs.getString("reward_name");
+                    row[3]  = String.valueOf(rs.getLong("amount"));
+                    row[4]  = rs.getString("f_date");
+                    row[5]  = rs.getString("title");
+                    row[6]  = rs.getString("maker");
+                    row[7]  = rs.getString("thumbnail_url");
+                    row[8]  = String.valueOf(rs.getInt("qty"));
+                    row[9]  = rs.getString("pay_method");
                     row[10] = rs.getString("pay_status");
                     row[11] = rs.getString("r_name");
                     row[12] = rs.getString("addr");
                     row[13] = String.valueOf(rs.getBoolean("reserved_v2"));
-                    
-                    // [추가] 펀딩 종료일 계산 (탭 3과 동일한 방식)
+
                     int remDay = rs.getInt("remaining_day");
                     String endDate = java.time.LocalDate.now().plusDays(Math.max(0, remDay)).toString();
                     row[14] = (remDay > 0) ? (endDate + " (D-" + remDay + ")") : (endDate + " (종료)");
-                    
+
+                    row[15] = rs.getString("carrier_code");
+                    row[16] = rs.getString("tracking_number");
+                    row[17] = rs.getString("refund_status");
+                    row[18] = rs.getString("refund_reject_reason");
+                    row[19] = String.valueOf(rs.getLong("refunded_amount"));
+                    row[20] = rs.getString("funding_state");
+                    row[21] = rs.getString("project_status");
+                    row[22] = rs.getString("schedule_status");
+
                     list.add(row);
                 }
             }

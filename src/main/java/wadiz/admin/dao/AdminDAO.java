@@ -856,17 +856,57 @@ public class AdminDAO {
     // [4. 주문 및 결제 관제] (4-2 개별 환불 처리 / 4-4 이상 거래 모니터링)
     // =========================================================================
 
-    // 4-2. 주문 개별 결제 상태 변경 (SUCCESS / REFUNDED / CANCELLED)
+ // 4-2. 주문 개별 결제 상태 변경 (기존 호출 호환)
     public void updateOrderPaymentStatus(int orderId, String newStatus, String adminId) {
-        String sql = "UPDATE wadiz_orders SET payment_status = ? WHERE order_id = ?";
+        updateOrderPaymentStatus(orderId, newStatus, "", adminId);
+    }
+
+    // 4-2. 주문 개별 결제 상태 변경 + 이상 거래(FDS) 환불 전표 이력 기록
+    public void updateOrderPaymentStatus(int orderId, String newStatus, String reason, String adminId) {
+        String safeReason = (reason != null && !reason.trim().isEmpty())
+                ? reason.trim()
+                : "[이상 거래 감지 직권 환불] 관리자 FDS 검토에 따른 직권 취소";
         try (Connection conn = DBManager.getConnection()) {
             DBManager.ensureAdminEnterpriseSchema(conn);
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, newStatus);
-                ps.setInt(2, orderId);
-                ps.executeUpdate();
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE wadiz_orders SET payment_status = ? WHERE order_id = ?")) {
+                    ps.setString(1, newStatus);
+                    ps.setInt(2, orderId);
+                    ps.executeUpdate();
+                }
+
+                if ("REFUNDED".equalsIgnoreCase(newStatus)) {
+                    // 미완료 기존 요청 정리
+                    try (PreparedStatement psClose = conn.prepareStatement(
+                            "UPDATE wadiz_refund_request SET status = 'CANCELED', handled_by = ?, handled_at = NOW() "
+                          + "WHERE order_id = ? AND status IN ('PENDING', 'APPROVED') AND refunded_at IS NULL")) {
+                        psClose.setString(1, adminId);
+                        psClose.setInt(2, orderId);
+                        psClose.executeUpdate();
+                    }
+                    // 관리자 직권 환불 전표 이력 적재
+                    try (PreparedStatement psIns = conn.prepareStatement(
+                            "INSERT INTO wadiz_refund_request "
+                          + "(order_id, refund_type, reason, status, handled_by, handled_at, refund_amount, refunded_at) "
+                          + "SELECT order_id, 'ADMIN_ANOMALY', ?, 'REFUNDED', ?, NOW(), amount, NOW() "
+                          + "FROM wadiz_orders WHERE order_id = ?")) {
+                        psIns.setString(1, safeReason);
+                        psIns.setString(2, adminId);
+                        psIns.setInt(3, orderId);
+                        psIns.executeUpdate();
+                    }
+                }
+
+                String detailLog = "주문 결제 상태 변경 -> " + newStatus
+                        + (reason != null && !reason.trim().isEmpty() ? " (사유: " + reason.trim() + ")" : "");
+                writeAuditLog(conn, adminId, "ORDER_" + newStatus, "ORDER", String.valueOf(orderId), detailLog);
+                conn.commit();
+            } catch (Exception e) {
+                conn.rollback();
+                throw e;
             }
-            writeAuditLog(conn, adminId, "ORDER_" + newStatus, "ORDER", String.valueOf(orderId), "주문 결제 상태 변경 -> " + newStatus);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -885,8 +925,8 @@ public class AdminDAO {
                    + "LEFT JOIN wadiz_product p ON o.product_id = p.id "
                    + "LEFT JOIN wadiz_user u ON o.user_id = u.user_id "
                    + "LEFT JOIN (SELECT user_id, COUNT(*) AS u_cnt FROM wadiz_orders GROUP BY user_id) uc ON o.user_id = uc.user_id "
-                   + "WHERE o.amount >= 500000 OR COALESCE(uc.u_cnt, 0) >= 3 OR o.payment_status IN ('REFUNDED', 'CANCELLED') "
-                   + "ORDER BY o.amount DESC, o.order_id DESC LIMIT 100";
+                   + "WHERE o.amount >= 500000 OR COALESCE(uc.u_cnt, 0) >= 3 OR o.payment_status IN ('REFUNDED', 'CANCELED', 'CANCELLED') "
+                   + "ORDER BY o.funded_at DESC, o.order_id DESC LIMIT 100";
         try (Connection conn = DBManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {

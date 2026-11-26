@@ -33,16 +33,27 @@ public class WadizOrderDetailAction implements Action {
                 return null;
             }
             String category = request.getParameter("category");
-            String reason = request.getParameter("reason");
+            String reasonCode = request.getParameter("reason_code");
+            String detail = request.getParameter("reason");
             boolean changeOfMind = "CHANGE_OF_MIND".equals(category);
-            if ((!changeOfMind && !"SELLER_FAULT".equals(category)) || reason == null
-                    || reason.isBlank() || reason.length() > 1000) {
+            if ((!changeOfMind && !"SELLER_FAULT".equals(category))
+                    || reasonCode == null || reasonCode.isBlank()) {
                 response.sendError(400);
                 return null;
             }
-            boolean created = new MakerRefundDAO().request(orderId, buyer, changeOfMind, reason.strip());
+            boolean detailRequired = !changeOfMind || "기타 (직접 입력)".equals(reasonCode.trim());
+            if (detailRequired && (detail == null || detail.isBlank())) {
+                response.sendError(400);
+                return null;
+            }
+            String composed = FundingWeb.composeReason(reasonCode, detail);
+            if (composed.isBlank() || composed.length() > 1000) {
+                response.sendError(400);
+                return null;
+            }
+            boolean created = new MakerRefundDAO().request(orderId, buyer, changeOfMind, composed);
             if (!created) {
-                Map<String,String> existing = new OrderDAO().getOrderDetail(orderId);
+                java.util.Map<String, String> existing = new OrderDAO().getOrderDetail(orderId);
                 if (existing == null || !buyer.equals(existing.get("userId"))) {
                     response.sendError(403);
                     return null;
@@ -52,11 +63,11 @@ public class WadizOrderDetailAction implements Action {
                     return null;
                 }
             }
-            // Reload the authoritative status, including after a duplicate submission.
             forward.setRedirect(true);
             forward.setPath("./OrderDetail.wa?order_id=" + orderId);
             return forward;
         }
+        
         Map<String,String> orderDetail = new OrderDAO().getOrderDetail(orderId);
         if (orderDetail == null) { response.sendError(404); return null; }
         if (!buyer.equals(orderDetail.get("userId"))) { response.sendError(403); return null; }

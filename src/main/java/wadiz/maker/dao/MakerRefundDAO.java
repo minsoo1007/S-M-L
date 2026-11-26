@@ -77,4 +77,62 @@ public class MakerRefundDAO {
         }
         return rows;
     }
+    
+    public boolean makerDirectRefund(int projectId, int orderId, String makerId, String reason) throws Exception {
+        if (reason == null || reason.trim().isEmpty()) {
+            throw new IllegalArgumentException("환불 사유가 필요합니다.");
+        }
+        try (Connection c = DBManager.getConnection()) {
+            c.setAutoCommit(false);
+            try {
+                String checkSql = "SELECT o.amount FROM wadiz_orders o "
+                                + "JOIN wadiz_project_meta m ON m.product_id = o.product_id "
+                                + "WHERE o.order_id = ? AND o.product_id = ? AND m.maker_id = ? "
+                                + "AND o.payment_status = 'SUCCESS' FOR UPDATE";
+                long amount;
+                try (PreparedStatement q = c.prepareStatement(checkSql)) {
+                    q.setInt(1, orderId);
+                    q.setInt(2, projectId);
+                    q.setString(3, makerId);
+                    try (ResultSet r = q.executeQuery()) {
+                        if (!r.next()) { c.rollback(); return false; }
+                        amount = r.getLong("amount");
+                    }
+                }
+
+                // 기존 미완료 환불 요청이 있으면 중복 방지
+                String dupSql = "SELECT 1 FROM wadiz_refund_request "
+                              + "WHERE order_id = ? AND status NOT IN ('REJECTED', 'CANCELED') LIMIT 1";
+                try (PreparedStatement q = c.prepareStatement(dupSql)) {
+                    q.setInt(1, orderId);
+                    try (ResultSet r = q.executeQuery()) {
+                        if (r.next()) { c.rollback(); return false; }
+                    }
+                }
+
+                String insSql = "INSERT INTO wadiz_refund_request "
+                              + "(order_id, refund_type, reason, status, handled_by, handled_at, refund_amount, refunded_at) "
+                              + "VALUES (?, 'MAKER_DIRECT', ?, 'REFUNDED', ?, NOW(), ?, NOW())";
+                try (PreparedStatement q = c.prepareStatement(insSql)) {
+                    q.setInt(1, orderId);
+                    q.setString(2, reason.trim());
+                    q.setString(3, makerId);
+                    q.setLong(4, amount);
+                    q.executeUpdate();
+                }
+
+                try (PreparedStatement q = c.prepareStatement(
+                        "UPDATE wadiz_orders SET payment_status = 'REFUNDED' WHERE order_id = ? AND payment_status = 'SUCCESS'")) {
+                    q.setInt(1, orderId);
+                    if (q.executeUpdate() != 1) { c.rollback(); return false; }
+                }
+
+                c.commit();
+                return true;
+            } catch (Exception e) {
+                c.rollback();
+                throw e;
+            }
+        }
+    }
 }
