@@ -10,6 +10,10 @@ import static wadiz.mail.MailTemplate.*;
 /** Call only after the corresponding business transaction has committed. */
 public final class MailService {
 	private static final Logger LOG = Logger.getLogger(MailService.class.getName());
+
+	// ★ 임시 메일 발송 중단 스위치 (true: 일시 중단 / false: 정상 발송)
+	private static final boolean TEMP_MAIL_PAUSED = true;
+
 	private static volatile ThreadPoolExecutor worker;
 	private static volatile MailSender sender;
 
@@ -17,6 +21,10 @@ public final class MailService {
 	}
 
 	static synchronized void start() {
+		if (TEMP_MAIL_PAUSED) {
+			LOG.info("MailService is temporarily paused (TEMP_MAIL_PAUSED = true).");
+			return;
+		}
 		if (worker != null || !"true".equalsIgnoreCase(System.getenv("WADIZ_MAIL_ENABLED")))
 			return;
 		String user = System.getenv("WADIZ_MAIL_USERNAME"), pass = System.getenv("WADIZ_MAIL_APP_PASSWORD");
@@ -47,6 +55,8 @@ public final class MailService {
 	}
 
 	private static void submit(String event, int id, Task task) {
+		if (TEMP_MAIL_PAUSED)
+			return;
 		ThreadPoolExecutor w = worker;
 		MailSender s = sender;
 		if (w == null || s == null)
