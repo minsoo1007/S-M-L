@@ -891,3 +891,65 @@ document.addEventListener('click', function (e) {
         btn.classList.toggle('adm-btn-outline', !isActive);
     });
 });
+
+/* ==========================================================================
+   이상 거래(FDS) 목록 정렬 (최신순 / 오래된순 / 고액결제순)
+   ========================================================================== */
+function sortFdsTable() {
+    var sortSelect = document.getElementById('fds-sort');
+    var table = document.getElementById('tbl-fin-4');
+    if (!sortSelect || !table || !table.tBodies.length) return;
+
+    var tbody = table.tBodies[0];
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-fds-order-id]'));
+    if (rows.length <= 1) return;
+
+    var mode = sortSelect.value;
+    rows.sort(function(a, b) {
+        var dateA = a.getAttribute('data-fds-date') || '';
+        var dateB = b.getAttribute('data-fds-date') || '';
+        var idA = parseInt(a.getAttribute('data-fds-order-id'), 10) || 0;
+        var idB = parseInt(b.getAttribute('data-fds-order-id'), 10) || 0;
+        var amtA = parseInt(a.getAttribute('data-fds-amount'), 10) || 0;
+        var amtB = parseInt(b.getAttribute('data-fds-amount'), 10) || 0;
+
+        if (mode === 'DATE_ASC') {
+            var ascCmp = dateA.localeCompare(dateB);
+            return ascCmp !== 0 ? ascCmp : (idA - idB);
+        }
+        if (mode === 'AMOUNT_DESC') {
+            if (amtB !== amtA) return amtB - amtA;
+            var amtDateCmp = dateB.localeCompare(dateA);
+            return amtDateCmp !== 0 ? amtDateCmp : (idB - idA);
+        }
+        // 기본값: DATE_DESC (최신순)
+        var descCmp = dateB.localeCompare(dateA);
+        return descCmp !== 0 ? descCmp : (idB - idA);
+    });
+
+    for (var i = 0; i < rows.length; i++) {
+        tbody.appendChild(rows[i]);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var sortSelect = document.getElementById('fds-sort');
+    if (!sortSelect) return;
+
+    sortSelect.addEventListener('change', sortFdsTable);
+
+    var runBtn = document.querySelector('[data-search-run="fds-search"]');
+    if (runBtn) {
+        runBtn.addEventListener('click', sortFdsTable);
+    }
+
+    var resetBtn = document.querySelector('[data-search-reset="fds-search"]');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function() {
+            sortSelect.value = 'DATE_DESC';
+            sortFdsTable();
+        });
+    }
+
+    sortFdsTable();
+});

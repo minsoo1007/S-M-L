@@ -3,7 +3,6 @@
 <%
     request.setCharacterEncoding("UTF-8");
 
-
     List<String[]> orders = (List<String[]>) request.getAttribute("orders");
     if (orders == null) {
         response.sendRedirect("MyPage.wa");
@@ -27,7 +26,7 @@
     String userPhone = (userDetail != null && userDetail.get("phone") != null) ? userDetail.get("phone") : "";
     String userAddr = (userDetail != null && userDetail.get("address") != null) ? userDetail.get("address") : "";
 
-    List<Map<String,String>> addresses = (List<Map<String,String>>) request.getAttribute("addresses");
+    List<java.util.Map<String, String>> addresses = (List<java.util.Map<String, String>>) request.getAttribute("addresses");
     Map<String,String> primary = addresses.isEmpty() ? Collections.emptyMap() : addresses.get(0);
     String savedDefAddr1 = wadiz.order.payment.FundingWeb.html(primary.get("address"));
     String savedDefAddr2 = wadiz.order.payment.FundingWeb.html(primary.get("detail_address"));
@@ -42,9 +41,20 @@
     NumberFormat nf = NumberFormat.getInstance();
     long totalSpent = 0;
     for (String[] o : orders) {
-        String st = o.length > 10 ? o[10] : "SUCCESS";
-        if ("SUCCESS".equalsIgnoreCase(st)) {
-            totalSpent += Long.parseLong(o[3]);
+        String st = (o.length > 10 && o[10] != null) ? o[10].trim().toUpperCase() : "SUCCESS";
+        String rfSt = (o.length > 17 && o[17] != null) ? o[17].trim().toUpperCase() : "";
+        String fundSt = (o.length > 20 && o[20] != null) ? o[20].trim().toUpperCase() : "OPEN";
+        String projSt = (o.length > 21 && o[21] != null) ? o[21].trim().toUpperCase() : "APPROVED";
+        long rfAmt = 0L;
+        if (o.length > 19 && o[19] != null && !o[19].trim().isEmpty()) {
+            try { rfAmt = Long.parseLong(o[19].trim()); } catch (Exception ignore) {}
+        }
+        boolean isValidPaid = ("SUCCESS".equals(st) || "PAID".equals(st))
+                           && !"COMPLETED".equals(rfSt) && !"REFUNDED".equals(rfSt)
+                           && !"CANCELED".equals(projSt) && !"FAILED".equals(fundSt);
+        if (isValidPaid) {
+            long netAmt = Long.parseLong(o[3]) - rfAmt;
+            if (netAmt > 0) totalSpent += netAmt;
         }
     }
 
@@ -73,6 +83,7 @@
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=shipping2">
     <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=status1">
 </head>
 <body>
 <header>
@@ -187,41 +198,157 @@
                 아직 참여한 주문·펀딩 내역이 없습니다. 상세 페이지에서 마음에 드는 리워드를 펀딩해 보세요!<br><br>
                 <a href="Main.wa" class="mypage-empty-link">인기 프로젝트 둘러보기 →</a>
             </div>
-        <% } else {
-            for (String[] o : orders) {
+        <% } else { %>
+            <!-- 상태별 빠른 필터 바 -->
+            <div class="order-filter-bar">
+                <button type="button" class="order-filter-btn active" data-filter="ALL" onclick="filterOrders('ALL', this)">
+                    전체 <span class="filter-cnt">(<%= orders.size() %>)</span>
+                </button>
+                <button type="button" class="order-filter-btn" data-filter="PAY" onclick="filterOrders('PAY', this)">
+                    💳 결제 대기·완료 <span class="filter-cnt"></span>
+                </button>
+                <button type="button" class="order-filter-btn" data-filter="SHIP" onclick="filterOrders('SHIP', this)">
+                    🚚 배송 출발·중·도착 <span class="filter-cnt"></span>
+                </button>
+                <button type="button" class="order-filter-btn" data-filter="REFUND" onclick="filterOrders('REFUND', this)">
+                    🔄 취소·환불 <span class="filter-cnt"></span>
+                </button>
+            </div>
+
+            <% for (String[] o : orders) {
                 long amt = Long.parseLong(o[3]);
                 int qty = o.length > 8 ? Integer.parseInt(o[8]) : 1;
                 String payMethod = o.length > 9 ? o[9] : "CARD";
-                boolean reservedV2 = o.length > 13 && Boolean.parseBoolean(o[13]);
-                String payStatus = o.length > 10 ? o[10] : "SUCCESS";
+                String payStatus = (o.length > 10 && o[10] != null) ? o[10].trim().toUpperCase() : "SUCCESS";
                 String rName = (o.length > 11 && !o[11].isEmpty()) ? o[11] : userName;
                 String addr = (o.length > 12 && !o[12].isEmpty()) ? o[12] : userAddr;
-                boolean isFail = "FAIL".equalsIgnoreCase(payStatus);
-                boolean isCanceled = "CANCELED".equalsIgnoreCase(payStatus);
-                
+                boolean reservedV2 = o.length > 13 && Boolean.parseBoolean(o[13]);
                 String fundingEndDate = (o.length > 14 && o[14] != null && !o[14].isEmpty()) ? o[14] : "";
-        %>
-            <div class="order-card <%= isCanceled ? "order-card--canceled" : "" %>">
+
+                // 확장 컬럼 (OrderDAO 인덱스 15 ~ 22)
+                String carrierCode    = (o.length > 15 && o[15] != null) ? o[15].trim() : "";
+                String trackingNumber = (o.length > 16 && o[16] != null) ? o[16].trim() : "";
+                String refundStatus   = (o.length > 17 && o[17] != null) ? o[17].trim().toUpperCase() : "";
+                String rejectReason   = (o.length > 18 && o[18] != null) ? o[18].trim() : "";
+                long refundedAmount   = 0L;
+                if (o.length > 19 && o[19] != null && !o[19].trim().isEmpty()) {
+                    try { refundedAmount = Long.parseLong(o[19].trim()); } catch (Exception ignore) {}
+                }
+                String fundingState   = (o.length > 20 && o[20] != null) ? o[20].trim().toUpperCase() : "OPEN";
+                String projectStatus  = (o.length > 21 && o[21] != null) ? o[21].trim().toUpperCase() : "APPROVED";
+                String scheduleStatus = (o.length > 22 && o[22] != null) ? o[22].trim().toUpperCase() : "";
+
+                // 송장 기반 배송 단계 계산 (0: 송장없음, 2: 배송출발, 3: 배송중, 4: 배송도착)
+                int deliveryStep = 0;
+                if (!trackingNumber.isEmpty()) {
+                    deliveryStep = 2;
+                    if ("dev.track.dummy".equalsIgnoreCase(carrierCode)) {
+                        try {
+                            java.time.Instant startAt = java.time.Instant.parse(trackingNumber);
+                            long elapsedHours = java.time.Duration.between(startAt, java.time.Instant.now()).toHours();
+                            if (elapsedHours >= 24) {
+                                deliveryStep = 4;
+                            } else if (elapsedHours >= 2) {
+                                deliveryStep = 3;
+                            } else {
+                                deliveryStep = 2;
+                            }
+                        } catch (Exception ignore) {
+                            deliveryStep = 2;
+                        }
+                    }
+                }
+
+                // 대표 상태 결정 (우선순위: 환불 > 취소/프로젝트종료 > 결제실패 > 배송 > 결제대기 > 결제완료)
+                String badgeText = "";
+                String badgeCss = "badge-mint";
+                String subNotice = "";
+                boolean isDangerNotice = false;
+                String filterGroup = "PAY";
+                boolean isDimmedCard = false;
+                boolean isRefundRejected = "REJECTED".equals(refundStatus);
+                int shipStep = 0; // 1: 결제완료, 2: 배송출발, 3: 배송중, 4: 배송도착
+
+                if ("REFUNDED".equals(payStatus) || "COMPLETED".equals(refundStatus) || refundedAmount > 0) {
+                    if (refundedAmount > 0 && refundedAmount < amt) {
+                        badgeText = "부분 환불 완료";
+                        subNotice = "💰 총 " + nf.format(refundedAmount) + "원이 환불 처리되었습니다.";
+                    } else {
+                        badgeText = "환불 완료";
+                        isDimmedCard = true;
+                    }
+                    badgeCss = "badge--refunded";
+                    filterGroup = "REFUND";
+                } else if ("PENDING".equals(refundStatus) || "REQUESTED".equals(refundStatus) || "APPROVED".equals(refundStatus)) {
+                    badgeText = "APPROVED".equals(refundStatus) ? "환불 처리 중" : "환불 대기";
+                    badgeCss = "badge--refund-wait";
+                    filterGroup = "REFUND";
+                    subNotice = "APPROVED".equals(refundStatus)
+                              ? "⏳ 환불이 승인되어 결제 수단으로 입금 진행 중입니다."
+                              : "⏳ 환불 요청이 접수되어 확인 중입니다.";
+                } else if ("CANCELED".equals(payStatus)) {
+                    badgeText = "신청 취소";
+                    badgeCss = "badge--canceled";
+                    filterGroup = "REFUND";
+                    isDimmedCard = true;
+                } else if ("CANCELED".equals(projectStatus) || "FAILED".equals(fundingState)) {
+                    badgeText = "CANCELED".equals(projectStatus) ? "프로젝트 취소" : "펀딩 미달성";
+                    badgeCss = "badge--canceled";
+                    filterGroup = "REFUND";
+                    isDimmedCard = true;
+                    subNotice = "📌 프로젝트가 취소 또는 미달성 종료되어 결제가 진행되지 않거나 환불 처리됩니다.";
+                } else if ("FAIL".equals(payStatus) || "FAILED".equals(payStatus) || "FAILED".equals(scheduleStatus)) {
+                    badgeText = "FAILED".equals(scheduleStatus) ? "예약 결제 실패" : "결제 재확인 필요";
+                    badgeCss = "REJECTED";
+                    filterGroup = "REFUND";
+                    isDangerNotice = true;
+                    subNotice = "⚠️ 결제 승인에 실패했습니다. 상세 보기에서 결제 상태를 확인해 주세요.";
+                } else if (deliveryStep == 4) {
+                    badgeText = "배송 도착";
+                    badgeCss = "badge--delivered";
+                    filterGroup = "SHIP";
+                    shipStep = 4;
+                } else if (deliveryStep == 3) {
+                    badgeText = "배송 중";
+                    badgeCss = "badge--shipping";
+                    filterGroup = "SHIP";
+                    shipStep = 3;
+                } else if (deliveryStep == 2) {
+                    badgeText = "배송 출발";
+                    badgeCss = "badge--shipped";
+                    filterGroup = "SHIP";
+                    shipStep = 2;
+                } else if ("PENDING".equals(payStatus) || "READY".equals(payStatus) || "RESERVED".equals(payStatus)) {
+                    badgeText = reservedV2 ? "결제 대기 (예약)" : "결제 대기";
+                    badgeCss = "badge--pay-wait";
+                    filterGroup = "PAY";
+                } else {
+                    badgeText = reservedV2 ? wadiz.order.payment.FundingWeb.status(payStatus) : ("결제 완료 (" + payMethod + ")");
+                    badgeCss = "badge-mint";
+                    filterGroup = "PAY";
+                    shipStep = 1;
+                }
+            %>
+            <div class="order-card <%= isDimmedCard ? "order-card--canceled" : "" %>"
+                 data-status-group="<%= filterGroup %>"
+                 data-order-id="<%= o[0] %>"
+                 data-carrier="<%= wadiz.order.payment.FundingWeb.html(carrierCode) %>"
+                 data-tracking="<%= wadiz.order.payment.FundingWeb.html(trackingNumber) %>">
                 <a href="Detail.wa?id=<%= o[1] %>">
                     <img src="<%= o[7] %>" alt="썸네일" onerror="this.src='https://placehold.co/200x150/f1f3f5/adb5bd?text=S-M-L';">
                 </a>
                 <div class="order-card-body">
                     <div class="order-card-meta">
-                        <% if (reservedV2) { %>
-                            <span class="badge badge-mint <%= "REFUNDED".equals(payStatus) ? "badge--refunded" : "" %>"><%= wadiz.order.payment.FundingWeb.status(payStatus) %></span>
-                        <% } else if (isCanceled) { %>
-                            <span class="badge badge--canceled">펀딩 취소됨 (환불완료)</span>
-                        <% } else if (isFail) { %>
-                            <span class="badge REJECTED">결제 재확인 필요</span>
-                        <% } else { %>
-                            <span class="badge badge-mint">결제 완료 (<%= payMethod %>)</span>
+                        <span class="badge <%= badgeCss %>"><%= badgeText %></span>
+                        <% if (isRefundRejected) { %>
+                            <span class="badge badge--sub-reject">환불 반려</span>
                         <% } %>
-                        <span class="order-card-no">주문번호 #<%= o[0] %> [<%=o.length %> %>] · <%= o[4] %></span>
+                        <span class="order-card-no">주문번호 #<%= o[0] %> · <%= o[4] %></span>
                         <% if (!fundingEndDate.isEmpty()) { %>
-		                    <span class="order-card-enddate" style="font-size:12px; color:#00b2b2; margin-left:6px;">
-		                        · 📅 펀딩 종료: <strong><%= fundingEndDate %></strong>
-		                    </span>
-		                <% } %>
+                            <span class="order-card-enddate">
+							    · 📅 펀딩 종료: <strong><%= fundingEndDate %></strong>
+							</span>
+                        <% } %>
                     </div>
                     <h4 class="order-card-title">
                         <a href="Detail.wa?id=<%= o[1] %>"><%= o[5] %></a>
@@ -230,9 +357,31 @@
                         선택 리워드: <strong><%= o[2] %></strong> (수량 <%= qty %>개)
                     </div>
                     <div class="order-card-addr">🚚 배송지: <%= rName %> · <%= addr %></div>
+
+                    <% if (shipStep > 0) { %>
+                        <div class="order-ship-tracker">
+                            <span class="ship-step <%= shipStep >= 1 ? "done" : "" %> <%= shipStep == 1 ? "current" : "" %>">결제완료</span>
+                            <span class="ship-arrow">›</span>
+                            <span class="ship-step <%= shipStep >= 2 ? "done" : "" %> <%= shipStep == 2 ? "current" : "" %>">배송출발</span>
+                            <span class="ship-arrow">›</span>
+                            <span class="ship-step <%= shipStep >= 3 ? "done" : "" %> <%= shipStep == 3 ? "current" : "" %>">배송중</span>
+                            <span class="ship-arrow">›</span>
+                            <span class="ship-step <%= shipStep >= 4 ? "done" : "" %> <%= shipStep == 4 ? "current" : "" %>">배송도착</span>
+                        </div>
+                    <% } %>
+
+                    <% if (isRefundRejected) { %>
+                        <div class="order-status-notice order-status-notice--danger">
+                            ❌ 환불 요청이 반려되었습니다.<%= !rejectReason.isEmpty() ? (" 사유: " + wadiz.order.payment.FundingWeb.html(rejectReason)) : "" %>
+                        </div>
+                    <% } else if (!subNotice.isEmpty()) { %>
+                        <div class="order-status-notice <%= isDangerNotice ? "order-status-notice--danger" : "" %>">
+                            <%= subNotice %>
+                        </div>
+                    <% } %>
                 </div>
                 <div class="order-card-right">
-                    <div class="order-card-price <%= isCanceled ? "order-card-price--canceled" : "" %>">
+                    <div class="order-card-price <%= isDimmedCard ? "order-card-price--canceled" : "" %>">
                         <%= nf.format(amt) %>원
                     </div>
                     <div class="order-card-actions">
@@ -240,8 +389,12 @@
                     </div>
                 </div>
             </div>
-        <%  }
-           } %>
+            <% } %>
+
+            <div id="orderFilterEmpty" class="panel mypage-empty-panel order-filter-empty">
+			    선택한 상태에 해당하는 주문 내역이 없습니다.
+			</div>
+        <% } %>
     </div>
 
     <!-- 탭 2: 기본 배송지 관리 -->
@@ -647,6 +800,6 @@
 </div>
 
 <%@ include file="wadiz_footer.jsp" %>
-<script src="<%= request.getContextPath() %>/js/wadiz_mypage.js?v=shipping2" defer></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_mypage.js?v=status1" defer></script>
 </body>
 </html>

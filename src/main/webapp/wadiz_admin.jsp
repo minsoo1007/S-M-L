@@ -140,7 +140,7 @@
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/admin_purchase_history.css?v=4">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/admin.css?v=1">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/admin.css?v=2">
 </head>
 <body class="adm-body" data-initial-tab="<%= esc(activeTab) %>" data-initial-sub="<%= esc(activeSub) %>">
 
@@ -631,7 +631,12 @@
     	<div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
         <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:320px;">
             <h3 class="adm-card-title" style="white-space:nowrap;">🚨 AI 이상 거래(FDS) 자동 탐지 목록</h3>
-            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:460px;">
+            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:580px;">
+                <select id="fds-sort" class="adm-select" style="width:auto; min-width:115px;">
+                    <option value="DATE_DESC" selected>최신순</option>
+                    <option value="DATE_ASC">오래된순</option>
+                    <option value="AMOUNT_DESC">고액결제순</option>
+                </select>
                 <input type="text" id="fds-search" class="adm-search" style="flex:1;"
                        placeholder="주문번호, 서포터, 프로젝트, 날짜 검색" data-admin-table="tbl-fin-4">
                 <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
@@ -677,14 +682,17 @@
                     }
                     for (String[] a : anomalyOrders) {
                         String fdsPaySt = (a.length > 5 && a[5] != null) ? a[5].toUpperCase() : "";
-                        boolean isFdsCanceled = "REFUNDED".equals(fdsPaySt) || "CANCELED".equals(fdsPaySt) || "CANCEL".equals(fdsPaySt);
-                        Integer fdsPid = (a[3] != null) ? fdsTitleToId.get(a[3].trim()) : null;
+                        boolean isFdsCanceled = "REFUNDED".equals(fdsPaySt) || "CANCELED".equals(fdsPaySt)
+                                || "CANCELLED".equals(fdsPaySt) || "CANCEL".equals(fdsPaySt);                        Integer fdsPid = (a[3] != null) ? fdsTitleToId.get(a[3].trim()) : null;
                         String rawTag = (a[7] != null) ? a[7] : "";
                         boolean isHighAmt = rawTag.contains("고액") || parseLongSafe(a[4]) >= 500000L;
                         boolean isRepeat  = rawTag.contains("반복");
                         boolean isRefund  = rawTag.contains("취소") || rawTag.contains("환불") || isFdsCanceled;
                 %>
-                    <tr>
+                    <tr class="<%= isFdsCanceled ? "fds-row-canceled" : "fds-row-approved" %>"
+                        data-fds-date="<%= esc(a[6]) %>"
+                        data-fds-order-id="<%= parseIntSafe(a[0]) %>"
+                        data-fds-amount="<%= parseLongSafe(a[4]) %>">
                         <td class="adm-page-muted-nowrap"><%= esc(a[6]) %></td>
                         <td><strong>#<%= a[0] %></strong></td>
                         <td><strong><%= esc(a[2]) %></strong> (<%= esc(a[1]) %>)</td>
@@ -703,29 +711,31 @@
                         </td>
                         <td>
                             <div class="adm-page-penalty-actions">
-    							<button type="button"
-          						class="adm-btn adm-btn-sm adm-btn-red"
-            					data-fds-modal-open="REFUNDED"
-            					data-order-id="<%= a[0] %>"
-            					data-supporter="<%= esc(a[2]) %> (<%= esc(a[1]) %>)"
-            					data-project="<%= esc(a[3]) %>"
-            					data-amount="<%= nf.format(parseLongSafe(a[4])) %>원"
-            					data-date="<%= esc(a[6]) %>"
-            					data-state="<%= isFdsCanceled ? "예약 취소됨" : "예약 승인됨" %>">
-        						결제 예약 취소
-    							</button>
-    							<button type="button"
-            					class="adm-btn adm-btn-sm adm-btn-green"
-            					data-fds-modal-open="SUCCESS"
-            					data-order-id="<%= a[0] %>"
-           						data-supporter="<%= esc(a[2]) %> (<%= esc(a[1]) %>)"
-            					data-project="<%= esc(a[3]) %>"
-            					data-amount="<%= nf.format(parseLongSafe(a[4])) %>원"
-            					data-date="<%= esc(a[6]) %>"
-            					data-state="<%= isFdsCanceled ? "예약 취소됨" : "예약 승인됨" %>">
-        						결제 예약 승인
-    						</button>
-						</div>
+                                <button type="button"
+                                        class="adm-btn adm-btn-sm adm-btn-red"
+                                        data-fds-modal-open="REFUNDED"
+                                        data-order-id="<%= a[0] %>"
+                                        data-supporter="<%= esc(a[2]) %> (<%= esc(a[1]) %>)"
+                                        data-project="<%= esc(a[3]) %>"
+                                        data-amount="<%= nf.format(parseLongSafe(a[4])) %>원"
+                                        data-date="<%= esc(a[6]) %>"
+                                        data-state="<%= isFdsCanceled ? "예약 취소됨" : "예약 승인됨" %>"
+                                        <%= isFdsCanceled ? "disabled title=\"이미 예약 취소된 주문입니다.\"" : "" %>>
+                                    결제 예약 취소
+                                </button>
+                                <button type="button"
+                                        class="adm-btn adm-btn-sm adm-btn-green"
+                                        data-fds-modal-open="SUCCESS"
+                                        data-order-id="<%= a[0] %>"
+                                        data-supporter="<%= esc(a[2]) %> (<%= esc(a[1]) %>)"
+                                        data-project="<%= esc(a[3]) %>"
+                                        data-amount="<%= nf.format(parseLongSafe(a[4])) %>원"
+                                        data-date="<%= esc(a[6]) %>"
+                                        data-state="<%= isFdsCanceled ? "예약 취소됨" : "예약 승인됨" %>"
+                                        <%= !isFdsCanceled ? "disabled title=\"이미 예약 승인된 주문입니다.\"" : "" %>>
+                                    결제 예약 승인
+                                </button>
+                            </div>
                         </td>
                         <td>
                             <div style="display:flex; flex-direction:column; align-items:flex-start; gap:4px;">
@@ -2133,11 +2143,23 @@
             <input type="hidden" name="payStatus" id="fdsFormPayStatus" value="">
 
             <div class="adm-page-review-reject">
+                <label class="adm-page-review-reject-label" for="fdsReasonCategory">
+                    이상 거래 조치 유형 (필수)
+                </label>
+                <select name="reasonCategory" id="fdsReasonCategory" class="adm-select" style="margin-bottom:8px;" required>
+                    <option value="">조치 유형을 선택해 주세요</option>
+                    <option value="비정상 고액·다량 주문 감지">비정상 고액·다량 주문 감지</option>
+                    <option value="단시간 반복 결제 / 어뷰징 의심">단시간 반복 결제 / 어뷰징 의심</option>
+                    <option value="허위·사기 프로젝트 직권 보호 조치">허위·사기 프로젝트 직권 보호 조치</option>
+                    <option value="결제 오류 / 중복 승인 보정">결제 오류 / 중복 승인 보정</option>
+                    <option value="정상 거래 확인">정상 거래 확인 (예약 승인 시)</option>
+                    <option value="기타 관리자 직권 조치">기타 관리자 직권 조치</option>
+                </select>
                 <label class="adm-page-review-reject-label" for="fdsReasonInput">
-                    처리 사유 입력 (필수)
+                    상세 처리 사유 입력 (환불 전표 및 감사 로그 기록 · 필수)
                 </label>
                 <textarea name="reason" id="fdsReasonInput" class="adm-textarea adm-page-review-reject-input"
-                          placeholder="결제 예약 취소 또는 승인 사유를 입력하세요." required></textarea>
+                          placeholder="이상 거래 판단 근거 또는 승인 사유를 구체적으로 입력하세요." required></textarea>
             </div>
 
             <div class="adm-page-review-footer">
@@ -2263,6 +2285,6 @@
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_charts.js?v=8"></script>
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_purchase.js?v=2"></script>
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_settlement.js?v=2"></script>
-<script src="<%= request.getContextPath() %>/js/wadiz_admin.js?v=8"></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_admin.js?v=9"></script>
 </body>
 </html>

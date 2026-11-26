@@ -119,15 +119,20 @@
                     <input type="hidden" name="mode" value="requestRefund">
                     <input type="hidden" name="order_id" value="<%= orderId %>">
                     <input type="hidden" name="csrf" value="<%= FundingWeb.csrf(session) %>">
-                    <label>사유 구분
-                        <select name="category" required>
+                    <label>귀책 구분
+                        <select name="category" id="buyerRefundCategory" onchange="updateBuyerReasonOptions()" required>
                             <option value="">선택해 주세요</option>
-                            <option value="CHANGE_OF_MIND">단순 변심</option>
-                            <option value="SELLER_FAULT">판매자 귀책</option>
+                            <option value="CHANGE_OF_MIND">단순 변심 (구매자 귀책)</option>
+                            <option value="SELLER_FAULT">상품 하자 · 배송 문제 (판매자 귀책)</option>
                         </select>
                     </label>
-                    <label>환불 사유
-                        <textarea name="reason" rows="4" maxlength="1000" required></textarea>
+                    <label>세부 환불 사유
+                        <select name="reason_code" id="buyerRefundCode" onchange="toggleBuyerDetailRequired()" required>
+                            <option value="">귀책 구분을 먼저 선택해 주세요</option>
+                        </select>
+                    </label>
+                    <label>상세 사유 <small id="buyerDetailReqHint">(선택 입력)</small>
+                        <textarea name="reason" id="buyerRefundDetail" rows="4" maxlength="900" placeholder="환불 사유를 구체적으로 입력해 주세요."></textarea>
                     </label>
                     <div class="refund-buttons">
                         <button type="button" class="order-detail-link" onclick="this.closest('dialog').close()">취소</button>
@@ -135,6 +140,34 @@
                     </div>
                 </form>
             </dialog>
+            <script>
+                function updateBuyerReasonOptions() {
+                    var cat = document.getElementById('buyerRefundCategory').value;
+                    var sel = document.getElementById('buyerRefundCode');
+                    var map = {
+                        CHANGE_OF_MIND: ['단순 변심', '옵션·수량 선택 실수', '타 상품 구매', '기타 (직접 입력)'],
+                        SELLER_FAULT: ['배송 지연', '상품 불량 / 파손', '오배송 / 구성품 누락', '프로젝트 설명과 상이', '기타 (직접 입력)']
+                    };
+                    var list = map[cat] || [];
+                    sel.innerHTML = '<option value="">세부 사유를 선택해 주세요</option>';
+                    for (var i = 0; i < list.length; i++) {
+                        var opt = document.createElement('option');
+                        opt.value = list[i];
+                        opt.textContent = list[i];
+                        sel.appendChild(opt);
+                    }
+                    toggleBuyerDetailRequired();
+                }
+                function toggleBuyerDetailRequired() {
+                    var cat = document.getElementById('buyerRefundCategory').value;
+                    var code = document.getElementById('buyerRefundCode').value;
+                    var detail = document.getElementById('buyerRefundDetail');
+                    var hint = document.getElementById('buyerDetailReqHint');
+                    var need = (cat === 'SELLER_FAULT' || code === '기타 (직접 입력)');
+                    detail.required = need;
+                    hint.textContent = need ? '(필수 입력)' : '(선택 입력)';
+                }
+            </script>
             <% } %>
             <% if ("PENDING".equals(paymentStatus)) { %>
                 <form class="reserved-cancel" action="OrderProcess.wa" method="post">
@@ -171,9 +204,28 @@
                 <div>옵션: <%= FundingWeb.html(d.get("rewardName")) %> (<%= quantity %>개)</div>
                 <div class="reserved-muted-box reserved-receipt-total"><span><%= refunded ? "주문 금액" : "합계 금액" %></span><strong><%= amount %>원</strong></div>
                 <div class="receipt-dashed-line"></div>
-                <% if (refunded) { %>
-                <div class="receipt-kv-row"><span>환불 금액</span><strong><%= d.get("completedRefundAmount")==null ? "기록 없음" : String.format("%,d원",Long.parseLong((String)d.get("completedRefundAmount"))) %></strong></div>
+                
+                
+                <% if (refunded) {
+                    String rfType = (String) d.get("refundType");
+                    String rfRawReason = (String) d.get("refundReason");
+                    String rfHandledBy = (String) d.get("refundHandledBy");
+                    String[] rfParsed = FundingWeb.parseReason(rfRawReason);
+                %>
+                <div class="receipt-kv-row"><span>환불 금액</span><strong><%= d.get("completedRefundAmount")==null ? amount + "원" : String.format("%,d원",Long.parseLong((String)d.get("completedRefundAmount"))) %></strong></div>
                 <div class="receipt-kv-row"><span>환불 처리 일시</span><span><%= d.get("completedRefundAt")==null ? "기록 없음" : FundingWeb.html(d.get("completedRefundAt")) %></span></div>
+                <div class="receipt-dashed-line"></div>
+                <div class="receipt-kv-row"><span>환불 주체</span><strong><%= FundingWeb.html(FundingWeb.refundTypeLabel(rfType)) %></strong></div>
+                <div class="receipt-kv-row"><span>환불 사유 유형</span><strong><%= FundingWeb.html(rfParsed[0]) %></strong></div>
+                <% if (rfParsed[1] != null && !rfParsed[1].isEmpty()) { %>
+                <div class="reserved-muted-box">
+                    <span class="reserved-muted-label">상세 환불 사유</span>
+                    <%= FundingWeb.html(rfParsed[1]) %>
+                </div>
+                <% } %>
+                <% if (rfHandledBy != null && !rfHandledBy.trim().isEmpty()) { %>
+                <div class="receipt-kv-row"><span>처리 담당</span><span><%= FundingWeb.html(rfHandledBy) %></span></div>
+                <% } %>
                 <% } %>
                 <p class="reserved-muted-label">주문 결제 내역입니다. 결제사 매출전표는 이 화면에서 조회할 수 없습니다.</p>
             </div>
