@@ -238,20 +238,20 @@
                 String projectStatus  = (o.length > 21 && o[21] != null) ? o[21].trim().toUpperCase() : "APPROVED";
                 String scheduleStatus = (o.length > 22 && o[22] != null) ? o[22].trim().toUpperCase() : "";
 
-                // 송장 기반 배송 단계 계산 (0: 송장없음, 2: 배송출발, 3: 배송중, 4: 배송도착)
+             // 송장 기반 배송 단계 계산 (0: 송장없음, 2: 배송출발, 3: 배송중, 4: 배송도착)
                 int deliveryStep = 0;
                 if (!trackingNumber.isEmpty()) {
                     deliveryStep = 2;
                     if ("dev.track.dummy".equalsIgnoreCase(carrierCode)) {
                         try {
-                            java.time.Instant startAt = java.time.Instant.parse(trackingNumber);
-                            long elapsedHours = java.time.Duration.between(startAt, java.time.Instant.now()).toHours();
-                            if (elapsedHours >= 24) {
-                                deliveryStep = 4;
-                            } else if (elapsedHours >= 2) {
-                                deliveryStep = 3;
+                            java.time.Instant targetDoneAt = java.time.Instant.parse(trackingNumber);
+                            long remainHours = java.time.Duration.between(java.time.Instant.now(), targetDoneAt).toHours();
+                            if (remainHours <= 0) {
+                                deliveryStep = 4; // 완료 예정 시각 도달/경과 -> 배송 도착
+                            } else if (remainHours <= 12) {
+                                deliveryStep = 3; // 12시간 이내 남음 -> 배송 중
                             } else {
-                                deliveryStep = 2;
+                                deliveryStep = 2; // 12시간 초과 남음 -> 배송 출발
                             }
                         } catch (Exception ignore) {
                             deliveryStep = 2;

@@ -16,6 +16,15 @@ public class WadizAdminStatusAction implements Action {
     @Override
     public ActionForward execute(HttpServletRequest request, HttpServletResponse response) throws Exception {
         request.setCharacterEncoding("UTF-8");
+        
+        HttpSession authSession = request.getSession(false);
+        String authUser = FundingWeb.user(authSession);
+        boolean isAdmin = authUser != null && ("admin".equalsIgnoreCase(authUser)
+                || "ADMIN".equalsIgnoreCase(String.valueOf(authSession.getAttribute("role"))));
+        if (!isAdmin) {
+            response.sendError(authUser == null ? HttpServletResponse.SC_UNAUTHORIZED : HttpServletResponse.SC_FORBIDDEN);
+            return null;
+        }
 
         AdminDAO adminDao = new AdminDAO();
         AdminAutoPilotDAO autoDao = new AdminAutoPilotDAO();
@@ -395,10 +404,9 @@ public class WadizAdminStatusAction implements Action {
     }
 
     private String resolveAdminId(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session != null) {
-            Object uid = session.getAttribute("userId");
-            if (uid != null && !uid.toString().isEmpty()) return uid.toString();
+        String uid = FundingWeb.user(request.getSession(false));
+        if (uid != null && !uid.trim().isEmpty()) {
+            return uid.trim();
         }
         return "admin";
     }

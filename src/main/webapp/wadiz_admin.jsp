@@ -626,8 +626,8 @@
             <%@ include file="includes/admin_purchase_history.jspf" %>
 
 <!-- 이상 거래(FDS) 모니터링 -->
-<div class="adm-card">
-    <div class="adm-sub-panel" id="sub-fin-4">
+   <div class="adm-sub-panel" id="sub-fin-4">
+    <div class="adm-card">
     	<div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
         <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:320px;">
             <h3 class="adm-card-title" style="white-space:nowrap;">🚨 AI 이상 거래(FDS) 자동 탐지 목록</h3>
@@ -683,10 +683,30 @@
                     for (String[] a : anomalyOrders) {
                         String fdsPaySt = (a.length > 5 && a[5] != null) ? a[5].toUpperCase() : "";
                         boolean isFdsCanceled = "REFUNDED".equals(fdsPaySt) || "CANCELED".equals(fdsPaySt)
-                                || "CANCELLED".equals(fdsPaySt) || "CANCEL".equals(fdsPaySt);                        Integer fdsPid = (a[3] != null) ? fdsTitleToId.get(a[3].trim()) : null;
+                                || "CANCELLED".equals(fdsPaySt) || "CANCEL".equals(fdsPaySt);
+                        String fdsStateText = "예약 승인됨";
+                        String fdsStatePill = "pill-ok";
+                        if (isFdsCanceled) {
+                            fdsStateText = "예약 취소됨";
+                            fdsStatePill = "pill-bad";
+                        } else if ("FAIL".equals(fdsPaySt) || "FAILED".equals(fdsPaySt)) {
+                            fdsStateText = "결제 실패";
+                            fdsStatePill = "pill-bad";
+                        } else if ("FUNDING_FAILED".equals(fdsPaySt)) {
+                            fdsStateText = "펀딩 미달성";
+                            fdsStatePill = "pill-gray";
+                        } else if ("PENDING".equals(fdsPaySt) || "READY".equals(fdsPaySt) || "SCHEDULED".equals(fdsPaySt)) {
+                            fdsStateText = "결제 예약";
+                            fdsStatePill = "pill-warn";
+                        } else if ("PROCESSING".equals(fdsPaySt) || "UNKNOWN".equals(fdsPaySt)) {
+                            fdsStateText = "결제 처리 중";
+                            fdsStatePill = "pill-warn";
+                        }
+
+                        Integer fdsPid = (a[3] != null) ? fdsTitleToId.get(a[3].trim()) : null;
                         String rawTag = (a[7] != null) ? a[7] : "";
                         boolean isHighAmt = rawTag.contains("고액") || parseLongSafe(a[4]) >= 500000L;
-                        boolean isRepeat  = rawTag.contains("반복");
+                        boolean isRepeat  = rawTag.contains("반복") || rawTag.contains("다빈도");
                         boolean isRefund  = rawTag.contains("취소") || rawTag.contains("환불") || isFdsCanceled;
                 %>
                     <tr class="<%= isFdsCanceled ? "fds-row-canceled" : "fds-row-approved" %>"
@@ -705,8 +725,8 @@
                         </td>
                         <td class="adm-page-penalty-value"><%= nf.format(parseLongSafe(a[4])) %>원</td>
                         <td>
-                            <span class="adm-pill <%= isFdsCanceled ? "pill-bad" : "pill-ok" %>">
-                                <%= isFdsCanceled ? "예약 취소됨" : "예약 승인됨" %>
+                            <span class="adm-pill <%= fdsStatePill %>">
+                                <%= fdsStateText %>
                             </span>
                         </td>
                         <td>
@@ -751,6 +771,7 @@
                 <% }} %>
             </tbody>
         </table>
+        </div>
     </div>
 </div>
         </section>

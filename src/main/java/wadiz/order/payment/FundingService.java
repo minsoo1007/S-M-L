@@ -288,8 +288,6 @@ public class FundingService {
 				refreshFundingMetrics(owner);
 			    api.value("apiSecret");
 			    closeProjects();
-				api.value("apiSecret");
-				closeProjects();
 				List<Bill> bills = new ArrayList<>();
 				try (PreparedStatement p = owner
 						.prepareStatement("SELECT o.order_id,o.customer_uid,o.merchant_uid,o.amount,"
