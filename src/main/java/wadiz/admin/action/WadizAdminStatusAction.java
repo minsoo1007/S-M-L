@@ -241,8 +241,11 @@ public class WadizAdminStatusAction implements Action {
             case "ORDER_STATUS": {
                 int orderId = parseIntSafe(request.getParameter("orderId"), 0);
                 String payStatus = request.getParameter("payStatus");
+                String reasonCategory = request.getParameter("reasonCategory");
+                String reasonDetail = request.getParameter("reason");
+                String composedReason = FundingWeb.composeReason(reasonCategory, reasonDetail);
                 if (orderId > 0 && payStatus != null) {
-                    adminDao.updateOrderPaymentStatus(orderId, payStatus, adminId);
+                    adminDao.updateOrderPaymentStatus(orderId, payStatus, composedReason, adminId);
                     toastMsg = "주문 #" + orderId + " 결제 상태가 [" + payStatus + "] 변경되었습니다.";
                 }
                 break;

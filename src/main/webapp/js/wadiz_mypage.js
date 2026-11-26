@@ -274,3 +274,57 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+/* ==========================================================================
+   탭 1: 주문 · 펀딩 상태별 필터링 & 건수 자동 집계
+   ========================================================================== */
+function filterOrders(group, btn) {
+    var buttons = document.querySelectorAll('.order-filter-btn');
+    for (var i = 0; i < buttons.length; i++) {
+        buttons[i].classList.remove('active');
+    }
+    if (btn) {
+        btn.classList.add('active');
+    }
+
+    var cards = document.querySelectorAll('#tab-orders .order-card');
+    var visibleCount = 0;
+    for (var j = 0; j < cards.length; j++) {
+        var cardGroup = cards[j].getAttribute('data-status-group');
+        if (group === 'ALL' || cardGroup === group) {
+            cards[j].style.display = '';
+            visibleCount++;
+        } else {
+            cards[j].style.display = 'none';
+        }
+    }
+
+    var emptyBox = document.getElementById('orderFilterEmpty');
+    if (emptyBox) {
+        emptyBox.style.display = (visibleCount === 0) ? 'block' : 'none';
+    }
+}
+
+function initOrderFilterCounts() {
+    var cards = document.querySelectorAll('#tab-orders .order-card');
+    if (cards.length === 0) return;
+
+    var counts = { ALL: cards.length, PAY: 0, SHIP: 0, REFUND: 0 };
+    for (var i = 0; i < cards.length; i++) {
+        var g = cards[i].getAttribute('data-status-group');
+        if (counts[g] !== undefined) {
+            counts[g]++;
+        }
+    }
+
+    var buttons = document.querySelectorAll('.order-filter-btn');
+    for (var k = 0; k < buttons.length; k++) {
+        var key = buttons[k].getAttribute('data-filter');
+        var span = buttons[k].querySelector('.filter-cnt');
+        if (span && counts[key] !== undefined) {
+            span.textContent = '(' + counts[key] + ')';
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', initOrderFilterCounts);

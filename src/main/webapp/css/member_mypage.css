@@ -1001,7 +1001,41 @@ input:checked + .slider:before {
     font-weight: 800;
 }
 
-/* 탭 1: 주문 카드 */
+/* 탭 1: 주문 카드 & 상태 필터 */
+.order-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.order-filter-btn {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid #dee2e6;
+    background: #fff;
+    color: #495057;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.order-filter-btn:hover {
+    border-color: #00c4c4;
+    color: #00a2a2;
+}
+
+.order-filter-btn.active {
+    background: #00c4c4;
+    border-color: #00c4c4;
+    color: #fff;
+}
+
+.order-filter-empty {
+    display: none;
+}
+
 .order-card--canceled {
     opacity: 0.65;
     background: #f8f9fa;
@@ -1013,9 +1047,21 @@ input:checked + .slider:before {
 
 .order-card-meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px 8px;
     margin-bottom: 4px;
+}
+
+/* 주문·결제·환불·배송 상태 배지 */
+.badge--pay-wait {
+    background: #fff3bf;
+    color: #b86e00;
+}
+
+.badge--refund-wait {
+    background: #ffe8cc;
+    color: #d9480f;
 }
 
 .badge--refunded {
@@ -1028,9 +1074,41 @@ input:checked + .slider:before {
     color: #495057;
 }
 
+.badge--preparing {
+    background: #edf2ff;
+    color: #3b5bdb;
+}
+
+.badge--shipped {
+    background: #e7f5ff;
+    color: #1c7ed6;
+}
+
+.badge--shipping {
+    background: #1971c2;
+    color: #fff;
+}
+
+.badge--delivered {
+    background: #2b8a3e;
+    color: #fff;
+}
+
+.badge--sub-reject {
+    background: #fff5f5;
+    color: #c92a2a;
+    border: 1px solid #ffc9c9;
+}
+
 .order-card-no {
     font-size: 12.5px;
     color: #868e96;
+}
+
+.order-card-enddate {
+    font-size: 12px;
+    color: #00b2b2;
+    margin-left: 4px;
 }
 
 .order-card-title {
@@ -1052,6 +1130,50 @@ input:checked + .slider:before {
     font-size: 12.5px;
     color: #868e96;
     margin-top: 4px;
+}
+
+/* 배송 진행 단계 미니 바 */
+.order-ship-tracker {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 5px 10px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #adb5bd;
+}
+
+.order-ship-tracker .ship-step.done {
+    color: #00a2a2;
+    font-weight: 700;
+}
+
+.order-ship-tracker .ship-step.current {
+    color: #1971c2;
+    font-weight: 800;
+}
+
+.order-ship-tracker .ship-arrow {
+    color: #ced4da;
+}
+
+/* 환불 대기·반려·부분환불·결제실패 안내 */
+.order-status-notice {
+    margin-top: 8px;
+    padding: 6px 10px;
+    background: #fff4e6;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #d9480f;
+    font-weight: 500;
+}
+
+.order-status-notice--danger {
+    background: #fff5f5;
+    color: #c92a2a;
 }
 
 .order-card-right {

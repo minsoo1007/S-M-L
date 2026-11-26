@@ -705,3 +705,62 @@ body.adm-body .adm-page-ai-result {
     gap: 12px;
     flex-wrap: wrap;
 }
+
+/* ==========================================================================
+   이상 거래(FDS) 행 상태별 색상 강조 (취소: 옅은 회색 / 승인: 옅은 초록)
+   ========================================================================== */
+#tbl-fin-4 tbody tr.fds-row-canceled td {
+    background-color: #f1f3f5;
+    color: #868e96;
+}
+
+#tbl-fin-4 tbody tr.fds-row-canceled:hover td {
+    background-color: #e9ecef;
+}
+
+#tbl-fin-4 tbody tr.fds-row-canceled td:first-child {
+    box-shadow: inset 4px 0 0 #adb5bd;
+}
+
+#tbl-fin-4 tbody tr.fds-row-canceled a,
+#tbl-fin-4 tbody tr.fds-row-canceled strong,
+#tbl-fin-4 tbody tr.fds-row-canceled .adm-page-penalty-value {
+    color: #868e96;
+}
+
+#tbl-fin-4 tbody tr.fds-row-canceled .adm-page-penalty-value {
+    text-decoration: line-through;
+}
+
+#tbl-fin-4 tbody tr.fds-row-approved td {
+    background-color: #ebfbee;
+}
+
+#tbl-fin-4 tbody tr.fds-row-approved:hover td {
+    background-color: #d3f9d8;
+}
+
+#tbl-fin-4 tbody tr.fds-row-approved td:first-child {
+    box-shadow: inset 4px 0 0 #40c057;
+}
+
+/* 이미 처리된 상태의 중복 조치 버튼 비활성화 */
+#tbl-fin-4 .adm-page-penalty-actions button:disabled {
+    opacity: 0.35;
+    filter: grayscale(60%);
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* FDS 테이블 행간 경계선 강조 */
+#tbl-fin-4 thead th {
+    border-bottom: 1.5px solid #dee2e6;
+}
+
+#tbl-fin-4 tbody tr td {
+    border-bottom: 1px solid #d9dfe5;
+}
+
+#tbl-fin-4 tbody tr:last-child td {
+    border-bottom: none;
+}
