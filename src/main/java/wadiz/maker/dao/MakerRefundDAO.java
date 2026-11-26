@@ -126,7 +126,28 @@ public class MakerRefundDAO {
                     q.setInt(1, orderId);
                     if (q.executeUpdate() != 1) { c.rollback(); return false; }
                 }
-
+                
+             // 판매자 직권 환불 후 프로젝트 모금액 · 서포터 수 · 달성률 동기화
+                try (PreparedStatement q = c.prepareStatement(
+                        "UPDATE wadiz_product p SET "
+                      + "p.total_amount = (SELECT COALESCE(SUM(amount), 0) FROM wadiz_orders "
+                      + "                  WHERE product_id = ? AND payment_status IN ('PENDING', 'SUCCESS', 'PROCESSING', 'UNKNOWN')), "
+                      + "p.supporters = (SELECT COUNT(*) FROM wadiz_orders "
+                      + "                WHERE product_id = ? AND payment_status IN ('PENDING', 'SUCCESS', 'PROCESSING', 'UNKNOWN')) "
+                      + "WHERE p.id = ?")) {
+                    q.setInt(1, projectId);
+                    q.setInt(2, projectId);
+                    q.setInt(3, projectId);
+                    q.executeUpdate();
+                }
+                try (PreparedStatement q = c.prepareStatement(
+                        "UPDATE wadiz_product p LEFT JOIN wadiz_project_meta m ON m.product_id = p.id "
+                      + "SET p.achievement_rate = CASE WHEN COALESCE(m.target_amount, 0) <= 0 THEN 0 "
+                      + "    ELSE LEAST(2147483647, FLOOR(COALESCE(p.total_amount, 0) * 100.0 / m.target_amount)) END "
+                      + "WHERE p.id = ?")) {
+                    q.setInt(1, projectId);
+                    q.executeUpdate();
+                }
                 c.commit();
                 return true;
             } catch (Exception e) {
