@@ -351,3 +351,30 @@ async function refreshRealtimeRanking() {
         }, 400);
     }
 }
+
+/* ==========================================================================
+   크리스마스 트리 GIF 모달 열기 / 닫기
+   ========================================================================== */
+function openXmasModal() {
+	var modal = document.getElementById('xmasModal');
+	var img = document.getElementById('xmasGifImg');
+	if (!modal) return;
+	if (img && !img.getAttribute('src')) {
+		img.setAttribute('src', img.getAttribute('data-src'));
+	}
+	modal.classList.add('is-open');
+	modal.setAttribute('aria-hidden', 'false');
+	document.body.style.overflow = 'hidden';
+}
+
+function closeXmasModal() {
+	var modal = document.getElementById('xmasModal');
+	if (!modal) return;
+	modal.classList.remove('is-open');
+	modal.setAttribute('aria-hidden', 'true');
+	document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(e) {
+	if (e.key === 'Escape') closeXmasModal();
+});
