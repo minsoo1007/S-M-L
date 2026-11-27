@@ -37,12 +37,13 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>주문·펀딩 상세 내역 (#<%= orderId %>) - S-M-L</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=12">
 <link rel="stylesheet" href="<%= request.getContextPath() %>/css/buyer_refund.css">
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/order_pages.css?v=1">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/order_pages.css?v=5">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
     <script src="<%= request.getContextPath() %>/js/wadiz_order_images.js?v=1"></script>
 </head>
@@ -104,8 +105,8 @@
                     <%= detail.get("title") %>
                 </a>
                 <div class="order-detail-product-option">
-                    선택 옵션: <strong><%= detail.get("rewardName") %></strong> &nbsp;|&nbsp; 수량: <strong><%= quantity %>개</strong>
-                </div>
+	    선택 옵션: <strong><%= detail.get("rewardName") %></strong><span class="option-pipe-mo"> &nbsp;|&nbsp; </span><span class="option-qty-line">수량: <strong><%= quantity %>개</strong></span>
+	</div>
             </div>
             <div class="order-detail-product-price">
                 <a href="Detail.wa?id=<%= productId %>" class="order-detail-link">

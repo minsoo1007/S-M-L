@@ -1763,3 +1763,161 @@ input:checked + .slider:before {
 @media(max-width:440px){#defaultAddressSection .shipping-field-pair {grid-template-columns:1fr}}
 
 #defaultAddressSection > section:last-child { padding:clamp(12px,1.35vw,24px); }
+
+/* ==========================================================================
+   찜 목록 (wadiz_wishlist.jsp) 모바일 헤더 보정
+   ========================================================================== */
+@media screen and (max-width: 768px) {
+    .wish-header-inner {
+        position: relative !important;
+    }
+
+    .wish-header-links {
+        position: static !important;
+        width: 100% !important;
+    }
+
+    /* '← 메인 스토어로' 버튼만 우측 최상단으로 이동 */
+    .wish-header-links > a[href*="Main.wa"] {
+        position: absolute !important;
+        top: 16px !important;
+        right: 14px !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
+    }
+}
+/* ==========================================================================
+   찜 목록 (wadiz_wishlist.jsp) 모바일 헤더 보정
+   ========================================================================== */
+@media screen and (max-width: 768px) {
+    .wish-header-inner {
+        position: relative !important;
+    }
+
+    .wish-header-links {
+        position: static !important;
+        width: 100% !important;
+    }
+
+    /* '← 메인 스토어로' 버튼만 우측 최상단으로 이동 */
+    .wish-header-links > a[href*="Main.wa"] {
+        position: absolute !important;
+        top: 16px !important;
+        right: 14px !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
+    }
+}
+/* ==========================================================================
+   마이페이지 (wadiz_mypage.jsp) 모바일 UI 보정
+   ========================================================================== */
+@media screen and (max-width: 768px) {
+    /* 1. '← 메인으로' 버튼 우측 최상단 고정 */
+    /* 1. 상단 헤더: '로그아웃' + '← 메인으로' 우측 최상단 나란히 고정 */
+    .mypage-header-inner {
+        position: relative !important;
+    }
+    .mypage-header-inner .logo {
+        font-size: 20px !important; /* 좁은 화면에서 우측 버튼과 겹침 방지 */
+    }
+    .mypage-header-links {
+        position: static !important;
+        width: 100% !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 10px !important;
+        scrollbar-width: none;
+    }
+    .mypage-header-links::-webkit-scrollbar {
+        display: none;
+    }
+    .mypage-header-links > a,
+    .mypage-header-links > div {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        font-size: 12.5px !important;
+    }
+
+    /* 우측 최상단: [로그아웃] [← 메인으로] */
+    .mypage-link-logout {
+        position: absolute !important;
+        top: 15px !important;
+        right: 88px !important;
+        font-size: 12.5px !important;
+        white-space: nowrap !important;
+    }
+    .mypage-link-home {
+        position: absolute !important;
+        top: 15px !important;
+        right: 14px !important;
+        font-size: 12.5px !important;
+        white-space: nowrap !important;
+    }
+
+    /* 2 & 3. '새 프로젝트 만들기' · '시청 기록 전체 삭제' 영역 위아래 자연스럽게 배치 */
+    .mypage-tab-top {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+    }
+    .mypage-tab-desc {
+        font-size: 13.5px !important;
+        line-height: 1.5 !important;
+        word-break: keep-all !important;
+    }
+    .btn-new-project,
+    .btn-clear-history {
+        width: 100% !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        padding: 11px 14px !important;
+    }
+
+    /* 4. 주문·펀딩 참여 내역 필터 버튼 한 줄 가로 스크롤 */
+    .order-filter-bar {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px !important;
+        padding-bottom: 4px !important;
+        scrollbar-width: none;
+    }
+    .order-filter-bar::-webkit-scrollbar {
+        display: none;
+    }
+    .order-filter-btn {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        padding: 6px 12px !important;
+        font-size: 12.5px !important;
+    }
+
+    /* 5. 프로필 기본배송지 주소 최대한 한 줄로 보이게 공간 확보 */
+    .profile-user-box--flex {
+        gap: 12px !important;
+        align-items: flex-start !important;
+    }
+    .profile-avatar-lg--fixed {
+        width: 46px !important;
+        height: 46px !important;
+        font-size: 18px !important;
+    }
+    .profile-user-name {
+        font-size: 19px !important;
+    }
+    .profile-addr-row {
+        width: 100% !important;
+    }
+    .profile-addr-pill {
+        width: 100% !important;
+        font-size: 11.5px !important;
+        letter-spacing: -0.4px !important;
+        padding: 5px 8px !important;
+        line-height: 1.4 !important;
+        word-break: keep-all !important;
+    }
+}

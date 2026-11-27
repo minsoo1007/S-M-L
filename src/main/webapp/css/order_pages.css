@@ -357,6 +357,7 @@ body.wadiz-order-detail-page .order-detail-back-link {
     font-weight: 700;
     color: #495057;
     font-size: 14px;
+    position: static;
 }
 
 body.wadiz-order-detail-page .order-detail-content-width {
@@ -733,4 +734,72 @@ body.wadiz-order-result-page .order-result-error-title {
 
 body.wadiz-order-result-page .order-result-retry-button {
     background: #e03131;
+}
+
+/* ==========================================================================
+   장바구니 (wadiz_cart.jsp) 모바일 헤더 보정
+   ========================================================================== */
+@media screen and (max-width: 768px) {
+    body.wadiz-cart-page header .inner.cart-shell-width {
+        position: relative !important;
+    }
+
+    body.wadiz-cart-page .cart-header-links {
+        position: static !important;
+        width: 100% !important;
+    }
+
+    /* '← 쇼핑 계속하기' 버튼만 우측 최상단으로 이동 */
+    body.wadiz-cart-page .cart-header-links > a[href*="Main.wa"] {
+        position: absolute !important;
+        top: 16px !important;
+        right: 14px !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
+    }
+}
+
+/* ==========================================================================
+   주문상세 (wadiz_order_detail.jsp) 모바일 UI 보정
+   ========================================================================== */
+@media screen and (max-width: 768px) {
+    body.wadiz-order-detail-page header .inner.order-detail-header-width {
+        position: relative !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 8px !important;
+    }
+    body.wadiz-order-detail-page header .logo {
+        font-size: 20px !important;
+        white-space: nowrap !important;
+        padding-right: 145px !important;
+    }
+    body.wadiz-order-detail-page .order-detail-header-nav {
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+    }
+    body.wadiz-order-detail-page .order-detail-back-link {
+        position: absolute !important;
+        top: 15px !important;
+        right: 14px !important;
+        font-size: 12.5px !important;
+        white-space: nowrap !important;
+    }
+
+    /* 2. 리워드 옵션 '수량: N개' 자연스럽게 다음 줄로 내리기 */
+    body.wadiz-order-detail-page .option-pipe-mo {
+        display: none !important;
+    }
+    body.wadiz-order-detail-page .option-qty-line {
+        display: block !important;
+        margin-top: 3px !important;
+    }
+
+    /* 3. 상품 제목 단어 단위 줄바꿈 */
+    body.wadiz-order-detail-page .order-detail-product-link,
+    body.wadiz-order-detail-page .order-detail-shipping-note {
+        word-break: keep-all !important;
+    }
 }

@@ -4,20 +4,28 @@ import java.sql.*;
 import java.util.*;
 import wadiz.common.DBManager;
 import wadiz.product.dto.ProductDTO;
+import wadiz.security.PasswordUtil;
 
 public class MemberDAO {
 	// 5. 로그인 인증 (탈퇴 회원 차단)
     public Map<String, String> login(String userId, String password) {
-        String sql = "SELECT user_id, name, role, COALESCE(user_status, 'ACTIVE') AS user_status "
-                   + "FROM wadiz_user WHERE user_id = ? AND password = ?";
+    	String sql = "SELECT user_id, name, role, password, "
+    	        + "COALESCE(user_status, 'ACTIVE') AS user_status "
+    	        + "FROM wadiz_user WHERE user_id = ?";
         try (Connection conn = DBManager.getConnection()) {
             ensureWithdrawSchema(conn);
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setString(1, userId);
-                pstmt.setString(2, password);
                 try (ResultSet rs = pstmt.executeQuery()) {
                     if (rs.next()) {
                         if ("WITHDRAWN".equalsIgnoreCase(rs.getString("user_status"))) {
+                            return null;
+                        }
+                        String storedHash = rs.getString("password");
+                        if (storedHash == null || !storedHash.startsWith("$argon2id$")) {
+                            return null;
+                        }
+                        if (!PasswordUtil.verify(password, storedHash)) {
                             return null;
                         }
                         Map<String, String> user = new HashMap<String, String>();
@@ -95,7 +103,7 @@ public class MemberDAO {
         try (Connection conn = DBManager.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, userId);
-            pstmt.setString(2, password);
+            pstmt.setString(2, PasswordUtil.hash(password));
             pstmt.setString(3, name);
             pstmt.setString(4, email != null && !email.isEmpty() ? email : "user@wadiz.kr");
             pstmt.setString(5, phone != null && !phone.isEmpty() ? phone : "010-0000-0000");
@@ -148,6 +156,53 @@ public class MemberDAO {
         return foundPw;
     }
     
+    public String findPasswordResetEmail(String userId, String name, String phone) {
+        String sql = "SELECT email FROM wadiz_user "
+                + "WHERE user_id = ? AND name = ? AND phone = ? "
+                + "AND UPPER(COALESCE(user_status, 'ACTIVE')) <> 'WITHDRAWN'";
+
+        try (Connection conn = DBManager.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, userId);
+            pstmt.setString(2, name);
+            pstmt.setString(3, phone);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    String email = rs.getString("email");
+                    if (email != null && !email.isBlank()) {
+                        return email.trim();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+    
+    public boolean resetPassword(String userId, String registeredEmail, String newPassword) {
+        if (newPassword == null || newPassword.isBlank()) {
+            return false;
+        }
+
+        String sql = "UPDATE wadiz_user SET password = ? "
+                + "WHERE user_id = ? AND TRIM(email) = ? "
+                + "AND UPPER(COALESCE(user_status, 'ACTIVE')) <> 'WITHDRAWN'";
+
+        try (Connection conn = DBManager.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, PasswordUtil.hash(newPassword));
+            pstmt.setString(2, userId);
+            pstmt.setString(3, registeredEmail);
+
+            return pstmt.executeUpdate() == 1;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+    
     // [마이페이지 확장 2] 회원 개인정보 수정
     public boolean updateUserInfo(String userId, String name, String email, String phone, String address, String newPassword) {
         boolean changePw = (newPassword != null && !newPassword.trim().isEmpty());
@@ -161,7 +216,7 @@ public class MemberDAO {
             pstmt.setString(3, phone);
             pstmt.setString(4, address);
             if (changePw) {
-                pstmt.setString(5, newPassword.trim());
+                pstmt.setString(5, PasswordUtil.hash(newPassword.trim()));
                 pstmt.setString(6, userId);
             } else {
                 pstmt.setString(5, userId);
