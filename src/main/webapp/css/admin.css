@@ -764,3 +764,235 @@ body.adm-body .adm-page-ai-result {
 #tbl-fin-4 tbody tr:last-child td {
     border-bottom: none;
 }
+
+/* ==========================================================================
+   관리자 페이지 앱/모바일 크기 접근 차단 오버레이
+   ========================================================================== */
+#adminPcOnlyOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(15, 23, 42, 0.96);
+    color: #f8fafc;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+}
+
+#adminPcOnlyOverlay.is-blocked {
+    display: flex !important;
+}
+
+#adminPcOnlyOverlay .pc-only-box {
+    max-width: 340px;
+    width: 100%;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 32px 24px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+}
+
+#adminPcOnlyOverlay .pc-only-icon {
+    font-size: 38px;
+    margin-bottom: 12px;
+}
+
+#adminPcOnlyOverlay h2 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+#adminPcOnlyOverlay p {
+    margin: 0 0 22px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #cbd5e1;
+}
+
+#adminPcOnlyOverlay .pc-only-btn {
+    display: inline-block;
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 10px;
+    background: #00c4c4;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+}
+/* ==========================================================================
+   종합 현황 최상단 좌/우 2단 배치 (좌: 컴팩트 라운드 사각형 카드 / 우: 슬림 오토파일럿)
+   ========================================================================== */
+.adm-dash-top-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+    margin-bottom: 16px;
+    max-width: 100%;
+}
+
+.adm-dash-top-row > .adm-card {
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.adm-urgent-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    justify-content: center;
+}
+
+.adm-urgent-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.adm-urgent-group-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #495057;
+    padding-left: 2px;
+}
+
+.adm-urgent-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.adm-urgent-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1px solid #e9ecef;
+    min-width: 0;
+    min-height: 82px;
+}
+
+.adm-urgent-item-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+}
+
+.adm-urgent-code {
+    font-size: 11px;
+    font-weight: 800;
+    color: #00a2a2;
+    line-height: 1.1;
+}
+
+.adm-urgent-label {
+    font-size: 15px;
+    color: #212529;
+    font-weight: 700;
+    line-height: 1.25;
+    word-break: keep-all;
+}
+
+.adm-urgent-val {
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.adm-urgent-sub {
+    display: none;
+}
+
+.adm-urgent-item .adm-btn {
+    min-width: 52px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.adm-autopilot-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    flex: 1;
+    align-content: center;
+}
+.adm-autopilot-item {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 8px 6px;
+    min-height: 76px;
+    min-width: 0;
+}
+
+.adm-autopilot-info .adm-switch-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    margin: 0;
+    line-height: 1.25;
+    word-break: keep-all;
+}
+
+.adm-autopilot-info .adm-switch-desc {
+    display: none;
+}
+
+.adm-autopilot-form {
+    margin: 0;
+}
+
+.adm-circle-toggle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.adm-circle-toggle:hover {
+    transform: scale(1.08);
+}
+
+.adm-circle-toggle.is-on {
+    background: #00c4c4;
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(0, 196, 196, 0.35);
+}
+
+.adm-circle-toggle.is-off {
+    background: #f1f3f5;
+    color: #868e96;
+    border: 1.5px solid #ced4da;
+}
