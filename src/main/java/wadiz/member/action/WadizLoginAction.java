@@ -192,8 +192,6 @@ public class WadizLoginAction implements Action {
 			boolean isAdmin = "admin".equalsIgnoreCase(user.get("userId"))
 					|| "ADMIN".equalsIgnoreCase(user.get("role"));
 
-			if (isAdmin) {
-				forward.setPath("Admin.wa?tab=projects&sub=proj-1");
 			String ua = request.getHeader("User-Agent");
 			boolean isMobileUa = ua != null && ua.matches("(?i).*(Android|iPhone|iPad|iPod|Mobi|wv|WebView).*");
 			boolean isMobileParam = "true".equalsIgnoreCase(request.getParameter("isMobile"));

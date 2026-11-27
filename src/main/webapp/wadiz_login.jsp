@@ -242,8 +242,11 @@
 
 <%@ include file="wadiz_footer.jsp" %>
 
+<<<<<<< HEAD
 <script src="<%= request.getContextPath() %>/js/wadiz_login.js?v=1" defer></script>
+=======
 <script src="<%= request.getContextPath() %>/js/wadiz_login.js?v=2" defer></script>
+>>>>>>> main
 <% } %>
 </body>
 </html>
