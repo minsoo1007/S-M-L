@@ -1,4 +1,7 @@
 @charset "UTF-8";
+:root {
+    --is-app-mode: 0;
+}
 
 * {
     box-sizing: border-box;
@@ -32,6 +35,9 @@ img {
 /* [자동 비율 감지 반응형] 창이 세로로 길어지거나(portrait)
    가로:세로 비율이 좁아지면(반 화면·모바일) 자동으로 앱 구조 전환 */
 @media screen and (max-width: 780px){
+	:root {
+        --is-app-mode: 1;
+    }
     /* 양옆 윙 배너 숨기기 */
     .wing-left-banner,
     .wing-right-dock {
