@@ -469,3 +469,97 @@ body.wadiz-maker-page .maker-create-guide-description {
     color: #868e96;
     font-size: 11px;
 }
+
+/* ==========================================================================
+   메이커 스튜디오 (maker.jsp) 모바일 반응형 보정
+   ========================================================================== */
+@media screen and (max-width: 768px) {
+    /* 1. 상단 헤더: '← 메인 스토어로' 우측 상단 고정 & 제목 겹침 방지 */
+    body.wadiz-maker-page header.header-maker .inner {
+        position: relative !important;
+        padding: 12px 14px !important;
+        gap: 8px !important;
+    }
+    body.wadiz-maker-page .maker-create-brand {
+        font-size: 16px !important;
+        padding-right: 95px !important; /* 우측 상단 버튼 공간 확보 */
+    }
+    body.wadiz-maker-page .maker-create-brand-caption {
+        display: none !important;
+    }
+    body.wadiz-maker-page .maker-create-header-links {
+        position: static !important;
+        width: 100% !important;
+        gap: 12px !important;
+        flex-wrap: wrap !important;
+    }
+    body.wadiz-maker-page .maker-create-home-link {
+        position: absolute !important;
+        top: 13px !important;
+        right: 14px !important;
+        font-size: 12.5px !important;
+        white-space: nowrap !important;
+    }
+
+    /* 2. 전체 2단 레이아웃 → 1단 전환 */
+    body.wadiz-maker-page .maker-container {
+        grid-template-columns: 1fr !important;
+        gap: 18px !important;
+        padding: 0 14px !important;
+        margin: 16px auto 40px !important;
+    }
+    body.wadiz-maker-page .maker-container > * {
+        min-width: 0 !important;
+    }
+
+    /* 3. 신청 폼 상단 제목·뱃지 & 2열 입력칸 → 1단 정리 */
+    body.wadiz-maker-page .maker-create-form-heading,
+    body.wadiz-maker-page .maker-create-projects-heading {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 6px !important;
+    }
+    body.wadiz-maker-page .maker-create-form-grid {
+        grid-template-columns: 1fr !important;
+        gap: 0 !important;
+    }
+    body.wadiz-maker-page .maker-create-image-label {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 2px !important;
+    }
+
+    /* 4. 실시간 미리보기 카드 + 정산 시뮬레이터 → 세로 배치 */
+    body.wadiz-maker-page .maker-create-preview-grid {
+        grid-template-columns: 1fr !important;
+        gap: 14px !important;
+    }
+
+    /* 5. 내 프로젝트 현황 행: 썸네일 축소 & 메타 줄바꿈 */
+    body.wadiz-maker-page .maker-create-project-row {
+        padding: 12px !important;
+        gap: 10px !important;
+    }
+    body.wadiz-maker-page .maker-create-project-thumbnail {
+        width: 70px !important;
+        height: 54px !important;
+        flex-shrink: 0 !important;
+    }
+    body.wadiz-maker-page .maker-create-project-meta {
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+    }
+
+    /* 6. 심사 프로세스 4열 → 2x2 그리드 */
+    body.wadiz-maker-page .maker-create-guide-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+    }
+
+    /* 7. 전반적인 한글 단어 단위 줄바꿈 */
+    body.wadiz-maker-page .panel,
+    body.wadiz-maker-page .maker-create-upload-title,
+    body.wadiz-maker-page .maker-create-upload-hint {
+        word-break: keep-all !important;
+    }
+}

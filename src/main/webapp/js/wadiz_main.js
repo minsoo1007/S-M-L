@@ -298,6 +298,29 @@ function initHeroSlider() {
         updateHeroAutoplayButton();
         startHeroAutoplay();
     });
+
+    // ★ 모바일 터치 스와이프 추가 ★
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    heroWrap.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+        stopHeroAutoplay();
+    }, { passive: true });
+
+    heroWrap.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+
+        // 세로 스크롤이 아닌 가로 스와이프(40px 이상)일 때만 슬라이드 이동
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+            moveHeroSlide(dx < 0 ? 1 : -1);
+        } else {
+            startHeroAutoplay();
+        }
+    }, { passive: true });
+
     document.addEventListener('visibilitychange', startHeroAutoplay);
     updateHeroAutoplayButton();
     startHeroAutoplay();

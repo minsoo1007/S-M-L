@@ -57,3 +57,42 @@
     color: #495057;
     text-decoration: none;
 }
+
+/* ==========================================================================
+   실시간 알림 센터 (.noti-dropdown-box) 모바일 화면 맞춤 보정
+   ========================================================================== */
+@media screen and (max-width: 768px) {
+    /* 1. 종 아이콘 위치와 무관하게 모바일 화면 좌우에 딱 맞게 고정 */
+    .noti-dropdown-box {
+        position: fixed !important;
+        top: 58px !important;
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        max-width: calc(100vw - 24px) !important;
+        z-index: 9999 !important;
+        box-sizing: border-box !important;
+    }
+
+    /* 2. 내부 텍스트 줄바꿈 복구 (가로 스크롤 및 글자 잘림 방지) */
+    .noti-dropdown-box,
+    .noti-dropdown-box * {
+        white-space: normal !important;
+    }
+
+    .noti-list-scroll {
+        max-height: 60vh !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+    }
+
+    .noti-item-link {
+        padding: 12px 14px !important;
+    }
+
+    .noti-msg {
+        word-break: keep-all !important;
+        overflow-wrap: break-word !important;
+        line-height: 1.45 !important;
+    }
+}

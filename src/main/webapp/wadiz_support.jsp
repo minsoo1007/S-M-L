@@ -70,7 +70,7 @@
             🎧 S-M-L HELP CENTER
         </span>
         <h1 class="support-hero-title">무엇을 도와드릴까요?</h1>
-        <p class="support-hero-description">자주 묻는 질문(FAQ)을 빠르게 검색하거나 1:1 문의 게시판에 질문을 남겨주세요.</p>
+        <p class="support-hero-description">자주 묻는 질문을 검색하거나 1:1 문의 게시판에 질문을 남겨주세요.</p>
 
         <div class="support-search-bar">
             <i class="fa-solid fa-magnifying-glass support-search-icon"></i>
