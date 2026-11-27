@@ -23,7 +23,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=5">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=1">
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/responsive.css?v=1">
 
     <!-- 카카오 / 네이버 / 구글 공식 JS SDK -->
     <script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
@@ -136,7 +135,6 @@
                 <div class="input-group">
                     <label class="input-label" for="login_id">아이디</label>
                     <input type="text" id="login_id" name="userId" class="input-field" placeholder="아이디를 입력해 주세요" required autofocus>
-                    <input type="hidden" name="isMobile" id="loginIsMobile" value="false">
                 </div>
 
                 <div class="input-group">
@@ -244,7 +242,11 @@
 
 <%@ include file="wadiz_footer.jsp" %>
 
+<<<<<<< HEAD
+<script src="<%= request.getContextPath() %>/js/wadiz_login.js?v=1" defer></script>
+=======
 <script src="<%= request.getContextPath() %>/js/wadiz_login.js?v=2" defer></script>
+>>>>>>> main
 <% } %>
 </body>
 </html>
