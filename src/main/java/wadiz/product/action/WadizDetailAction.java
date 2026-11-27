@@ -7,6 +7,7 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import wadiz.common.Action;
 import wadiz.common.ActionForward;
+import wadiz.order.payment.FundingService;
 import wadiz.product.dao.ProductDAO;
 import wadiz.product.dao.CommentDAO;
 import wadiz.product.dto.ProductDTO;
@@ -50,6 +51,7 @@ public class WadizDetailAction implements Action {
         List<String[]> comments = commentDao.getComments(id);
         List<ProductDTO> relatedList = productDao.getRelatedProducts(product != null ? product.getCategory() : "", id);
 
+        request.setAttribute("fundingOpen", product != null && new FundingService().isOpenForFunding(id));
         request.setAttribute("product", product);
         request.setAttribute("comments", comments);
         request.setAttribute("relatedList", relatedList);

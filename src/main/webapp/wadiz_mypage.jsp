@@ -507,9 +507,15 @@
                 String safeCore = mp.getCoreMessage() != null ? mp.getCoreMessage().replace("\\", "\\\\").replace("'", "\\'").replace("\"", "&quot;").replace("\r", " ").replace("\n", " ") : "";
         %>
             <div class="order-card <%= cardClass %>">
+                <% if ("PENDING".equalsIgnoreCase(st)) { %>
+                    <button type="button" class="project-review-trigger" aria-label="프로젝트 심사 상태 확인" onclick="document.getElementById('projectReviewDialog').showModal()">
+                        <img src="<%= mp.getThumbnailUrl() %>" alt="썸네일" onerror="this.src='https://placehold.co/200x150/f1f3f5/adb5bd?text=S-M-L';">
+                    </button>
+                <% } else { %>
                 <a href="<%= isCanceled ? "javascript:void(0)" : ("Detail.wa?id=" + mp.getId()) %>" class="<%= isCanceled ? "project-link--disabled" : "" %>">
                     <img src="<%= mp.getThumbnailUrl() %>" alt="썸네일" onerror="this.src='https://placehold.co/200x150/f1f3f5/adb5bd?text=S-M-L';">
                 </a>
+                <% } %>
                 <div class="order-card-body">
                     <div class="project-meta-row">
                         <span class="status-badge <%= st %> <%= badgeClass %>"><%= stLabel %></span>
@@ -525,8 +531,14 @@
                         </span>
                     </div>
                     <h4 class="order-card-title <%= isCanceled ? "project-title-canceled" : "" %>">
+                        <% if ("PENDING".equalsIgnoreCase(st)) { %>
+                            <button type="button" class="project-review-trigger" onclick="document.getElementById('projectReviewDialog').showModal()">
+                                <%= mp.getTitle() %>
+                            </button>
+                        <% } else { %>
                         <a href="<%= isCanceled ? "javascript:void(0)" : ("Detail.wa?id=" + mp.getId()) %>"
                            class="<%= isCanceled ? "project-link--disabled" : "" %>"><%= mp.getTitle() %></a>
+                        <% } %>
                     </h4>
                     <div class="project-target-row">
                         목표 금액: <strong><%= nf.format(mp.getTargetAmount()) %>원</strong>
@@ -686,6 +698,15 @@
 </div>
 
 <!-- [모달 1] 수정 권한 신청 모달 -->
+<dialog id="projectReviewDialog" class="modal-box mp-modal-sm project-review-dialog" aria-labelledby="projectReviewTitle" aria-describedby="projectReviewDescription">
+    <form method="dialog">
+        <button type="submit" class="modal-close" aria-label="닫기">&times;</button>
+        <h3 id="projectReviewTitle" class="mp-modal-title">프로젝트 심사 중입니다</h3>
+        <p id="projectReviewDescription" class="mp-modal-sub">심사가 완료되면 프로젝트 상세 페이지를 확인할 수 있습니다.</p>
+        <button type="submit" class="btn-pay" autofocus>확인</button>
+    </form>
+</dialog>
+
 <div id="requestEditModal" class="modal-overlay">
     <div class="modal-box mp-modal-sm">
         <button type="button" class="modal-close" onclick="closeModalById('requestEditModal')">&times;</button>
