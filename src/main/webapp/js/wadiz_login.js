@@ -167,3 +167,18 @@ function submitFindAccount(mode) {
         box.innerHTML = msg;
     });
 }
+// 반응형 앱 모드(--is-app-mode) 감지 후 로그인 폼의 isMobile 값 동기화
+(function () {
+    function syncLoginMobileFlag() {
+        var el = document.getElementById('loginIsMobile');
+        if (!el) return;
+        var isApp = getComputedStyle(document.documentElement)
+            .getPropertyValue('--is-app-mode').trim() === '1';
+        el.value = isApp ? 'true' : 'false';
+    }
+
+    window.addEventListener('DOMContentLoaded', syncLoginMobileFlag);
+    window.addEventListener('resize', syncLoginMobileFlag);
+    document.addEventListener('submit', syncLoginMobileFlag);
+    syncLoginMobileFlag();
+})();
