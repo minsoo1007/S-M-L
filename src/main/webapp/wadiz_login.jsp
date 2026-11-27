@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=5">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=1">
+	<link rel="stylesheet" href="<%= request.getContextPath() %>/css/responsive.css?v=1">
 
     <!-- 카카오 / 네이버 / 구글 공식 JS SDK -->
     <script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
@@ -131,6 +132,7 @@
 
             <form action="LoginAction.wa" method="post" onsubmit="handleLoginSubmit()">
                 <input type="hidden" name="returnUrl" value="<%= returnUrl %>">
+                <input type="hidden" name="isMobile" id="loginIsMobile" value="false">
 
                 <div class="input-group">
                     <label class="input-label" for="login_id">아이디</label>
@@ -241,12 +243,7 @@
 </div>
 
 <%@ include file="wadiz_footer.jsp" %>
-
-<<<<<<< HEAD
-<script src="<%= request.getContextPath() %>/js/wadiz_login.js?v=1" defer></script>
-=======
-<script src="<%= request.getContextPath() %>/js/wadiz_login.js?v=2" defer></script>
->>>>>>> main
+<script src="<%= request.getContextPath() %>/js/wadiz_login.js?v=3" defer></script>
 <% } %>
 </body>
 </html>
