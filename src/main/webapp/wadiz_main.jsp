@@ -46,7 +46,7 @@ boolean isAdmin = "admin".equalsIgnoreCase(sessionUserId) || "ADMIN".equalsIgnor
 <link rel="stylesheet"
 	href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=26">
-<link rel="stylesheet" href="<%= request.getContextPath() %>/css/main_detail.css?v=39">
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/main_detail.css?v=40">
 <link rel="stylesheet" href="<%= request.getContextPath() %>/css/popular_keywords.css?v=2">
 <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
 </head>
