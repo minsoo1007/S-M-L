@@ -884,6 +884,10 @@ document.addEventListener('click', function (e) {
 
     periodPanel.style.display = target === 'period' ? '' : 'none';
     categoryPanel.style.display = target === 'category' ? '' : 'none';
+	
+	if (window.AdminDashboardCharts){
+		window.AdminDashboardCharts.render(target == 'period' ? periodPanel : categoryPanel);
+	}
 
     document.querySelectorAll('[data-perf-tab]').forEach(function (btn) {
         const isActive = btn.dataset.perfTab === target;
@@ -953,3 +957,144 @@ document.addEventListener('DOMContentLoaded', function() {
 
     sortFdsTable();
 });
+
+(function () {
+    function isAppMode() {
+        return getComputedStyle(document.documentElement)
+            .getPropertyValue('--is-app-mode').trim() === '1';
+    }
+
+    function checkAdminViewport() {
+        var overlay = document.getElementById('adminPcOnlyOverlay');
+        if (!overlay) return;
+
+        if (isAppMode()) {
+            overlay.classList.add('is-blocked');
+            overlay.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        } else {
+            overlay.classList.remove('is-blocked');
+            overlay.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', checkAdminViewport);
+    window.addEventListener('resize', checkAdminViewport);
+    checkAdminViewport();
+})();
+   
+   /* ==========================================================================
+      게시판 관리 (1:1 문의 / 리뷰 / 신고) 상태·별점 필터 + 최신순/오래된순 정렬 + 검색
+      ========================================================================== */
+   (function () {
+       var CS_CONFIGS = [
+           {
+               tableId: 'tbl-cs-1',
+               filterId: 'cs-qna-status',
+               sortId: 'cs-qna-sort',
+               searchId: 'cs-qna-search',
+               runId: 'cs-qna-run',
+               resetId: 'cs-qna-reset',
+               countId: 'cs-qna-count'
+           },
+           {
+               tableId: 'tbl-cs-2',
+               filterId: 'cs-review-grade',
+               sortId: 'cs-review-sort',
+               searchId: 'cs-review-search',
+               runId: 'cs-review-run',
+               resetId: 'cs-review-reset',
+               countId: 'cs-review-count'
+           },
+           {
+               tableId: 'tbl-cs-4',
+               filterId: 'cs-report-status',
+               sortId: 'cs-report-sort',
+               searchId: 'cs-report-search',
+               runId: 'cs-report-run',
+               resetId: 'cs-report-reset',
+               countId: 'cs-report-count'
+           }
+       ];
+
+       function applyCsFilterAndSort(cfg) {
+           var table = document.getElementById(cfg.tableId);
+           if (!table) return;
+           var tbody = table.querySelector('tbody');
+           if (!tbody) return;
+
+           var filterVal = (document.getElementById(cfg.filterId)?.value || '').toUpperCase();
+           var sortVal = document.getElementById(cfg.sortId)?.value || 'DESC';
+           var kw = (document.getElementById(cfg.searchId)?.value || '').trim().toLowerCase();
+
+           var rows = Array.from(tbody.querySelectorAll('tr:not([data-empty-row])'));
+           if (rows.length === 0) return;
+
+           rows.sort(function (a, b) {
+               var da = a.dataset.csDate || '';
+               var db = b.dataset.csDate || '';
+               var cmp = da.localeCompare(db);
+               if (cmp === 0) {
+                   cmp = (parseInt(a.dataset.csId || '0', 10) || 0) - (parseInt(b.dataset.csId || '0', 10) || 0);
+               }
+               return sortVal === 'ASC' ? cmp : -cmp;
+           });
+
+           var visibleCount = 0;
+           rows.forEach(function (tr) {
+               tbody.appendChild(tr);
+               var rowFilter = (tr.dataset.csFilter || '').toUpperCase();
+               var matchFilter = !filterVal || rowFilter === filterVal;
+               var matchKw = !kw || tr.textContent.toLowerCase().includes(kw);
+               var show = matchFilter && matchKw;
+               tr.style.display = show ? '' : 'none';
+               tr.hidden = !show;
+               if (show) visibleCount++;
+           });
+
+           var countEl = document.getElementById(cfg.countId);
+           if (countEl) countEl.textContent = String(visibleCount);
+       }
+
+       CS_CONFIGS.forEach(function (cfg) {
+           document.addEventListener('change', function (e) {
+               if (e.target && (e.target.id === cfg.filterId || e.target.id === cfg.sortId)) {
+                   applyCsFilterAndSort(cfg);
+               }
+           });
+
+           document.addEventListener('input', function (e) {
+               if (e.target && e.target.id === cfg.searchId) {
+                   applyCsFilterAndSort(cfg);
+               }
+           });
+
+           document.addEventListener('keydown', function (e) {
+               if (e.target && e.target.id === cfg.searchId && e.key === 'Enter') {
+                   e.preventDefault();
+                   applyCsFilterAndSort(cfg);
+               }
+           });
+
+           document.addEventListener('click', function (e) {
+               if (e.target.closest('#' + cfg.runId)) {
+                   applyCsFilterAndSort(cfg);
+                   return;
+               }
+               if (e.target.closest('#' + cfg.resetId)) {
+                   var filterEl = document.getElementById(cfg.filterId);
+                   var sortEl = document.getElementById(cfg.sortId);
+                   var searchEl = document.getElementById(cfg.searchId);
+                   if (filterEl) filterEl.value = '';
+                   if (sortEl) sortEl.value = 'DESC';
+                   if (searchEl) searchEl.value = '';
+                   applyCsFilterAndSort(cfg);
+               }
+           });
+       });
+
+       window.addEventListener('DOMContentLoaded', function () {
+           CS_CONFIGS.forEach(applyCsFilterAndSort);
+       });
+   })();  

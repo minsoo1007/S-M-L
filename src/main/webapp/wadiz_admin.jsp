@@ -136,13 +136,27 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=12">
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/admin_autopilot.css?v=7">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/admin_autopilot.css?v=8">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/admin_purchase_history.css?v=4">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/admin.css?v=2">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/responsive.css?v=1">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/admin.css?v=12">
 </head>
 <body class="adm-body" data-initial-tab="<%= esc(activeTab) %>" data-initial-sub="<%= esc(activeSub) %>">
+<!-- 관리자 페이지 앱/모바일 크기 접근 차단 오버레이 -->
+<div id="adminPcOnlyOverlay" style="display:none;" role="alert" aria-modal="true" >
+    <div class="pc-only-box">
+        <div class="pc-only-icon">💻</div>
+        <h2>웹에서만 관리가 가능합니다</h2>
+        <p>
+            관리자 페이지는 <strong>웹 버전</strong>에서만<br>
+            사용 가능합니다.
+        </p>
+        <a href="Main.wa" class="pc-only-btn">확인</a>
+    </div>
+</div>
+
 
 <!-- 상단 통합 네비게이션 -->
 <header class="adm-topbar">
@@ -996,17 +1010,24 @@
             <!-- 1:1 문의 (한 줄 목록 + 클릭 시 답변 모달) -->
             <div class="adm-sub-panel" id="sub-cs-1">
                 <div class="adm-card">
-                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
-                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
-                            <h3 class="adm-card-title" style="white-space:nowrap;">1:1 문의 목록 (<%= qnaLogs.size() %>건)</h3>
-                            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
-                                <input type="text" id="cs-qna-search" class="adm-search" style="flex:1;"
-                                       placeholder="제목, 분류, 작성자, 상태 검색" data-admin-table="tbl-cs-1">
-                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
-                                        data-search-run="cs-qna-search" data-search-table="tbl-cs-1">조회</button>
-                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
-                                        data-search-reset="cs-qna-search" data-search-table="tbl-cs-1">초기화</button>
-                            </div>
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+                        <h3 class="adm-card-title" style="white-space:nowrap;">
+                            1:1 문의 목록 (<span id="cs-qna-count"><%= qnaLogs.size() %></span>건)
+                        </h3>
+                        <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:680px; flex-wrap:wrap;">
+                            <select id="cs-qna-status" class="adm-select" style="width:auto; min-width:115px;">
+                                <option value="">전체 상태</option>
+                                <option value="WAITING">답변 미완료</option>
+                                <option value="DONE">답변 완료</option>
+                            </select>
+                            <select id="cs-qna-sort" class="adm-select" style="width:auto; min-width:110px;">
+                                <option value="DESC">최신순</option>
+                                <option value="ASC">오래된순</option>
+                            </select>
+                            <input type="text" id="cs-qna-search" class="adm-search" style="flex:1; min-width:160px;"
+                                   placeholder="제목, 분류, 작성자 검색">
+                            <button type="button" id="cs-qna-run" class="adm-btn adm-btn-dark" style="white-space:nowrap;">조회</button>
+                            <button type="button" id="cs-qna-reset" class="adm-btn adm-btn-outline" style="white-space:nowrap;">초기화</button>
                         </div>
                     </div>
                     <div class="adm-table-wrap">
@@ -1023,11 +1044,13 @@
                             </thead>
                             <tbody>
                                 <% if (qnaLogs.isEmpty()) { %>
-                                    <tr><td colspan="6" class="adm-page-community-empty">접수된 1:1 문의가 없습니다.</td></tr>
+                                    <tr data-empty-row="1"><td colspan="6" class="adm-page-community-empty">접수된 1:1 문의가 없습니다.</td></tr>
                                 <% } else { for (String[] q : qnaLogs) {
                                     boolean waiting = "WAITING".equalsIgnoreCase(q[7]);
                                 %>
-                                    <tr>
+                                    <tr data-cs-id="<%= esc(q[0]) %>"
+                                        data-cs-date="<%= esc(q[8]) %>"
+                                        data-cs-filter="<%= waiting ? "WAITING" : "DONE" %>">
                                         <td class="adm-page-muted-nowrap"><%= esc(q[8]) %></td>
                                         <td><span class="adm-pill <%= waiting ? "pill-warn" : "pill-ok" %>"><%= waiting ? "답변 대기" : "답변 완료" %></span></td>
                                         <td><span class="adm-pill pill-gray"><%= esc(q[1]) %></span></td>
@@ -1075,17 +1098,24 @@
             <!-- 리뷰 관리 (한 줄 목록 + 클릭 시 상세/삭제 모달) -->
             <div class="adm-sub-panel" id="sub-cs-2">
                 <div class="adm-card">
-                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
-                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
-                            <h3 class="adm-card-title" style="white-space:nowrap;">서포터 리뷰 · 댓글 관리 (<%= commentLogs.size() %>건)</h3>
-                            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
-                                <input type="text" id="cs-review-search" class="adm-search" style="flex:1;"
-                                       placeholder="작성자, 프로젝트, 내용 검색" data-admin-table="tbl-cs-2">
-                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
-                                        data-search-run="cs-review-search" data-search-table="tbl-cs-2">조회</button>
-                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
-                                        data-search-reset="cs-review-search" data-search-table="tbl-cs-2">초기화</button>
-                            </div>
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+                        <h3 class="adm-card-title" style="white-space:nowrap;">
+                            서포터 리뷰 · 댓글 관리 (<span id="cs-review-count"><%= commentLogs.size() %></span>건)
+                        </h3>
+                        <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:680px; flex-wrap:wrap;">
+                            <select id="cs-review-grade" class="adm-select" style="width:auto; min-width:125px;">
+                                <option value="">전체 별점</option>
+                                <option value="LOW">저평점 (1~2점)</option>
+                                <option value="NORMAL">일반 (3~5점)</option>
+                            </select>
+                            <select id="cs-review-sort" class="adm-select" style="width:auto; min-width:110px;">
+                                <option value="DESC">최신순</option>
+                                <option value="ASC">오래된순</option>
+                            </select>
+                            <input type="text" id="cs-review-search" class="adm-search" style="flex:1; min-width:160px;"
+                                   placeholder="작성자, 프로젝트, 내용 검색">
+                            <button type="button" id="cs-review-run" class="adm-btn adm-btn-dark" style="white-space:nowrap;">조회</button>
+                            <button type="button" id="cs-review-reset" class="adm-btn adm-btn-outline" style="white-space:nowrap;">초기화</button>
                         </div>
                     </div>
                     <div class="adm-table-wrap">
@@ -1102,11 +1132,13 @@
                             </thead>
                             <tbody>
                                 <% if (commentLogs.isEmpty()) { %>
-                                    <tr><td colspan="6" class="adm-page-community-empty">등록된 리뷰가 없습니다.</td></tr>
+                                    <tr data-empty-row="1"><td colspan="6" class="adm-page-community-empty">등록된 리뷰가 없습니다.</td></tr>
                                 <% } else { for (String[] c : commentLogs) {
                                     int star = parseIntSafe(c[5]);
                                 %>
-                                    <tr>
+                                    <tr data-cs-id="<%= esc(c[0]) %>"
+                                        data-cs-date="<%= esc(c[7]) %>"
+                                        data-cs-filter="<%= star <= 2 ? "LOW" : "NORMAL" %>">
                                         <td class="adm-page-muted-nowrap"><%= esc(c[7]) %></td>
                                         <td><span class="adm-pill <%= star <= 2 ? "pill-bad" : "pill-ok" %>">★ <%= star %>점</span></td>
                                         <td><strong><%= esc(c[4]) %></strong> (<%= esc(c[3]) %>)</td>
@@ -1236,17 +1268,24 @@
             <!-- 신고 관리 (분쟁 조정 제거, 한 줄 목록 + 클릭 시 답변 모달) -->
             <div class="adm-sub-panel" id="sub-cs-4">
                 <div class="adm-card">
-                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
-                        <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:300px;">
-                            <h3 class="adm-card-title" style="white-space:nowrap;">🚨 신고 접수 · 답변 관리 (<%= reportLogs.size() %>건)</h3>
-                            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:440px;">
-                                <input type="text" id="cs-report-search" class="adm-search" style="flex:1;"
-                                       placeholder="유형, 제목, 신고자, 상태 검색" data-admin-table="tbl-cs-4">
-                                <button type="button" class="adm-btn adm-btn-dark" style="white-space:nowrap;"
-                                        data-search-run="cs-report-search" data-search-table="tbl-cs-4">조회</button>
-                                <button type="button" class="adm-btn adm-btn-outline" style="white-space:nowrap;"
-                                        data-search-reset="cs-report-search" data-search-table="tbl-cs-4">초기화</button>
-                            </div>
+                    <div class="adm-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+                        <h3 class="adm-card-title" style="white-space:nowrap;">
+                            🚨 신고 접수 · 답변 관리 (<span id="cs-report-count"><%= reportLogs.size() %></span>건)
+                        </h3>
+                        <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:680px; flex-wrap:wrap;">
+                            <select id="cs-report-status" class="adm-select" style="width:auto; min-width:115px;">
+                                <option value="">전체 상태</option>
+                                <option value="WAITING">답변 미완료</option>
+                                <option value="DONE">답변 완료</option>
+                            </select>
+                            <select id="cs-report-sort" class="adm-select" style="width:auto; min-width:110px;">
+                                <option value="DESC">최신순</option>
+                                <option value="ASC">오래된순</option>
+                            </select>
+                            <input type="text" id="cs-report-search" class="adm-search" style="flex:1; min-width:160px;"
+                                   placeholder="유형, 제목, 신고자 검색">
+                            <button type="button" id="cs-report-run" class="adm-btn adm-btn-dark" style="white-space:nowrap;">조회</button>
+                            <button type="button" id="cs-report-reset" class="adm-btn adm-btn-outline" style="white-space:nowrap;">초기화</button>
                         </div>
                     </div>
                     <div class="adm-table-wrap">
@@ -1263,11 +1302,13 @@
                             </thead>
                             <tbody>
                                 <% if (reportLogs.isEmpty()) { %>
-                                    <tr><td colspan="6" class="adm-page-inquiry-empty">접수된 신고 내역이 없습니다.</td></tr>
+                                    <tr data-empty-row="1"><td colspan="6" class="adm-page-inquiry-empty">접수된 신고 내역이 없습니다.</td></tr>
                                 <% } else { for (String[] r : reportLogs) {
                                     boolean rWaiting = "WAITING".equalsIgnoreCase(r[7]);
                                 %>
-                                    <tr>
+                                    <tr data-cs-id="<%= esc(r[0]) %>"
+                                        data-cs-date="<%= esc(r[8]) %>"
+                                        data-cs-filter="<%= rWaiting ? "WAITING" : "DONE" %>">
                                         <td class="adm-page-muted-nowrap"><%= esc(r[8]) %></td>
                                         <td><span class="adm-pill <%= rWaiting ? "pill-warn" : "pill-ok" %>"><%= rWaiting ? "답변 대기" : "답변 완료" %></span></td>
                                         <td><span class="adm-pill pill-bad"><%= esc(r[1]) %></span></td>
@@ -1311,7 +1352,7 @@
                     </div>
                 </div>
             </div>
-        </section>
+	</section>
 
         <!-- =================================================================
              [3. 분석 > 종합 브리핑 · 통계] 핵심 성과 · 차트 3종 · 상세 성과
@@ -1328,10 +1369,138 @@
             </div>
 
             <!-- 종합 현황 · 운영 브리핑 -->
-            <!-- 종합 현황 · 운영 브리핑 -->
             <div class="adm-sub-panel" id="sub-dash-1">
+                <div class="adm-dash-top-row">
+                    <!-- [좌측] 지금 바로 확인할 업무 (위: 1-1~1-3 / 아래: 2-1~2-2) -->
+                    <%
+                        int urgentTotal = overview != null
+                            ? (overview.getBillingUnknown() + overview.getEditRequests() + overview.getCancelRequests() + overview.getWaitingQnaCount())
+                            : 0;
+                        boolean needsAttention = urgentTotal > 0;
+                    %>
+                    <div class="adm-card adm-urgent-card" style="border-left:4px solid <%= needsAttention ? "#fa5252" : "#12b886" %>;">
+                        <div class="adm-card-head" style="margin-bottom:10px;">
+                            <div>
+                                <h3 class="adm-card-title">🚨 지금 바로 확인할 업무</h3>
+                            </div>
+                            <span class="adm-pill <%= needsAttention ? "pill-bad" : "pill-ok" %>">
+                                <%= needsAttention ? ("확인 필요 " + urgentTotal + "건") : "모두 정상 (0건)" %>
+                            </span>
+                        </div>
 
-                <!-- 1. 맨 위: AI 검색 & 오늘의 운영 브리핑 (AI 검색 클릭 시 대답 출력) -->
+                        <% if (overview == null) { %>
+                            <p class="adm-kpi-sub">현황 데이터를 불러오지 못했습니다.</p>
+                        <% } else { %>
+                        <div class="adm-urgent-sections">
+                            <!-- 상단 그룹: 1. 업무-->
+                            <div class="adm-urgent-group">
+                                <div class="adm-urgent-group-title">1. 업무</div>
+                                <div class="adm-urgent-grid">
+                                    <div class="adm-urgent-item" style="background:<%= stat.getPendingProjects() > 0 ? "#fff9db" : "#f8f9fa" %>; border-color:<%= stat.getPendingProjects() > 0 ? "#ffec99" : "#e9ecef" %>;">
+                                        <div class="adm-urgent-item-left">
+                                            <span class="adm-urgent-label">프로젝트 등록신청</span>
+                                            <span class="adm-urgent-val" style="color:<%= stat.getPendingProjects() > 0 ? "#e67700" : "#212529" %>;"><%= nf.format(stat.getPendingProjects()) %>건</span>
+                                        </div>
+                                        <a class="adm-btn adm-btn-sm adm-btn-outline" href="Admin.wa?tab=projects&sub=proj-1&filter=PENDING">확인</a>
+                                    </div>
+
+                                    <div class="adm-urgent-item" style="background:<%= overview.getEditRequests() > 0 ? "#fff9db" : "#f8f9fa" %>; border-color:<%= overview.getEditRequests() > 0 ? "#ffec99" : "#e9ecef" %>;">
+                                        <div class="adm-urgent-item-left">
+                                            <span class="adm-urgent-label">프로젝트 수정신청</span>
+                                            <span class="adm-urgent-val" style="color:<%= overview.getEditRequests() > 0 ? "#e67700" : "#212529" %>;"><%= nf.format(overview.getEditRequests()) %>건</span>
+                                            <span class="adm-urgent-sub">영향 주문 <%= overview.getAffectedEditRequests() %>건</span>
+                                        </div>
+                                        <a class="adm-btn adm-btn-sm adm-btn-outline" href="Admin.wa?tab=projects&sub=proj-1&filter=EDIT_REQ">확인</a>
+                                    </div>
+
+                                    <div class="adm-urgent-item" style="background:<%= overview.getCancelRequests() > 0 ? "#fff5f5" : "#f8f9fa" %>; border-color:<%= overview.getCancelRequests() > 0 ? "#ffc9c9" : "#e9ecef" %>;">
+                                        <div class="adm-urgent-item-left">
+                                            <span class="adm-urgent-label">프로젝트 삭제신청</span>
+                                            <span class="adm-urgent-val" style="color:<%= overview.getCancelRequests() > 0 ? "#e03131" : "#212529" %>;"><%= nf.format(overview.getCancelRequests()) %>건</span>
+                                            <span class="adm-urgent-sub">영향 주문 <%= overview.getAffectedCancelRequests() %>건</span>
+                                        </div>
+                                        <a class="adm-btn adm-btn-sm adm-btn-outline" href="Admin.wa?tab=projects&sub=proj-1&filter=CANCEL_REQ">확인</a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 하단 그룹: 2. 관리-->
+                            <div class="adm-urgent-group">
+                                <div class="adm-urgent-group-title">2. 관리</div>
+                                <div class="adm-urgent-grid adm-urgent-grid-manage">
+                                    <div class="adm-urgent-item" style="background:<%= overview.getBillingUnknown() > 0 ? "#fff5f5" : "#f8f9fa" %>; border-color:<%= overview.getBillingUnknown() > 0 ? "#ffc9c9" : "#e9ecef" %>;">
+                                        <div class="adm-urgent-item-left">
+                                            <span class="adm-urgent-label">결제 결과 미확인</span>
+                                            <span class="adm-urgent-val" style="color:<%= overview.getBillingUnknown() > 0 ? "#e03131" : "#212529" %>;"><%= nf.format(overview.getBillingUnknown()) %>건</span>
+                                        </div>
+                                        <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-admin-action="finance-filter" data-admin-finance-filter="확인 필요">확인</button>
+                                    </div>
+
+                                    <div class="adm-urgent-item" style="background:<%= overview.getWaitingQnaCount() > 0 ? "#e7f5ff" : "#f8f9fa" %>; border-color:<%= overview.getWaitingQnaCount() > 0 ? "#a5d8ff" : "#e9ecef" %>;">
+                                        <div class="adm-urgent-item-left">
+                                            <span class="adm-urgent-label">미답변 고객 문의</span>
+                                            <span class="adm-urgent-val" style="color:<%= overview.getWaitingQnaCount() > 0 ? "#1971c2" : "#212529" %>;"><%= nf.format(overview.getWaitingQnaCount()) %>건</span>
+                                        </div>
+                                        <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-admin-action="tab" data-admin-tab="cs" data-admin-sub="cs-1">답변</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <% } %>
+                    </div>
+                    <%
+                        int overviewAutoCount = 0, overviewAutoOn = 0;
+                        for (Map.Entry<String, String[]> entry : autoConfigs.entrySet()) {
+                            if ("GEMINI_API_KEY".equals(entry.getKey()) || "AUTO_VIP_REWARD".equals(entry.getKey()) || "ALERT_EMAIL".equals(entry.getKey())) continue;
+                            overviewAutoCount++;
+                            if ("ON".equalsIgnoreCase(entry.getValue()[0])) overviewAutoOn++;
+                        }
+                    %>
+                    <div class="adm-card">
+                        <div class="adm-card-head" style="margin-bottom:12px;">
+                            <h3 class="adm-card-title">⚡ 자동화 오토파일럿 설정 상태</h3>
+                            <span class="adm-pill pill-info"><%= overviewAutoCount > 0 ? "ON " + overviewAutoOn + " / " + overviewAutoCount + "개" : "없음" %></span>
+                        </div>
+                        <div class="adm-autopilot-grid">
+                            <% for (Map.Entry<String, String[]> entry : autoConfigs.entrySet()) {
+                                String key = entry.getKey();
+                                if ("GEMINI_API_KEY".equals(key) || "AUTO_VIP_REWARD".equals(key) || "ALERT_EMAIL".equals(key)) continue;
+                                String val = entry.getValue()[0];
+                                String label = entry.getValue()[1];
+                                String desc = entry.getValue()[2];
+                                boolean on = "ON".equalsIgnoreCase(val);
+
+                                String shortDesc = desc;
+                                if (label.contains("심사")) shortDesc = "85점↑ 신규 자동 승인";
+                                else if (label.contains("문의")) shortDesc = "미답변 초안 자동 작성";
+                                else if (label.contains("FDS") || label.contains("이상")) shortDesc = "고액·반복 결제 위험 탐지";
+                                else if (label.contains("환불")) shortDesc = "미달성 마감 자동 환불";
+                                else if (label.contains("정산")) shortDesc = "달성 마감 20/80 정산";
+                            %>
+                                <div class="adm-switch-card adm-autopilot-item <%= on ? "is-on" : "" %>">
+                                    <div class="adm-autopilot-info">
+                                        <div class="adm-switch-title"><%= esc(label) %></div>
+                                        <div class="adm-switch-desc"><%= esc(shortDesc) %></div>
+                                    </div>
+                                    <form action="AdminStatusAction.wa" method="post" class="adm-autopilot-form">
+                                        <input type="hidden" name="cmd" value="TOGGLE_AUTO">
+                                        <input type="hidden" name="tab" value="dashboard">
+                                        <input type="hidden" name="sub" value="dash-1">
+                                        <input type="hidden" name="configKey" value="<%= esc(key) %>">
+                                        <input type="hidden" name="configVal" value="<%= on ? "OFF" : "ON" %>">
+                                        <button type="submit"
+                                                class="adm-circle-toggle <%= on ? "is-on" : "is-off" %>"
+                                                title="<%= on ? "자동 ON (클릭 시 OFF)" : "수동 OFF (클릭 시 ON)" %>">
+                                            <%= on ? "ON" : "OFF" %>
+                                        </button>
+                                    </form>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 1. AI 검색 & 오늘의 운영 브리핑 -->
                 <div class="adm-card" style="border:1px solid #d0ebff; background:#f8fbff;">
                     <div class="adm-card-head" style="margin-bottom:10px;">
                         <h3 class="adm-card-title">🤖 오늘의 운영 브리핑 · AI 검색</h3>
@@ -1348,13 +1517,11 @@
                         </button>
                     </div>
 
-                    <!-- AI 검색 응답 결과 영역 (버튼 클릭 전에는 숨김) -->
                     <div id="dashAiAnswerWrap" style="display:none; margin-top:14px; padding:14px 16px; background:#fff; border:1px solid #dee2e6; border-radius:10px;">
                         <div style="font-size:13px; font-weight:700; color:#5f3dc4; margin-bottom:8px;" id="dashAiAnswerTitle">🤖 AI 응답</div>
                         <div id="dashAiAnswerBody" style="font-size:14px; line-height:1.6; color:#212529; white-space:pre-wrap;"></div>
                     </div>
 
-                    <!-- 오늘의 운영 브리핑 원문 (AI 검색 클릭 시 표시 · 음성 브리핑용 ID 유지) -->
                     <div id="dashBriefingWrap" style="display:none; margin-top:14px; padding:14px 16px; background:#fff; border:1px solid #dee2e6; border-radius:10px;">
                         <div style="font-size:13px; font-weight:700; color:#0b7285; margin-bottom:8px;">📋 오늘의 운영 브리핑 요약</div>
                         <ul class="adm-brief-list" id="aiBriefingList" style="margin:0;">
@@ -1373,7 +1540,7 @@
                     </div>
                 <% } else { %>
 
-                    <!-- 2. 중간: 프로젝트 진행 현황 그래프 -->
+                    <!-- 2. 프로젝트 진행 현황 그래프 -->
                     <article class="adm-card adm-chart-card" data-admin-chart="projects">
                         <div class="adm-card-head">
                             <h3 class="adm-card-title">📊 프로젝트 진행 현황</h3>
@@ -1391,104 +1558,6 @@
                             </div>
                         </div>
                     </article>
-					
-					<!-- 1. 자동화 오토파일럿 설정 상태 (5개 1줄 배치) -->
-                    <%
-                        int overviewAutoCount = 0, overviewAutoOn = 0;
-                        for (Map.Entry<String, String[]> entry : autoConfigs.entrySet()) {
-                            if ("GEMINI_API_KEY".equals(entry.getKey()) || "AUTO_VIP_REWARD".equals(entry.getKey()) || "ALERT_EMAIL".equals(entry.getKey())) continue;
-                            overviewAutoCount++;
-                            if ("ON".equalsIgnoreCase(entry.getValue()[0])) overviewAutoOn++;
-                        }
-                    %>
-                    <div class="adm-card">
-                        <div class="adm-card-head" style="margin-bottom:12px;">
-                            <h3 class="adm-card-title">⚡ 자동화 오토파일럿 설정 상태</h3>
-                            <span class="adm-pill pill-info"><%= overviewAutoCount > 0 ? "ON " + overviewAutoOn + " / " + overviewAutoCount + "개" : "없음" %></span>
-                        </div>
-                        <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px;">
-                            <% for (Map.Entry<String, String[]> entry : autoConfigs.entrySet()) {
-                                String key = entry.getKey();
-                                if ("GEMINI_API_KEY".equals(key) || "AUTO_VIP_REWARD".equals(key) || "ALERT_EMAIL".equals(key)) continue;
-                                String val = entry.getValue()[0];
-                                String label = entry.getValue()[1];
-                                String desc = entry.getValue()[2];
-                                boolean on = "ON".equalsIgnoreCase(val);
-                            %>
-                                <div class="adm-switch-card <%= on ? "is-on" : "" %>" style="flex-direction:column; align-items:stretch; justify-content:space-between; gap:10px; padding:12px;">
-                                    <div>
-                                        <div class="adm-switch-title" style="font-size:13px; margin-bottom:4px;"><%= esc(label) %></div>
-                                        <div class="adm-switch-desc" style="font-size:11.5px; line-height:1.4;"><%= esc(desc) %></div>
-                                    </div>
-                                    <form action="AdminStatusAction.wa" method="post" style="margin-top:auto;">
-                                        <input type="hidden" name="cmd" value="TOGGLE_AUTO">
-                                        <input type="hidden" name="tab" value="dashboard">
-                                        <input type="hidden" name="sub" value="dash-1">
-                                        <input type="hidden" name="configKey" value="<%= esc(key) %>">
-                                        <input type="hidden" name="configVal" value="<%= on ? "OFF" : "ON" %>">
-                                        <button type="submit" class="adm-btn adm-btn-sm <%= on ? "adm-btn-mint" : "adm-btn-outline" %>" style="width:100%;">
-                                            <%= on ? "자동 ON" : "수동 OFF" %>
-                                        </button>
-                                    </form>
-                                </div>
-                            <% } %>
-                        </div>
-                    </div>
-
-                    <!-- 2. [1순위] 지금 바로 확인할 업무 (우선순위 최상단) -->
-                    <%
-                        int urgentTotal = overview.getBillingUnknown() + overview.getEditRequests() + overview.getCancelRequests() + overview.getWaitingQnaCount();
-                        boolean needsAttention = urgentTotal > 0;
-                    %>
-                    <div class="adm-card" style="border-left:4px solid <%= needsAttention ? "#fa5252" : "#12b886" %>;">
-                        <div class="adm-card-head" style="margin-bottom:12px;">
-                            <div>
-                                <h3 class="adm-card-title">🚨 지금 바로 확인할 업무</h3>
-                                <span style="font-size:12px; color:#868e96;">처리가 필요한 예외·요청 건을 우선 확인하세요.</span>
-                            </div>
-                            <span class="adm-pill <%= needsAttention ? "pill-bad" : "pill-ok" %>">
-                                <%= needsAttention ? ("확인 필요 총 " + urgentTotal + "건") : "모든 업무 정상 (0건)" %>
-                            </span>
-                        </div>
-                        <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px;">
-                            <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-radius:10px; background:<%= overview.getBillingUnknown() > 0 ? "#fff5f5" : "#f8f9fa" %>; border:1px solid <%= overview.getBillingUnknown() > 0 ? "#ffc9c9" : "#e9ecef" %>;">
-                                <div>
-                                    <div style="font-size:12px; color:#495057; font-weight:600;">결제 결과 미확인</div>
-                                    <div style="font-size:20px; font-weight:800; color:<%= overview.getBillingUnknown() > 0 ? "#e03131" : "#212529" %>; margin:2px 0;"><%= nf.format(overview.getBillingUnknown()) %>건</div>
-                                    <div style="font-size:11px; color:#868e96;">결제 실패 <%= overview.getBillingFailed() %>건</div>
-                                </div>
-                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-admin-action="finance-filter" data-admin-finance-filter="확인 필요">확인</button>
-                            </div>
-
-                            <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-radius:10px; background:<%= overview.getEditRequests() > 0 ? "#fff9db" : "#f8f9fa" %>; border:1px solid <%= overview.getEditRequests() > 0 ? "#ffec99" : "#e9ecef" %>;">
-                                <div>
-                                    <div style="font-size:12px; color:#495057; font-weight:600;">프로젝트 수정 신청</div>
-                                    <div style="font-size:20px; font-weight:800; color:<%= overview.getEditRequests() > 0 ? "#e67700" : "#212529" %>; margin:2px 0;"><%= nf.format(overview.getEditRequests()) %>건</div>
-                                    <div style="font-size:11px; color:#868e96;">영향 주문 <%= overview.getAffectedEditRequests() %>건</div>
-                                </div>
-                                <a class="adm-btn adm-btn-sm adm-btn-outline" href="Admin.wa?tab=projects&sub=proj-1&filter=EDIT_REQ">확인</a>
-                            </div>
-
-                            <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-radius:10px; background:<%= overview.getCancelRequests() > 0 ? "#fff5f5" : "#f8f9fa" %>; border:1px solid <%= overview.getCancelRequests() > 0 ? "#ffc9c9" : "#e9ecef" %>;">
-                                <div>
-                                    <div style="font-size:12px; color:#495057; font-weight:600;">프로젝트 취소 신청</div>
-                                    <div style="font-size:20px; font-weight:800; color:<%= overview.getCancelRequests() > 0 ? "#e03131" : "#212529" %>; margin:2px 0;"><%= nf.format(overview.getCancelRequests()) %>건</div>
-                                    <div style="font-size:11px; color:#868e96;">영향 주문 <%= overview.getAffectedCancelRequests() %>건</div>
-                                </div>
-                                <a class="adm-btn adm-btn-sm adm-btn-outline" href="Admin.wa?tab=projects&sub=proj-1&filter=CANCEL_REQ">확인</a>
-                            </div>
-
-                            <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-radius:10px; background:<%= overview.getWaitingQnaCount() > 0 ? "#e7f5ff" : "#f8f9fa" %>; border:1px solid <%= overview.getWaitingQnaCount() > 0 ? "#a5d8ff" : "#e9ecef" %>;">
-                                <div>
-                                    <div style="font-size:12px; color:#495057; font-weight:600;">미답변 고객 문의</div>
-                                    <div style="font-size:20px; font-weight:800; color:<%= overview.getWaitingQnaCount() > 0 ? "#1971c2" : "#212529" %>; margin:2px 0;"><%= nf.format(overview.getWaitingQnaCount()) %>건</div>
-                                    <div style="font-size:11px; color:#868e96;">1:1 문의 대기</div>
-                                </div>
-                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-admin-action="tab" data-admin-tab="cs" data-admin-sub="cs-1">답변</button>
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- 3. [2순위] 핵심 성과 (신청 → 결제 → 수수료/정산 인과 흐름) -->
                     <div class="adm-card">
                         <div class="adm-card-head" style="margin-bottom:14px;">
@@ -1713,48 +1782,90 @@
                     <% } %>
                 </div>
 
-                <div class="adm-chart-grid">
-                    <article class="adm-card adm-chart-card" data-admin-chart="trend">
-                        <div class="adm-card-head">
-                            <h3 class="adm-card-title">펀딩 신청 · 결제 추이</h3>
-                            <div class="adm-chart-actions"><span class="adm-pill pill-info"><%= periodRange.getLabel() %></span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="trend" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
+                <!-- 펀딩 신청 · 결제 추이 그래프 (기간별 실적 전용) -->
+                <article class="adm-card adm-chart-card" data-admin-chart="trend">
+                    <div class="adm-card-head">
+                        <h3 class="adm-card-title">📈 펀딩 신청 · 결제 추이</h3>
+                        <div class="adm-chart-actions">
+                            <span class="adm-pill pill-info"><%= periodRange.getLabel() %></span>
+                            <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="trend" disabled>
+                                <i class="fa-solid fa-expand"></i> 확대
+                            </button>
                         </div>
-                        <p class="adm-chart-note">유효 신청액(신청일)과 정상 결제액(완료일, 기존 주문은 신청일 대체)을 비교합니다.</p>
-                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
-                        <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="날짜별 유효 펀딩 신청액과 정상 결제액"></canvas></div></div>
-                    </article>
-                    <article class="adm-card adm-chart-card" data-admin-chart="categories">
-                        <div class="adm-card-head">
-                            <h3 class="adm-card-title">카테고리별 결제 성과</h3>
-                            <div class="adm-chart-actions"><span class="adm-pill pill-info"><%= periodRange.getLabel() %></span><button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="categories" disabled><i class="fa-solid fa-expand"></i> 확대</button></div>
+                    </div>
+                    <p class="adm-chart-note">유효 신청액(신청일)과 정상 결제액(완료일, 기존 주문은 신청일 대체)을 비교합니다.</p>
+                    <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
+                    <div class="adm-chart-viewport" data-chart-viewport hidden>
+                        <div class="adm-chart-canvas" data-chart-canvas>
+                            <canvas role="img" aria-label="날짜별 유효 펀딩 신청액과 정상 결제액"></canvas>
                         </div>
-                        <p class="adm-chart-note">선택 기간의 정상 결제액 기준 내림차순 · 현재 프로젝트 카테고리로 집계합니다.</p>
-                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
-                        <div class="adm-chart-viewport" data-chart-viewport hidden><div class="adm-chart-canvas" data-chart-canvas><canvas role="img" aria-label="카테고리별 정상 결제액"></canvas></div></div>
-                    </article>
-                </div>
+                    </div>
+                </article>
 
+                <!-- 일별 집계 데이터 (접기 제거 · 처음부터 전체 표시) -->
                 <% if (periodStats != null) { %>
-                <details class="adm-card adm-analytics-details adm-period-daily">
-                        <summary><span class="adm-card-title">일별 집계 데이터</span><span class="adm-kpi-sub">선택 기간 · 자세히 보기</span></summary>
-                        <div class="adm-table-wrap">
-                            <table class="adm-table">
-                                <thead><tr><th>날짜</th><th>신청 건수</th><th>유효 신청액</th><th>결제 건수</th><th>정상 결제액</th><th>조회수</th><th>신규 회원</th></tr></thead>
-                                <tbody>
-                                <% if (periodStats.getDaily().isEmpty()) { %>
-                                    <tr><td colspan="7">집계된 날짜가 없습니다.</td></tr>
-                                <% } else { for (AdminPeriodDTO.Daily row : periodStats.getDaily()) { %>
-                                    <tr><td><%= esc(row.getDate()) %></td><td><%= nf.format(row.getApplicationOrders()) %>건</td><td><%= nf.format(row.getApplicationAmount()) %>원</td><td><%= nf.format(row.getPaymentOrders()) %>건</td><td><%= nf.format(row.getPaymentAmount()) %>원</td><td><%= nf.format(row.getViews()) %>회</td><td><%= nf.format(row.getNewMembers()) %>명</td></tr>
-                                <% }} %>
-                                </tbody>
-                            </table>
-                        </div>
-                </details>
+                <div class="adm-card">
+                    <div class="adm-card-head">
+                        <h3 class="adm-card-title">📅 일별 집계 데이터</h3>
+                        <span class="adm-pill pill-info"><%= periodRange.getLabel() %></span>
+                    </div>
+                    <div class="adm-table-wrap">
+                        <table class="adm-table">
+                            <thead>
+                                <tr>
+                                    <th>날짜</th>
+                                    <th>신청 건수</th>
+                                    <th>유효 신청액</th>
+                                    <th>결제 건수</th>
+                                    <th>정상 결제액</th>
+                                    <th>조회수</th>
+                                    <th>신규 회원</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            <% if (periodStats.getDaily().isEmpty()) { %>
+                                <tr><td colspan="7">집계된 날짜가 없습니다.</td></tr>
+                            <% } else { for (AdminPeriodDTO.Daily row : periodStats.getDaily()) { %>
+                                <tr>
+                                    <td><%= esc(row.getDate()) %></td>
+                                    <td><%= nf.format(row.getApplicationOrders()) %>건</td>
+                                    <td><%= nf.format(row.getApplicationAmount()) %>원</td>
+                                    <td><%= nf.format(row.getPaymentOrders()) %>건</td>
+                                    <td><%= nf.format(row.getPaymentAmount()) %>원</td>
+                                    <td><%= nf.format(row.getViews()) %>회</td>
+                                    <td><%= nf.format(row.getNewMembers()) %>명</td>
+                                </tr>
+                            <% }} %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
                 <% } %>
                 </div>
 
                 <!-- [실적 2] 카테고리별 실적 -->
                 <div id="perf-panel-category" style="display:none;">
+                    <!-- 카테고리별 결제 성과 그래프 (상단) -->
+                    <article class="adm-card adm-chart-card" data-admin-chart="categories">
+                        <div class="adm-card-head">
+                            <h3 class="adm-card-title">📊 카테고리별 결제 성과</h3>
+                            <div class="adm-chart-actions">
+                                <span class="adm-pill pill-info"><%= periodRange.getLabel() %></span>
+                                <button type="button" class="adm-btn adm-btn-sm adm-btn-outline" data-chart-expand="categories" disabled>
+                                    <i class="fa-solid fa-expand"></i> 확대
+                                </button>
+                            </div>
+                        </div>
+                        <p class="adm-chart-note">선택 기간의 정상 결제액 기준 내림차순 · 현재 프로젝트 카테고리로 집계합니다.</p>
+                        <p class="adm-chart-message" data-chart-message role="status">차트를 불러오는 중입니다.</p>
+                        <div class="adm-chart-viewport" data-chart-viewport hidden>
+                            <div class="adm-chart-canvas" data-chart-canvas>
+                                <canvas role="img" aria-label="카테고리별 정상 결제액"></canvas>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 카테고리별 전체 성과 요약 표 (하단) -->
                     <div class="adm-card">
                         <div class="adm-card-head">
                             <h3 class="adm-card-title">📂 카테고리별 전체 성과 요약</h3>
@@ -2306,6 +2417,6 @@
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_charts.js?v=8"></script>
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_purchase.js?v=2"></script>
 <script src="<%= request.getContextPath() %>/js/wadiz_admin_settlement.js?v=2"></script>
-<script src="<%= request.getContextPath() %>/js/wadiz_admin.js?v=9"></script>
+<script src="<%= request.getContextPath() %>/js/wadiz_admin.js?v=13"></script>
 </body>
 </html>
