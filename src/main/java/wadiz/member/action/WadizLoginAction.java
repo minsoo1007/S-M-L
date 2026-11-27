@@ -194,6 +194,13 @@ public class WadizLoginAction implements Action {
 
 			if (isAdmin) {
 				forward.setPath("Admin.wa?tab=projects&sub=proj-1");
+			String ua = request.getHeader("User-Agent");
+			boolean isMobileUa = ua != null && ua.matches("(?i).*(Android|iPhone|iPad|iPod|Mobi|wv|WebView).*");
+			boolean isMobileParam = "true".equalsIgnoreCase(request.getParameter("isMobile"));
+			boolean isAppOrMobile = isMobileUa || isMobileParam;
+
+			if (isAdmin && !isAppOrMobile) {
+				forward.setPath("Admin.wa?tab=dashboard&sub=dash-1");
 			} else if (returnUrl != null && !returnUrl.trim().isEmpty()) {
 				forward.setPath(returnUrl);
 			} else {
