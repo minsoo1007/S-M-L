@@ -433,3 +433,55 @@ body.wadiz-support-page .support-write-submit {
 body.wadiz-support-page .support-ai-loading {
     color: #868e96;
 }
+
+/* ==========================================================================
+   고객센터 (wadiz_support.jsp) 모바일 반응형 보정
+   ========================================================================== */
+@media screen and (max-width: 768px) {
+    /* 1. 상단 헤더: '← 메인 스토어로' 우측 최상단 고정 & 뱃지 겹침 방지 */
+    body.wadiz-support-page header .inner,
+    body.wadiz-support-page .support-header-width {
+        position: relative !important;
+    }
+
+    body.wadiz-support-page .support-header-badge {
+        display: none !important; /* 모바일에서 우측 상단 버튼과 겹침 방지 */
+    }
+
+    body.wadiz-support-page .support-header-links {
+        position: static !important;
+        width: 100% !important;
+        gap: 12px !important;
+    }
+
+    body.wadiz-support-page .support-back-link {
+        position: absolute !important;
+        top: 16px !important;
+        right: 14px !important;
+        font-size: 13px !important;
+        white-space: nowrap !important;
+    }
+
+    /* 2. 상단 히어로 · FAQ · 문의글 자연스러운 단어 단위 줄바꿈 */
+    body.wadiz-support-page .support-hero-title,
+    body.wadiz-support-page .support-hero-description,
+    body.wadiz-support-page .faq-question,
+    body.wadiz-support-page .faq-answer,
+    body.wadiz-support-page .support-question-text,
+    body.wadiz-support-page .support-reply-text,
+    body.wadiz-support-page .support-customer-description {
+        word-break: keep-all !important;
+        overflow-wrap: break-word !important;
+    }
+
+    body.wadiz-support-page .support-hero-title {
+        font-size: 22px !important;
+        line-height: 1.35 !important;
+    }
+
+    body.wadiz-support-page .support-hero-description {
+        font-size: 13.5px !important;
+        line-height: 1.55 !important;
+        padding: 0 6px !important;
+    }
+}

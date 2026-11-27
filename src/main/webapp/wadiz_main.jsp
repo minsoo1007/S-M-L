@@ -46,7 +46,7 @@ boolean isAdmin = "admin".equalsIgnoreCase(sessionUserId) || "ADMIN".equalsIgnor
 <link rel="stylesheet"
 	href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=26">
-<link rel="stylesheet" href="<%= request.getContextPath() %>/css/main_detail.css?v=35">
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/main_detail.css?v=39">
 <link rel="stylesheet" href="<%= request.getContextPath() %>/css/popular_keywords.css?v=2">
 <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
 </head>
@@ -108,17 +108,20 @@ boolean isAdmin = "admin".equalsIgnoreCase(sessionUserId) || "ADMIN".equalsIgnor
 				<a href="Support.wa" class="btn-header">고객센터 🎧</a>
 				<a href="Wish.wa" class="btn-wishlist">찜 목록 💖</a>
 				<a href="Cart.wa" class="btn-wishlist">장바구니 🛒</a>
-				<%@ include file="wadiz_notify.jsp"%>
-				<% if (isAdmin) { %>
-				<a href="Admin.wa" class="btn-admin"><i class="fa-solid fa-gear"></i> 관리자</a>
-				<% } %>
 
-				<% if (sessionUserName == null) { %>
-				<a href="Login.wa" class="btn-admin">로그인</a>
-				<% } else { %>
-				<a href="MyPage.wa" class="btn-admin"><i class="fa-regular fa-circle-user"></i> <%=sessionUserName%>님</a>
-				<a href="Logout.wa" class="btn-admin btn-logout">로그아웃</a>
-				<% } %>
+				<div class="user-account-group">
+					<%@ include file="wadiz_notify.jsp"%>
+					<% if (isAdmin) { %>
+					<a href="Admin.wa" class="btn-admin"><i class="fa-solid fa-gear"></i> 관리자</a>
+					<% } %>
+
+					<% if (sessionUserName == null) { %>
+					<a href="Login.wa" class="btn-admin">로그인</a>
+					<% } else { %>
+					<a href="MyPage.wa" class="btn-admin"><i class="fa-regular fa-circle-user"></i> <%=sessionUserName%>님</a>
+					<a href="Logout.wa" class="btn-admin btn-logout">로그아웃</a>
+					<% } %>
+				</div>
 			</div>
 		</div>
 	</header>
@@ -246,7 +249,7 @@ boolean isAdmin = "admin".equalsIgnoreCase(sessionUserId) || "ADMIN".equalsIgnor
 
 	<%@ include file="wadiz_footer.jsp"%>
 
-	<script src="<%= request.getContextPath() %>/js/wadiz_main.js?v=4" defer></script>
+	<script src="<%= request.getContextPath() %>/js/wadiz_main.js?v=5" defer></script>
 	<script src="<%= request.getContextPath() %>/js/wadiz_ranking.js?v=4" defer></script>
 	<script src="<%= request.getContextPath() %>/js/wadiz_popular_keywords.js?v=3" defer></script>
 	

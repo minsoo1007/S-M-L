@@ -75,7 +75,7 @@
                 <div class="footer-company-title">S-M-L(주) | 크라우드펀딩 플랫폼</div>
                 <p class="footer-company-desc">
                     대표이사: 김재민 &nbsp;|&nbsp; 사업자등록번호: 258-87-01370 &nbsp;|&nbsp; 통신판매업신고번호: 2026-경기수원-0912호<br>
-                    주소: 경기도 수원시 영통구 월드컵로 (S-M-L 디지털 캠퍼스) &nbsp;|&nbsp; 대표번호: 1661-9056<br>
+                    주소: 경기도 수원시 영통구 월드컵로 (S-M-L 디지털 캠퍼스)<span class="footer-pipe-mo"> | </span><span class="footer-tel-line">대표번호: 1661-9056</span>
                     <span class="footer-company-notice">
                         ※ 일부 상품의 경우 S-M-L은 통신판매중개자이며 통신판매 당사자가 아닙니다. 해당되는 상품의 경우 상품, 상품정보, 거래에 관한 의무와 책임은 판매자(메이커)에게 있으므로, 각 상품 페이지에서 구체적인 내용을 확인하시기 바랍니다.
                     </span>

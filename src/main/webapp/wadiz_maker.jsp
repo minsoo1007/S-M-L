@@ -47,11 +47,12 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>메이커 스튜디오 - S-M-L</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=3">
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/maker.css?v=3">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/maker.css?v=4">
     <script src="<%= request.getContextPath() %>/js/wadiz_order_images.js?v=1"></script>
 </head>
 <body class="wadiz-maker-page">

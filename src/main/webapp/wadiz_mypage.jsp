@@ -80,10 +80,9 @@
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/wadiz_style.css?v=19">
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=review1">
     <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/notify.css?v=1">
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=status1">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/member_mypage.css?v=status2">
 </head>
 <body>
 <header>

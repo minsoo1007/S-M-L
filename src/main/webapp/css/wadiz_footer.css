@@ -661,3 +661,13 @@ html, body {
 
 #smlBotSvg.mood-happy .bot-eyes-normal { display: none; }
 #smlBotSvg.mood-happy .bot-eyes-happy { display: block !important; }
+
+/* 푸터 대표번호: 모바일에서 앞의 '|' 숨기고 다음 줄에 가로로 쭉 표시 */
+    .footer-pipe-mo {
+        display: none !important;
+    }
+    .footer-tel-line {
+        display: block !important;
+        margin-top: 4px !important;
+        white-space: nowrap !important;
+    }
