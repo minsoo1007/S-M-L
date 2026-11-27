@@ -646,3 +646,9 @@
         gap: 12px !important;
     }
 }
+
+.funding-notice { padding: 48px 20px; text-align: center; }
+.funding-notice h1 { font-size: 20px; color: var(--text-main); }
+.funding-notice-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.funding-notice-actions .btn-maker { min-width: 120px; }
+.funding-notice-actions .btn-maker:first-child { background: var(--primary); color: #fff; }

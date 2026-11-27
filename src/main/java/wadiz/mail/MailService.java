@@ -12,7 +12,7 @@ public final class MailService {
 	private static final Logger LOG = Logger.getLogger(MailService.class.getName());
 
 	// ★ 임시 메일 발송 중단 스위치 (true: 일시 중단 / false: 정상 발송)
-	private static final boolean TEMP_MAIL_PAUSED = true;
+	private static final boolean TEMP_MAIL_PAUSED = false;
 
 	private static volatile ThreadPoolExecutor worker;
 	private static volatile MailSender sender;
@@ -121,6 +121,21 @@ public final class MailService {
 			if (o != null)
 				send(s, o.email, type, desc, orderRows(o) + extra.apply(o));
 		});
+	}
+	
+	public static void sendPasswordReset(String email, String resetUrl) {
+	    String safeUrl = resetUrl.replace("&", "&amp;")
+	            .replace("\"", "&quot;")
+	            .replace("<", "&lt;")
+	            .replace(">", "&gt;");
+
+	    String body = "<p>아래 링크에서 새 비밀번호를 설정해 주세요.</p>"
+	            + "<p><a href=\"" + safeUrl + "\">비밀번호 재설정</a></p>"
+	            + "<p>링크는 발급 후 15분 동안 한 번만 사용할 수 있습니다.</p>"
+	            + "<p>직접 요청하지 않았다면 이 메일을 무시해 주세요.</p>";
+
+	    submit("PASSWORD_RESET", 0,
+	            mailSender -> mailSender.send(email, "[S-M-L] 비밀번호 재설정", body));
 	}
 
 	public static void reservationComplete(int id) {
