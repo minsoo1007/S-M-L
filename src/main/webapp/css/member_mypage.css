@@ -1116,7 +1116,8 @@ input:checked + .slider:before {
     margin: 4px 0;
 }
 
-.order-card-title a {
+.order-card-title a,
+.order-card-title .project-review-trigger {
     color: #212529;
     text-decoration: none;
 }
@@ -1937,4 +1938,11 @@ input:checked + .slider:before {
 
 .project-review-trigger img {
     display: block;
+}
+
+#projectReviewDialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    border: 0;
 }
