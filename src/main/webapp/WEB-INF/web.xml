@@ -4,16 +4,13 @@
 	xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
 	id="WebApp_ID" version="4.0">
 	<display-name>webProject</display-name>
-
 	<!-- 이메일 발송 시스템 -->
 	<listener>
 		<listener-class>wadiz.mail.MailListener</listener-class>
 	</listener>
-
 	<listener>
 		<listener-class>wadiz.order.payment.FundingScheduler</listener-class>
 	</listener>
-
 	<!-- *.wa 통합 프론트 컨트롤러 서블릿 매핑 -->
 	<servlet>
 		<servlet-name>WadizFrontController</servlet-name>
@@ -23,7 +20,6 @@
 		<servlet-name>WadizFrontController</servlet-name>
 		<url-pattern>*.wa</url-pattern>
 	</servlet-mapping>
-
 	<!-- 프로젝트 실행 시 기본 진입 페이지 -->
 	<welcome-file-list>
 		<welcome-file>index.jsp</welcome-file>
