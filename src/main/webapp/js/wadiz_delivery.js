@@ -22,7 +22,7 @@ async function openTrackingModal(orderId) {
     setStep(-1);
     list.textContent = '배송 정보를 조회하고 있습니다.';
     try {
-        const response = await fetch('DeliveryTrack.wa?order_id=' + encodeURIComponent(orderId), {cache:'no-store'});
+        const response = await fetch('DeliveryTrack.wa?order_id=' + encodeURIComponent(orderId), { cache: 'no-store' });
         if (!response.ok) throw new Error();
         const result = await response.json();
         number.textContent = [result.carrier, result.number].filter(Boolean).join(' ');
@@ -30,7 +30,7 @@ async function openTrackingModal(orderId) {
         if (detailNumber && result.number) detailNumber.textContent = number.textContent;
         const track = result.tracking ? JSON.parse(result.tracking).data?.track : null;
         status.textContent = track?.lastEvent?.status?.name || '';
-        setStep(['AT_PICKUP','IN_TRANSIT','OUT_FOR_DELIVERY','DELIVERED'].indexOf(track?.lastEvent?.status?.code));
+        setStep(['AT_PICKUP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'].indexOf(track?.lastEvent?.status?.code));
         list.textContent = track ? '등록된 배송 이력이 없습니다.' : result.message;
         const events = track?.events?.edges || [];
         if (events.length) list.replaceChildren();
