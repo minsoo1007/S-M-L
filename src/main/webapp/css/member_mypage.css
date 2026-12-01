@@ -1921,3 +1921,20 @@ input:checked + .slider:before {
         word-break: keep-all !important;
     }
 }
+
+.project-review-trigger {
+    appearance: none;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    display: inline-block;
+}
+
+.project-review-trigger img {
+    display: block;
+}
