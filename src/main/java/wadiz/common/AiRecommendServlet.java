@@ -65,7 +65,7 @@ public class AiRecommendServlet extends HttpServlet {
                 + "1개 같이 추천해 줘.";
 				
         // 4. Ollama 로컬 서버(exaone3.5:2.4b)로 요청 전송
-        URL url = new URL("http://10.10.55.92:11434/api/chat");
+        URL url = new URL("http://localhost:11434/api/chat");
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod("POST");
         conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
